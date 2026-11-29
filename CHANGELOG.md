@@ -8,8 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Think longer** gives the analysis engine a few seconds to suggest a move and forecast the likely reply. The quick **Hint** remains available beside it.
-- Choose a **Think longer** search budget of 1.2 or 2.5 seconds in Settings. The default is 2.5 seconds.
+- Choose a depth or time limit for the bot-game **Hint** in Settings. Test the limit on a sample position to see the depth Stockfish reaches.
 - **Game Review** shows the last live hint you saw for a move, whether you followed it, and how it compares with the review’s recommendation.
 
 ### Changed

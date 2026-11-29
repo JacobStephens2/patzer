@@ -2,13 +2,14 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { patch, refresh } = vi.hoisted(() => ({
+const { patch, post, refresh } = vi.hoisted(() => ({
   patch: vi.fn(),
+  post: vi.fn(),
   refresh: vi.fn(),
 }));
 
 vi.mock('../api', () => ({
-  api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch, del: vi.fn() },
+  api: { get: vi.fn(), post, put: vi.fn(), patch, del: vi.fn() },
 }));
 
 import i18n from '../i18n';
@@ -42,7 +43,9 @@ beforeEach(() => {
         chesscom_username: null,
         lichess_username: null,
         coach_behavior: 'on_demand',
-        think_longer_duration_ms: 2_500,
+        hint_mode: 'depth',
+        hint_depth: 12,
+        hint_duration_ms: 2_500,
         tts_enabled: 0,
         tts_voice: null,
         tts_rate: 1,
@@ -66,22 +69,37 @@ afterEach(async () => {
   await i18n.changeLanguage('en');
 });
 
-it('shows the saved Think longer duration and saves the shorter option', async () => {
+it('tests a draft Hint limit without saving it and saves it when asked', async () => {
+  post.mockResolvedValue({ depth: 19, elapsed_ms: 1200, line_plies: 11 });
   render(<Settings />);
 
-  const duration = await screen.findByRole('combobox', { name: 'Think longer duration' });
-  expect(duration).toHaveProperty('value', '2500');
-  expect(within(duration).getByRole('option', { name: '1.2 seconds' })).toBeDefined();
-  expect(within(duration).getByRole('option', { name: '2.5 seconds' })).toBeDefined();
-  expect(within(duration).getAllByRole('option')).toHaveLength(2);
-  fireEvent.change(duration, { target: { value: '1200' } });
+  const mode = await screen.findByRole('combobox', { name: 'Hint search limit' });
+  expect(mode).toHaveProperty('value', 'depth');
+  expect(screen.getByRole('spinbutton', { name: 'Search depth' })).toHaveProperty('value', '12');
+  fireEvent.change(mode, { target: { value: 'time' } });
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Search time in seconds' }), { target: { value: '1.2' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Test hint' }));
+  await screen.findByText(/depth 19/i);
+  expect(screen.getByText('Half-moves in the suggested line · 11')).toBeDefined();
+  expect(post).toHaveBeenCalledWith('/api/settings/hint-test', { hint_mode: 'time', hint_duration_ms: 1200 });
+  expect(patch).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: i18n.t('common.save') }));
 
   await waitFor(() => {
     expect(patch).toHaveBeenCalledWith(
       '/api/settings/profile',
-      expect.objectContaining({ think_longer_duration_ms: 1_200 }),
+      expect.objectContaining({ hint_mode: 'time', hint_duration_ms: 1200 }),
     );
+  });
+});
+
+it('saves the displayed value together with the mode even when that value stayed the same', async () => {
+  render(<Settings />);
+  const mode = await screen.findByRole('combobox', { name: 'Hint search limit' });
+  fireEvent.change(mode, { target: { value: 'time' } });
+  fireEvent.click(screen.getByRole('button', { name: i18n.t('common.save') }));
+  await waitFor(() => {
+    expect(patch).toHaveBeenCalledWith('/api/settings/profile', expect.objectContaining({ hint_mode: 'time', hint_duration_ms: 2500 }));
   });
 });
 
@@ -165,7 +183,7 @@ describe('Settings → avatars and tooltips', () => {
         '/api/settings/profile',
         expect.objectContaining({ avatar_emoji: '🐦‍⬛' }),
       );
-      expect(patch.mock.calls[0]?.[1]?.think_longer_duration_ms).toBeUndefined();
+      expect(patch.mock.calls[0]?.[1]?.hint_mode).toBeUndefined();
     });
   });
 

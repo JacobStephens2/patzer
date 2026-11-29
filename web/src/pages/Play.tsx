@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Flag, Lightbulb, Hourglass, Swords, Bot, Users as UsersIcon, Check, X, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Radio, Sparkles, FlipVertical2, ListOrdered, Handshake, Undo2, MoreHorizontal, RefreshCw } from 'lucide-react';
+import { Flag, Lightbulb, Swords, Bot, Users as UsersIcon, Check, X, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Radio, Sparkles, FlipVertical2, ListOrdered, Handshake, Undo2, MoreHorizontal, RefreshCw } from 'lucide-react';
 import { motion, AnimatePresence, useDragControls, useReducedMotion } from 'framer-motion';
 import { Chess } from 'chess.js';
 import ChessBoard from '../components/ChessBoard';
@@ -143,8 +143,6 @@ interface LiveGames { bot: ResumableBot | null; pvp: ResumablePvp[] }
 interface GameResult { result: string; reason: string; gameId?: number }
 
 interface BlunderPreview { uci: string; classification: Classification; cp_loss: number; best_uci: string | null; best_san: string | null; eval_after_cp: number }
-type ThinkLongerState = { status: 'pending' } | { status: 'failed' }
-  | { status: 'ready'; move: string; reply: string | null; hintId?: number };
 
 export default function Play() {
   const { t } = useTranslation();
@@ -194,13 +192,12 @@ export default function Play() {
   const [blackMs, setBlackMs] = useState(0);
   const [result, setResult] = useState<GameResult | null>(null);
   const [coachConfigured, setCoachConfigured] = useState(false);
-  const [hint, setHint] = useState<{ uci: string; san?: string; hintId?: number } | null>(null);
+  const [hint, setHint] = useState<{ uci: string; san?: string; reply?: string | null; hintId?: number } | null>(null);
   const [hintLoading, setHintLoading] = useState(false);
+  const [hintFailed, setHintFailed] = useState(false);
   const [botReady, setBotReady] = useState(false);
-  const [thinkLonger, setThinkLonger] = useState<ThinkLongerState | null>(null);
   const nextHintRequestId = useRef(0);
-  const pendingQuickHintRequestId = useRef<number | null>(null);
-  const pendingThinkLongerRequestId = useRef<number | null>(null);
+  const pendingHintRequestId = useRef<number | null>(null);
   const [opponent, setOpponent] = useState<{ display_name: string; online: boolean } | null>(null);
   const [blunder, setBlunder] = useState<BlunderPreview | null>(null);
   const [previewing, setPreviewing] = useState(false);
@@ -247,8 +244,7 @@ export default function Play() {
           connectedRef.current = up;
           if (!up) {
             setBotReady(false);
-            clearQuickHint();
-            clearThinkLonger();
+            clearHint();
           }
         },
       });
@@ -406,28 +402,23 @@ export default function Play() {
     setPremoves([]);
   }
 
-  function clearThinkLonger() {
-    pendingThinkLongerRequestId.current = null;
-    setThinkLonger(null);
-  }
-
-  function clearQuickHint() {
-    pendingQuickHintRequestId.current = null;
+  function clearHint() {
+    pendingHintRequestId.current = null;
     setHintLoading(false);
+    setHintFailed(false);
     setHint(null);
   }
 
-  function cancelThinkLonger() {
-    const requestId = pendingThinkLongerRequestId.current;
-    if (requestId !== null) socketRef.current?.send({ type: 'cancel_think_longer', request_id: requestId });
-    clearThinkLonger();
+  function cancelHint() {
+    const requestId = pendingHintRequestId.current;
+    if (requestId !== null) socketRef.current?.send({ type: 'cancel_hint', request_id: requestId });
+    clearHint();
   }
 
   function resetGameState() {
     resultRef.current = null;
     setBotReady(false);
-    clearQuickHint();
-    clearThinkLonger();
+    clearHint();
     setFen(START_FEN);
     setMoves([]); setResult(null); setLastClassifiedMove(null);
     setOpponent(null);
@@ -476,8 +467,7 @@ export default function Play() {
         // position either way, and a checkmate is still a checkmate.
         const alreadyOver = !!resultRef.current;
         setBotReady(msg.type === 'game_started' && !alreadyOver);
-        clearQuickHint();
-        clearThinkLonger();
+        clearHint();
         setPhase(alreadyOver ? 'over' : 'playing');
         const startFen = msg.fen ?? START_FEN;
         setPending(null);
@@ -516,7 +506,7 @@ export default function Play() {
         loadHistory(msg.history, msg.fen ?? START_FEN);
         if (msg.whiteTimeMs !== undefined) setWhiteMs(msg.whiteTimeMs);
         if (msg.blackTimeMs !== undefined) setBlackMs(msg.blackTimeMs);
-        clearQuickHint(); setLastClassifiedMove(null); setBlunder(null); setPreviewing(false);
+        clearHint(); setLastClassifiedMove(null); setBlunder(null); setPreviewing(false);
         forceBoardSync();
         break;
       }
@@ -541,8 +531,7 @@ export default function Play() {
         setOpponent((o) => o ? { ...o, online: !!msg.online } : o);
         break;
       case 'move_made': {
-        clearThinkLonger();
-        clearQuickHint();
+        clearHint();
         setPending(null);
         if (msg.fen) setFen(msg.fen);
         if (msg.san && msg.uci) {
@@ -628,8 +617,7 @@ export default function Play() {
       }
       case 'game_over':
         setBotReady(false);
-        clearQuickHint();
-        clearThinkLonger();
+        clearHint();
         clearPremoves();
         setPending(null);
         setPhase('over');
@@ -640,22 +628,13 @@ export default function Play() {
         if (msg.game_id) setResult((r) => r ? { ...r, gameId: msg.game_id } : { result: '?', reason: '?', gameId: msg.game_id });
         break;
       case 'hint':
-        if (!isPvP && msg.request_id !== pendingQuickHintRequestId.current) break;
-        pendingQuickHintRequestId.current = null;
+        if (!isPvP && (pendingHintRequestId.current === null || msg.request_id !== pendingHintRequestId.current)) break;
+        pendingHintRequestId.current = null;
         setHintLoading(false);
         if (msg.best_uci) {
-          setThinkLonger((state) => state?.status === 'ready' ? null : state);
-          setHint({ uci: msg.best_uci, san: msg.best_san, hintId: msg.hint_id });
-        }
-        break;
-      case 'think_longer':
-        if (msg.request_id !== pendingThinkLongerRequestId.current) break;
-        pendingThinkLongerRequestId.current = null;
-        if (msg.best_san) {
-          setHint(null);
-          setThinkLonger({ status: 'ready', move: msg.best_san, reply: msg.reply_san ?? null, hintId: msg.hint_id });
-        } else {
-          setThinkLonger({ status: 'failed' });
+          setHint({ uci: msg.best_uci, san: msg.best_san, reply: msg.reply_san, hintId: msg.hint_id });
+        } else if (!isPvP) {
+          setHintFailed(true);
         }
         break;
       case 'analysis_ready':
@@ -726,8 +705,7 @@ export default function Play() {
       const c = new Chess(baseFen);
       const m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined });
       if (!m) return;
-      if (!isPvP) clearQuickHint();
-      cancelThinkLonger();
+      if (!isPvP) cancelHint();
       setPending({ fen: c.fen(), from: m.from, to: m.to });
       if (sound) { soundForMove(inferMoveFlagsFromSan(m.san)); soundedRef.current = uci; }
     } catch { /* illegal here — the server will say so and the board re-syncs */ }
@@ -744,7 +722,7 @@ export default function Play() {
     forceBoardSync(); // roll back the chessground visual to the authoritative FEN
   }
 
-  function resign() { clearQuickHint(); clearThinkLonger(); socket().send({ type: 'resign' }); }
+  function resign() { clearHint(); socket().send({ type: 'resign' }); }
   /** First tap arms Resign, second tap (while armed) actually resigns. */
   function handleResignClick() {
     if (!resignArmed) { setResignArmed(true); return; }
@@ -774,19 +752,13 @@ export default function Play() {
       setHintLoading(socket().send({ type: 'request_hint' }));
       return;
     }
-    if (!canRequestBotHint || pendingQuickHintRequestId.current !== null) return;
+    if (!canRequestBotHint || pendingHintRequestId.current !== null) return;
     const requestId = ++nextHintRequestId.current;
-    const sent = socket().send({ type: 'request_hint', request_id: requestId });
-    pendingQuickHintRequestId.current = sent ? requestId : null;
+    const sent = socket().send({ type: 'request_hint', request_id: requestId, use_preferences: true });
+    pendingHintRequestId.current = sent ? requestId : null;
     setHintLoading(sent);
-  }
-
-  function requestThinkLonger() {
-    if (!canRequestBotHint || pendingThinkLongerRequestId.current !== null) return;
-    const requestId = ++nextHintRequestId.current;
-    const sent = socket().send({ type: 'request_think_longer', request_id: requestId });
-    pendingThinkLongerRequestId.current = sent ? requestId : null;
-    setThinkLonger({ status: sent ? 'pending' : 'failed' });
+    setHintFailed(!sent);
+    setHint(null);
   }
 
   function startSheetDrag(event: React.PointerEvent<HTMLElement>) {
@@ -834,7 +806,7 @@ export default function Play() {
   const movable = phase === 'playing' && !blunder && !previewing && !isBrowsing
     && (boardTurn === userColor ? true : canQueueMore);
   const canRequestBotHint = botReady && connected && turn === userColor && !isBrowsing && !pending;
-  const shownHintId = canRequestBotHint ? (thinkLonger?.status === 'ready' ? thinkLonger.hintId : hint?.hintId) : undefined;
+  const shownHintId = canRequestBotHint ? hint?.hintId : undefined;
   useEffect(() => {
     // A response can be discarded or replaced before React commits it to the board or status text.
     if (shownHintId !== undefined) socketRef.current?.send({ type: 'hint_shown', hint_id: shownHintId });
@@ -842,8 +814,7 @@ export default function Play() {
 
   function browseTo(index: number) {
     if (index < liveIndex && index !== browseIndex) {
-      if (!isPvP) clearQuickHint();
-      cancelThinkLonger();
+      if (!isPvP) cancelHint();
     }
     setBrowseIndex(index < liveIndex ? index : null);
   }
@@ -1033,7 +1004,7 @@ export default function Play() {
   }) : null);
 
   const oppLabel = opponent ? opponent.display_name : (userColor === 'white' ? t('play.black') : t('play.white'));
-  const showThinkLonger = !isPvP && phase === 'playing';
+  const showBotHint = !isPvP && phase === 'playing';
   const oppDisconnected = isPvP && opponent && !opponent.online;
 
   const statusNode = isBrowsing ? <span className="font-medium text-amber-600">{t('play.browsingPast')}</span>
@@ -1041,28 +1012,18 @@ export default function Play() {
     : turn === userColor ? <span className="font-medium text-accent-600">{t('play.yourTurn')}</span>
     : <span className="text-ink-500">{t('play.thinking')}</span>;
   const hintButton = (
-    <button onClick={requestHint} disabled={hintLoading || (isPvP ? isBrowsing : !canRequestBotHint)} className="btn-secondary h-11 px-3 text-sm sm:px-4">
+    <button onClick={requestHint} disabled={hintLoading || (isPvP ? isBrowsing : !canRequestBotHint)} aria-busy={hintLoading} className="btn-secondary h-11 px-3 text-sm sm:px-4">
       {hintLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
       {t('play.hint')}
     </button>
   );
-  const thinkingLonger = thinkLonger?.status === 'pending';
-  const thinkLongerButton = (
-    <button onClick={requestThinkLonger} disabled={!canRequestBotHint || thinkingLonger} aria-busy={thinkingLonger}
-            className="btn-secondary h-11 px-3 text-sm sm:px-4">
-      {thinkingLonger ? <Loader2 className="h-4 w-4 animate-spin" /> : <Hourglass className="h-4 w-4" />}
-      {t('play.thinkLonger')}
-    </button>
-  );
-  const thinkLongerStatus = thinkingLonger ? t('play.thinkLongerPending')
-    : thinkLonger?.status === 'failed' ? t('play.thinkLongerFailed')
-    : thinkLonger?.status === 'ready' && thinkLonger.reply
-      ? t('play.thinkLongerLine', { move: thinkLonger.move, reply: thinkLonger.reply })
-      : thinkLonger?.status === 'ready' ? t('play.thinkLongerMove', { move: thinkLonger.move }) : null;
-  const promotionHint = hint?.uci.length === 5 && hint.san ? t('play.thinkLongerMove', { move: hint.san }) : null;
+  const hintStatus = hintLoading ? t('play.hintPending')
+    : hintFailed ? t('play.hintFailed')
+    : hint?.san && hint.reply ? t('play.hintLine', { move: hint.san, reply: hint.reply })
+    : hint?.san ? t('play.hintMove', { move: hint.san }) : null;
 
   return (
-    <div className={`mx-auto max-w-7xl ${showThinkLonger ? 'pb-44' : 'pb-24'} lg:pb-0`}>
+    <div className={`mx-auto max-w-7xl ${showBotHint ? 'pb-44' : 'pb-24'} lg:pb-0`}>
       <div className="flex flex-col gap-4 lg:flex-row lg:gap-6">
         {/* BOARD COLUMN — full width on lg+ (max 760px). The BOARD ELEMENT
             below uses aspect-square + a viewport-height-aware max-width so the
@@ -1174,7 +1135,7 @@ export default function Play() {
 
           {phase === 'playing' && (
             <div className="mt-3 hidden flex-wrap items-center justify-between gap-2 lg:flex">
-              {/* Resign sits on the far left, away from Hint and Think longer, which get pressed constantly. */}
+              {/* Keep Resign away from the frequently used Hint button. */}
               <div className="flex items-center gap-3">
                 <button onClick={handleResignClick} className="btn-danger h-11 px-3 text-sm sm:px-4" aria-live="polite"><Flag className="h-4 w-4" />{resignLabel}</button>
                 <div className="text-sm">{statusNode}</div>
@@ -1194,7 +1155,6 @@ export default function Play() {
                   </>
                 )}
                 {hintButton}
-                {!isPvP && thinkLongerButton}
               </div>
             </div>
           )}
@@ -1204,17 +1164,15 @@ export default function Play() {
           {/* PHONE ACTION BAR — sticky, safe-area aware. Holds everything a
               thumb needs mid-game so the board can take the full width above. */}
           {phase !== 'setup' && (
-            <div className={`fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 backdrop-blur dark:border-ink-700 dark:bg-ink-900/95 ${showThinkLonger ? 'lg:contents' : 'lg:hidden'}`}
+            <div className={`fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 backdrop-blur dark:border-ink-700 dark:bg-ink-900/95 ${showBotHint ? 'lg:contents' : 'lg:hidden'}`}
                  style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-              {showThinkLonger && (
+              {showBotHint && (
                 <>
-                  <div role="status" className={thinkLongerStatus || promotionHint ? 'px-2 pt-2 text-center text-sm lg:mt-2 lg:p-0 lg:text-right' : undefined}>
-                    {promotionHint && <p>{promotionHint}</p>}
-                    {thinkLongerStatus && <p>{thinkLongerStatus}</p>}
+                  <div role="status" className={hintStatus ? 'px-2 pt-2 text-center text-sm lg:mt-2 lg:p-0 lg:text-right' : undefined}>
+                    {hintStatus}
                   </div>
                   <div className="flex justify-center gap-1.5 px-2 pt-2 lg:hidden">
                     {hintButton}
-                    {thinkLongerButton}
                   </div>
                 </>
               )}

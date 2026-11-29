@@ -1,10 +1,29 @@
 import type Database from 'better-sqlite3';
+import { HINT_LIMITS, THINK_LONGER_DURATION_MS } from './types.js';
 
 // Every value `games.source` may hold. The CHECK constraint in db.ts lists the
 // same set; adding a source means adding it in both places.
 export const GAME_SOURCES = ['chesscom', 'lichess', 'played', 'imported', 'pvp'] as const;
 
 const SOURCE_CHECK_RE = /CHECK\s*\(\s*source\s+IN\s*\(([^)]*)\)\s*\)/i;
+
+export function migrateHintPreferences(db: Database.Database): void {
+  const columns = db.pragma('table_info(profiles)') as { name: string }[];
+  if (columns.some((column) => column.name === 'hint_mode')) return;
+
+  db.transaction(() => {
+    db.exec(`
+      ALTER TABLE profiles ADD COLUMN hint_depth INTEGER NOT NULL DEFAULT ${HINT_LIMITS.defaultDepth}
+        CHECK(hint_depth BETWEEN ${HINT_LIMITS.minDepth} AND ${HINT_LIMITS.maxDepth});
+      ALTER TABLE profiles ADD COLUMN hint_duration_ms INTEGER NOT NULL DEFAULT ${HINT_LIMITS.defaultMs}
+        CHECK(hint_duration_ms BETWEEN ${HINT_LIMITS.minMs} AND ${HINT_LIMITS.maxMs});
+      ALTER TABLE profiles ADD COLUMN hint_mode TEXT NOT NULL DEFAULT 'depth' CHECK(hint_mode IN ('depth', 'time'));
+    `);
+    // Carry over accounts that explicitly selected the shorter search.
+    db.prepare("UPDATE profiles SET hint_mode = 'time', hint_duration_ms = think_longer_duration_ms WHERE think_longer_duration_ms = ?")
+      .run(THINK_LONGER_DURATION_MS.short);
+  })();
+}
 
 /**
  * Widen the CHECK constraint on `games.source` to GAME_SOURCES.

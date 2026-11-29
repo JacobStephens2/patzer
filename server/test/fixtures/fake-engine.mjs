@@ -17,7 +17,13 @@ let chatter;
 let fen;
 let fullStrength = false;
 let timedAnalysis = false;
-const timedHintMoves = { 'go movetime 600': 'c2c4', 'go movetime 1200': 'd2d4', 'go movetime 2500': 'e2e4' };
+const hintLimitMoves = {
+  'go movetime 600': 'c2c4',
+  'go movetime 1200': 'd2d4',
+  'go movetime 2500': 'e2e4',
+  'go depth 12 movetime 100': 'c2c4',
+  'go depth 18 movetime 5000': 'c2c4',
+};
 
 process.stdin.setEncoding('utf8');
 let buf = '';
@@ -54,15 +60,15 @@ function handle(line) {
       timedAnalysis = fullStrength && line.startsWith('go movetime ');
       const hintMode = process.env.FAKE_ENGINE_HINT;
       if (timedAnalysis && hintMode === 'hang') return;
-      const checkDuration = timedAnalysis && hintMode === 'duration';
-      if (checkDuration && !timedHintMoves[line]) { say('bestmove (none)'); return; }
+      const checkLimit = fullStrength && hintMode === 'duration' && line.includes(' movetime ');
+      if (checkLimit && !hintLimitMoves[line]) { say('bestmove (none)'); return; }
       const chess = new Chess(fen);
       const toUci = ({ from, to, promotion }) => from + to + (promotion ?? '');
       const repeatedMove = !fullStrength && process.env.FAKE_ENGINE_BOT === 'repeat'
         ? chess.get('g8')?.type === 'n' ? 'g8f6' : 'f6g8'
         : 'e7e5';
       const preferredMove = chess.turn() === 'w'
-        ? (checkDuration ? timedHintMoves[line] : timedAnalysis && hintMode === 'alternative' ? 'd2d4' : 'e2e4')
+        ? (checkLimit ? hintLimitMoves[line] : timedAnalysis && hintMode === 'alternative' ? 'd2d4' : 'e2e4')
         : repeatedMove;
       const moves = chess.moves({ verbose: true }).map(toUci);
       const best = moves.includes(preferredMove) ? preferredMove : moves[0];
@@ -74,7 +80,7 @@ function handle(line) {
         say(`info depth 14 seldepth 18 multipv 1 score cp 0 pv ${[best, reply].filter(Boolean).join(' ')}`);
         say(`bestmove ${best ?? '(none)'}`);
       };
-      const delay = timedAnalysis && !checkDuration ? 1_500 : !fullStrength ? Number(process.env.FAKE_ENGINE_BOT_DELAY_MS ?? 0) : 0;
+      const delay = timedAnalysis && !checkLimit ? 1_500 : !fullStrength ? Number(process.env.FAKE_ENGINE_BOT_DELAY_MS ?? 0) : 0;
       if (delay) setTimeout(answer, delay);
       else answer();
     } else if (mode === 'chatty-never-lands') {

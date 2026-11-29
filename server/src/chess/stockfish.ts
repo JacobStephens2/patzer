@@ -301,10 +301,13 @@ export class StockfishEngine {
     });
   }
 
-  async evaluate(fen: string, budget: number | { movetimeMs: number }): Promise<EngineEval> {
+  async evaluate(fen: string, budget: number | { movetimeMs: number; depth?: number }): Promise<EngineEval> {
     assertNoNewline(fen, 'fen');
     await this.send(`position fen ${fen}`);
-    await this.send(typeof budget === 'number' ? `go depth ${budget}` : `go movetime ${budget.movetimeMs}`);
+    const limit = typeof budget === 'number' ? `depth ${budget}`
+      : budget.depth === undefined ? `movetime ${budget.movetimeMs}`
+      : `depth ${budget.depth} movetime ${budget.movetimeMs}`;
+    await this.send(`go ${limit}`);
 
     let lastInfo: { cp: number | null; mate: number | null; pv: string[]; depth: number; seldepth: number } = {
       cp: null,

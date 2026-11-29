@@ -111,6 +111,46 @@ it('returns a suggested move and its likely reply through the authenticated bot 
   });
 });
 
+it('applies the saved Hint mode and reports the depth reached in a Settings test', async () => {
+  vi.stubEnv('FAKE_ENGINE_HINT', 'duration');
+  const player = await connect();
+  player.send('new_game', { difficulty: 'kid', color: 'white' });
+  await player.receive('game_started');
+  const headers = { Cookie: cookie, 'Content-Type': 'application/json' };
+  const profileUrl = `${url}/settings/profile`;
+  const settings = await fetch(profileUrl, { headers });
+  expect(await settings.json()).toMatchObject({ profile: { hint_mode: 'depth', hint_depth: 12 } });
+
+  const setTime = await fetch(profileUrl, {
+    method: 'PATCH', headers, body: JSON.stringify({ hint_mode: 'time', hint_duration_ms: 1_200 }),
+  });
+  expect(setTime.status).toBe(200);
+  player.send('request_hint', { request_id: 1, use_preferences: true });
+  expect(await player.receive('hint', 2_500)).toMatchObject({ request_id: 1, best_san: 'd4', reply_san: 'e5' });
+
+  const benchmark = await fetch(`${url}/settings/hint-test`, {
+    method: 'POST', headers, body: JSON.stringify({ hint_mode: 'time', hint_duration_ms: 1_200 }),
+  });
+  expect(benchmark.status).toBe(200);
+  expect(await benchmark.json()).toMatchObject({ depth: 14, elapsed_ms: expect.any(Number), line_plies: 2 });
+  const invalid = await fetch(`${url}/settings/hint-test`, {
+    method: 'POST', headers, body: JSON.stringify({ hint_mode: 'time', hint_duration_ms: 5_001 }),
+  });
+  expect(invalid.status).toBe(400);
+
+  const setDepth = await fetch(profileUrl, {
+    method: 'PATCH', headers, body: JSON.stringify({ hint_mode: 'depth', hint_depth: 18 }),
+  });
+  expect(setDepth.status).toBe(200);
+  player.send('request_hint', { request_id: 2, use_preferences: true });
+  expect(await player.receive('hint')).toMatchObject({ request_id: 2, best_san: 'c4' });
+  const restored = await fetch(profileUrl, {
+    method: 'PATCH', headers, body: JSON.stringify({ hint_depth: 12, hint_duration_ms: 2_500 }),
+  });
+  expect(restored.status).toBe(200);
+  expect(await finishAndReadHints(player)).toEqual({});
+}, 8_000);
+
 it('uses the saved Think longer duration for the next search and rejects unsupported values', async () => {
   vi.stubEnv('FAKE_ENGINE_HINT', 'duration');
   const player = await connect();
@@ -157,8 +197,12 @@ it('budgets for startup and delivery when the bot-game clock is low', async () =
     expect(await player.receive('think_longer')).toMatchObject({ request_id: 1, best_san: 'c4' });
 
     clock.mockReturnValue(startedAt + 300_000 - 900);
-    player.send('request_think_longer', { request_id: 2 });
-    expect(await player.receive('think_longer')).toMatchObject({ request_id: 2, error: 'unavailable' });
+    player.send('request_hint', { request_id: 2, use_preferences: true });
+    expect(await player.receive('hint')).toMatchObject({ request_id: 2, best_san: 'c4' });
+
+    clock.mockReturnValue(startedAt + 300_000 - 90);
+    player.send('request_hint', { request_id: 3, use_preferences: true });
+    expect(await player.receive('hint')).toMatchObject({ request_id: 3, error: 'unavailable' });
     expect(await finishAndReadHints(player)).toEqual({});
   } finally {
     clock.mockRestore();

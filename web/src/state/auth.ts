@@ -11,9 +11,14 @@ export type BoardTheme = 'wood' | 'green' | 'blue';
 export type SiteTheme = 'light' | 'dark' | 'auto';
 export type SoundSet = 'classic' | 'soft';
 export type MoveSoundSet = 'classic' | 'board';
-export const THINK_LONGER_DURATIONS_MS = [1_200, 2_500] as const;
+export const HINT_LIMITS = { minDepth: 8, maxDepth: 22, minMs: 500, maxMs: 5_000 } as const;
+export interface HintPreferences {
+  hint_mode: 'depth' | 'time';
+  hint_depth: number;
+  hint_duration_ms: number;
+}
 
-export interface Profile {
+export interface Profile extends HintPreferences {
   user_id: number;
   display_name: string;
   avatar_emoji: string;
@@ -22,7 +27,6 @@ export interface Profile {
   chesscom_username: string | null;
   lichess_username: string | null;
   coach_behavior: CoachBehavior;
-  think_longer_duration_ms: (typeof THINK_LONGER_DURATIONS_MS)[number];
   tts_enabled: number;
   tts_voice: string | null;
   tts_rate: number;
