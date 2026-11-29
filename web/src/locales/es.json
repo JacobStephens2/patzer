@@ -107,6 +107,7 @@
     },
     "start": "Iniciar partida",
     "resign": "Rendirse",
+    "resignConfirm": "¿Seguro que te rindes?",
     "hint": "Pista",
     "thinkLonger": "Piensa más",
     "thinkLongerPending": "Analizando la posición…",

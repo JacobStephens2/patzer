@@ -113,6 +113,7 @@
     },
     "start": "Почати партію",
     "resign": "Здатися",
+    "resignConfirm": "Точно здатися?",
     "hint": "Підказка",
     "thinkLonger": "Подумати довше",
     "thinkLongerPending": "Триває аналіз…",
