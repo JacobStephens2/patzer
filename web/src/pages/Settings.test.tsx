@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { patch, refresh } = vi.hoisted(() => ({
@@ -12,6 +12,7 @@ vi.mock('../api', () => ({
 }));
 
 import i18n from '../i18n';
+import { LANGUAGES } from '../lib/languages';
 import { useAuth } from '../state/auth';
 import Settings, { AVATARS } from './Settings';
 
@@ -64,8 +65,28 @@ afterEach(async () => {
   await i18n.changeLanguage('en');
 });
 
+const FOX_BY_LANG = {
+  en: 'Fox',
+  bg: 'Лисица',
+  es: 'Zorro',
+  de: 'Fuchs',
+  ru: 'Лиса',
+  fr: 'Renard',
+  uk: 'Лисиця',
+} as const;
+
+const BLACK_BIRD_BY_LANG = {
+  en: 'Black bird',
+  bg: 'Черна птица',
+  es: 'Pájaro negro',
+  de: 'Amsel',
+  ru: 'Чёрная птица',
+  fr: 'Oiseau noir',
+  uk: 'Чорний птах',
+} as const;
+
 describe('Settings → avatars and tooltips', () => {
-  it('includes the bird emojis within backend length limits and renders localized role="tooltip" and aria-label in English and German', async () => {
+  it('includes the bird emojis within backend length limits and renders localized role="tooltip" and aria-label across all 7 languages', async () => {
     for (const bird of ['🐦', '🐦‍⬛', '🦅', '🦉']) {
       expect(AVATARS.some((a) => a.emoji === bird)).toBe(true);
     }
@@ -74,26 +95,29 @@ describe('Settings → avatars and tooltips', () => {
       expect(emoji.length).toBeLessThanOrEqual(8);
     }
 
-    render(<Settings />);
+    for (const { code } of LANGUAGES) {
+      await act(async () => {
+        await i18n.changeLanguage(code);
+      });
+      render(<Settings />);
 
-    for (const { key, emoji } of AVATARS) {
-      const label = i18n.t(`settings.avatars.${key}`);
-      const btn = await screen.findByRole('button', { name: label });
-      expect(within(btn).getByRole('tooltip', { hidden: true }).textContent).toBe(label);
-      expect(btn.textContent).toContain(emoji);
+      for (const { key, emoji } of AVATARS) {
+        const label = i18n.t(`settings.avatars.${key}`);
+        const btn = await screen.findByRole('button', { name: label });
+        expect(within(btn).getByRole('tooltip', { hidden: true }).textContent).toBe(label);
+        expect(btn.textContent).toContain(emoji);
+      }
+
+      const expectedFox = FOX_BY_LANG[code];
+      const foxBtn = screen.getByRole('button', { name: expectedFox });
+      expect(within(foxBtn).getByRole('tooltip', { hidden: true }).textContent).toBe(expectedFox);
+
+      const expectedBlackBird = BLACK_BIRD_BY_LANG[code];
+      const blackBirdBtn = screen.getByRole('button', { name: expectedBlackBird });
+      expect(within(blackBirdBtn).getByRole('tooltip', { hidden: true }).textContent).toBe(expectedBlackBird);
+
+      cleanup();
     }
-
-    expect(within(screen.getByRole('button', { name: 'Black bird' })).getByRole('tooltip', { hidden: true }).textContent).toBe('Black bird');
-    expect(within(screen.getByRole('button', { name: 'Eagle' })).getByRole('tooltip', { hidden: true }).textContent).toBe('Eagle');
-
-    cleanup();
-    await i18n.changeLanguage('de');
-    render(<Settings />);
-
-    const foxDe = await screen.findByRole('button', { name: 'Fuchs' });
-    expect(within(foxDe).getByRole('tooltip', { hidden: true }).textContent).toBe('Fuchs');
-    expect(within(screen.getByRole('button', { name: 'Amsel' })).getByRole('tooltip', { hidden: true }).textContent).toBe('Amsel');
-    expect(within(screen.getByRole('button', { name: 'Adler' })).getByRole('tooltip', { hidden: true }).textContent).toBe('Adler');
   });
 
   it('shows the hovered avatar name immediately inline, restores selected on leave, and saves 🐦‍⬛ to /api/settings/profile', async () => {
@@ -122,5 +146,48 @@ describe('Settings → avatars and tooltips', () => {
         expect.objectContaining({ avatar_emoji: '🐦‍⬛' }),
       );
     });
+  });
+
+  it('updates hover tooltips and inline labels when saving a new Language in Settings', async () => {
+    render(<Settings />);
+
+    await screen.findByRole('button', { name: 'Fox' });
+    const langSelect = screen.getByDisplayValue('English');
+    fireEvent.change(langSelect, { target: { value: 'es' } });
+
+    const saveBtn = screen.getByRole('button', { name: i18n.t('common.save') });
+    fireEvent.click(saveBtn);
+
+    await waitFor(() => {
+      expect(patch).toHaveBeenCalledWith(
+        '/api/settings/profile',
+        expect.objectContaining({ language: 'es' }),
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('· Peón')).toBeDefined();
+    });
+
+    const zorroBtn = screen.getByRole('button', { name: 'Zorro' });
+    expect(within(zorroBtn).getByRole('tooltip', { hidden: true }).textContent).toBe('Zorro');
+    fireEvent.mouseEnter(zorroBtn);
+    expect(screen.getByText('· Zorro')).toBeDefined();
+  });
+
+  it('re-translates an active hovered avatar inline label when the language changes', async () => {
+    render(<Settings />);
+
+    const foxBtn = await screen.findByRole('button', { name: 'Fox' });
+    fireEvent.mouseEnter(foxBtn);
+    expect(screen.getByText('· Fox')).toBeDefined();
+
+    await act(async () => {
+      await i18n.changeLanguage('fr');
+    });
+
+    expect(screen.getByText('· Renard')).toBeDefined();
+    const renardBtn = screen.getByRole('button', { name: 'Renard' });
+    expect(within(renardBtn).getByRole('tooltip', { hidden: true }).textContent).toBe('Renard');
   });
 });
