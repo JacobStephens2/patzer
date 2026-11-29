@@ -818,14 +818,14 @@ describe('OpenRouter', () => {
     expect(text).toBe('Develop your knight.');
     const posts = fakes.openrouter.seen.filter((r) => r.method === 'POST');
     expect(posts).toHaveLength(2);
-    expect(posts[1]!.body).toMatchObject({ reasoning: { effort: 'low' }, max_tokens: 220 + 4096 });
+    expect(posts[1]!.body).toMatchObject({ reasoning: { effort: 'minimal' }, max_tokens: 220 + 4096 });
 
     // A second call pays for one request, not two, and keeps the reserve.
     fakes.openrouter.seen.length = 0;
     expect(await llm.chatJson([{ role: 'user', content: 'review' }])).toEqual({ summary: 'ok' });
     const again = fakes.openrouter.seen.filter((r) => r.method === 'POST');
     expect(again).toHaveLength(1);
-    expect(again[0]!.body).toMatchObject({ reasoning: { effort: 'low' }, max_tokens: 1500 + 4096 });
+    expect(again[0]!.body).toMatchObject({ reasoning: { effort: 'minimal' }, max_tokens: 1500 + 4096 });
     setSetting('openrouter_model', MODEL.openrouter);
   });
 
