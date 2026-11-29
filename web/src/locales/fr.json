@@ -412,6 +412,8 @@
     "chessCom": "Nom d'utilisateur Chess.com",
     "chessComHelp": "Utilisé pour importer des parties pour analyse",
     "coachBehavior": "Comportement du coach",
+    "thinkLongerDuration": "Durée de « Réfléchir plus longtemps »",
+    "thinkLongerDurationHelp": "Temps de recherche dont dispose Stockfish pour un indice « Réfléchir plus longtemps » dans une partie contre le bot.",
     "tts": "Voix",
     "ttsEnable": "Activer la synthèse vocale",
     "ttsVoice": "Voix",

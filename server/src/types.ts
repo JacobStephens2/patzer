@@ -5,6 +5,8 @@ export const LANGUAGES = ['en', 'bg', 'es', 'de', 'ru', 'fr', 'uk'] as const;
 export type Language = (typeof LANGUAGES)[number];
 export type Audience = 'kid' | 'beginner' | 'intermediate' | 'advanced';
 export type CoachBehavior = 'silent' | 'on_demand' | 'always_on_pedagogical';
+export const THINK_LONGER_DURATION_MS = { short: 1_200, standard: 2_500 } as const;
+export type ThinkLongerDurationMs = (typeof THINK_LONGER_DURATION_MS)[keyof typeof THINK_LONGER_DURATION_MS];
 export type Difficulty = 'kid' | 'beginner' | 'easy' | 'medium' | 'hard' | 'master' | 'stockfish';
 export type Color = 'white' | 'black';
 export type Classification = 'brilliant' | 'great' | 'best' | 'excellent' | 'good' | 'book' | 'forced' | 'inaccuracy' | 'mistake' | 'blunder' | 'miss';
@@ -25,6 +27,7 @@ export interface Profile {
   chesscom_username: string | null;
   lichess_username: string | null;
   coach_behavior: CoachBehavior;
+  think_longer_duration_ms: ThinkLongerDurationMs;
   tts_enabled: number;
   tts_voice: string | null;
   tts_rate: number;

@@ -15,7 +15,7 @@ import { classifyTimeControl, type TimeClass } from '../chess/timeClass.js';
 import { GLICKO_DEFAULTS, inflateRd, updatePair } from '../chess/glicko.js';
 import { chatStream, llmConfigured } from '../coach/llm.js';
 import { coachExplain } from '../coach/explain.js';
-import type { AuthedUser, Difficulty, Classification } from '../types.js';
+import { THINK_LONGER_DURATION_MS, type AuthedUser, type Difficulty, type Classification, type ThinkLongerDurationMs } from '../types.js';
 import { notifyUser } from './lobby.js';
 import { startFromPosition, startFenOf } from '../chess/startFen.js';
 
@@ -64,8 +64,9 @@ const TIME_CONTROLS: Record<string, { initial: number; increment: number } | nul
   untimed:   null,
 };
 
-const THINK_LONGER_SEARCH_MS = 2_500;
-const THINK_LONGER_DEADLINE_MS = 3_500;
+const THINK_LONGER_STARTUP_MS = 1_000;
+const THINK_LONGER_DELIVERY_MS = 100;
+const readThinkLongerDuration = db.prepare('SELECT think_longer_duration_ms FROM profiles WHERE user_id = ?').pluck();
 
 // ---- BOT SESSION ----
 
@@ -339,11 +340,14 @@ function stopBotEngines(session: BotSession): void {
   });
 }
 
-function botGameIsActive(session: BotSession): boolean {
-  if (session.closed || session.saved || session.chess.isGameOver()) return false;
-  if (!session.timeControl) return true;
+function botMoveTimeLeftMs(session: BotSession): number {
+  if (!session.timeControl) return Infinity;
   const remaining = session.chess.turn() === 'w' ? session.whiteTimeMs : session.blackTimeMs;
-  return Date.now() - session.lastMoveAt < remaining;
+  return remaining - (Date.now() - session.lastMoveAt);
+}
+
+function botGameIsActive(session: BotSession): boolean {
+  return !session.closed && !session.saved && !session.chess.isGameOver() && botMoveTimeLeftMs(session) > 0;
 }
 
 async function requestThinkLonger(
@@ -358,6 +362,12 @@ async function requestThinkLonger(
     return;
   }
 
+  // Read the saved preference for each request so it also applies to open games in another tab.
+  const preferredMs = (readThinkLongerDuration.get(session.user.id) as ThinkLongerDurationMs | undefined)
+    ?? THINK_LONGER_DURATION_MS.standard;
+  const searchMs = Math.min(preferredMs, botMoveTimeLeftMs(session) - THINK_LONGER_STARTUP_MS - THINK_LONGER_DELIVERY_MS);
+  if (searchMs <= 0) { respond({ error: 'unavailable' }); return; }
+
   const fen = session.chess.fen();
   let engine: StockfishEngine;
   try { engine = new StockfishEngine(); }
@@ -366,11 +376,11 @@ async function requestThinkLonger(
   // The longer search has its own full-strength engine so a move preview
   // can still run immediately on the shared live analysis engine.
   session.thinkLonger = { requestId, engine };
-  const deadline = setTimeout(() => stopThinkLonger(engine), THINK_LONGER_DEADLINE_MS);
+  const deadline = setTimeout(() => stopThinkLonger(engine), searchMs + THINK_LONGER_STARTUP_MS);
   const isCurrent = () => session.thinkLonger?.engine === engine && session.chess.fen() === fen;
   try {
     await startAnalysisEngine(engine);
-    const { bestMoveUci, pv } = await engine.evaluate(fen, { movetimeMs: THINK_LONGER_SEARCH_MS });
+    const { bestMoveUci, pv } = await engine.evaluate(fen, { movetimeMs: searchMs });
     if (!isCurrent()) return;
     if (!botGameIsActive(session)) { respond({ error: 'no_game' }); return; }
     if (!bestMoveUci) throw new Error('Engine returned no move');

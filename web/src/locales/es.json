@@ -362,6 +362,8 @@
     "chessCom": "Usuario de Chess.com",
     "chessComHelp": "Se usa para importar partidas y analizarlas",
     "coachBehavior": "Comportamiento del entrenador",
+    "thinkLongerDuration": "Duración de «Piensa más»",
+    "thinkLongerDurationHelp": "Cuánto tiempo puede buscar Stockfish una pista con «Piensa más» en partidas contra el bot.",
     "tts": "Voz",
     "ttsEnable": "Activar texto a voz",
     "ttsVoice": "Voz",
