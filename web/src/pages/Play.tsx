@@ -98,6 +98,7 @@ interface ServerMsg {
   game_id?: number;
   best_uci?: string;
   request_id?: number;
+  hint_id?: number;
   reply_san?: string | null;
   message?: string;
   ply?: number;
@@ -141,7 +142,7 @@ interface GameResult { result: string; reason: string; gameId?: number }
 
 interface BlunderPreview { uci: string; classification: Classification; cp_loss: number; best_uci: string | null; best_san: string | null; eval_after_cp: number }
 type ThinkLongerState = { status: 'pending' } | { status: 'failed' }
-  | { status: 'ready'; move: string; reply: string | null };
+  | { status: 'ready'; move: string; reply: string | null; hintId?: number };
 
 export default function Play() {
   const { t } = useTranslation();
@@ -149,6 +150,7 @@ export default function Play() {
   const nav = useNavigate();
   const [params] = useSearchParams();
   const pvpGameId = Number(params.get('game') ?? 0) || null;
+  const isPvP = pvpGameId !== null;
   const fromPos = useMemo(() => parseFromPosition(params.get('fen'), params.get('moves'), params.get('color')), [params]);
 
   const [phase, setPhase] = useState<'setup' | 'playing' | 'over'>('setup');
@@ -188,18 +190,18 @@ export default function Play() {
   const [blackMs, setBlackMs] = useState(0);
   const [result, setResult] = useState<GameResult | null>(null);
   const [coachConfigured, setCoachConfigured] = useState(false);
-  const [hint, setHint] = useState<{ from: string; to: string } | null>(null);
+  const [hint, setHint] = useState<{ uci: string; san?: string; id?: number } | null>(null);
   const [hintLoading, setHintLoading] = useState(false);
   const [botReady, setBotReady] = useState(false);
   const [thinkLonger, setThinkLonger] = useState<ThinkLongerState | null>(null);
-  const nextThinkLongerId = useRef(0);
+  const nextHintRequestId = useRef(0);
+  const pendingHintId = useRef<number | null>(null);
   const pendingThinkLongerId = useRef<number | null>(null);
   const [opponent, setOpponent] = useState<{ display_name: string; online: boolean } | null>(null);
   const [blunder, setBlunder] = useState<BlunderPreview | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [gameOverDismissed, setGameOverDismissed] = useState(false);
   const [lastClassifiedMove, setLastClassifiedMove] = useState<{ ply: number; san: string; uci: string; classification: Classification; cp_loss: number; best_san: string | null; fen_before: string } | null>(null);
-  const [boardArrows, setBoardArrows] = useState<{ orig: string; dest: string; brush: string }[]>([]);
   // Queued premoves, in the order they'll be played. chessground has its own
   // premove but it holds exactly one, so the queue is ours: the board shows the
   // position as if every queued move had been played, with an arrow per move,
@@ -241,6 +243,7 @@ export default function Play() {
           connectedRef.current = up;
           if (!up) {
             setBotReady(false);
+            clearQuickHint();
             clearThinkLonger();
           }
         },
@@ -333,11 +336,6 @@ export default function Play() {
     return () => { if (tickRef.current) clearInterval(tickRef.current); };
   }, [phase, fen, tc]);
 
-  // Show suggested-move arrow when hint arrives
-  useEffect(() => {
-    setBoardArrows(hint ? [{ orig: hint.from, dest: hint.to, brush: 'green' }] : []);
-  }, [hint]);
-
   // ---- CONNECTION ----
   //
   // The socket dies whenever a phone sleeps, the browser backgrounds the tab,
@@ -409,6 +407,12 @@ export default function Play() {
     setThinkLonger(null);
   }
 
+  function clearQuickHint() {
+    pendingHintId.current = null;
+    setHintLoading(false);
+    setHint(null);
+  }
+
   function cancelThinkLonger() {
     const requestId = pendingThinkLongerId.current;
     if (requestId !== null) socketRef.current?.send({ type: 'cancel_think_longer', request_id: requestId });
@@ -418,10 +422,11 @@ export default function Play() {
   function resetGameState() {
     resultRef.current = null;
     setBotReady(false);
+    clearQuickHint();
     clearThinkLonger();
     setFen(START_FEN);
-    setMoves([]); setResult(null); setHint(null); setLastClassifiedMove(null);
-    setOpponent(null); setBoardArrows([]);
+    setMoves([]); setResult(null); setLastClassifiedMove(null);
+    setOpponent(null);
     setPositions([{ fen: START_FEN }]);
     setBrowseIndex(null);
     setGameOverDismissed(false);
@@ -467,6 +472,7 @@ export default function Play() {
         // position either way, and a checkmate is still a checkmate.
         const alreadyOver = !!resultRef.current;
         setBotReady(msg.type === 'game_started' && !alreadyOver);
+        clearQuickHint();
         clearThinkLonger();
         setPhase(alreadyOver ? 'over' : 'playing');
         const startFen = msg.fen ?? START_FEN;
@@ -506,7 +512,7 @@ export default function Play() {
         loadHistory(msg.history, msg.fen ?? START_FEN);
         if (msg.whiteTimeMs !== undefined) setWhiteMs(msg.whiteTimeMs);
         if (msg.blackTimeMs !== undefined) setBlackMs(msg.blackTimeMs);
-        setHint(null); setLastClassifiedMove(null); setBlunder(null); setPreviewing(false);
+        clearQuickHint(); setLastClassifiedMove(null); setBlunder(null); setPreviewing(false);
         forceBoardSync();
         break;
       }
@@ -532,6 +538,7 @@ export default function Play() {
         break;
       case 'move_made': {
         clearThinkLonger();
+        clearQuickHint();
         setPending(null);
         if (msg.fen) setFen(msg.fen);
         if (msg.san && msg.uci) {
@@ -547,7 +554,6 @@ export default function Play() {
         }
         if (msg.whiteTimeMs !== undefined) setWhiteMs(msg.whiteTimeMs);
         if (msg.blackTimeMs !== undefined) setBlackMs(msg.blackTimeMs);
-        setHint(null);
         setDrawOffer(null); setTakeback(null);
         // A move landed — if it's now our turn and we have moves queued, play
         // the next one. It has to be re-checked against the real position:
@@ -618,6 +624,7 @@ export default function Play() {
       }
       case 'game_over':
         setBotReady(false);
+        clearQuickHint();
         clearThinkLonger();
         clearPremoves();
         setPending(null);
@@ -629,10 +636,12 @@ export default function Play() {
         if (msg.game_id) setResult((r) => r ? { ...r, gameId: msg.game_id } : { result: '?', reason: '?', gameId: msg.game_id });
         break;
       case 'hint':
+        if (!isPvP && msg.request_id !== pendingHintId.current) break;
+        pendingHintId.current = null;
         setHintLoading(false);
         if (msg.best_uci) {
           setThinkLonger((state) => state?.status === 'ready' ? null : state);
-          setHint({ from: msg.best_uci.slice(0, 2), to: msg.best_uci.slice(2, 4) });
+          setHint({ uci: msg.best_uci, san: msg.best_san, id: msg.hint_id });
         }
         break;
       case 'think_longer':
@@ -640,7 +649,7 @@ export default function Play() {
         pendingThinkLongerId.current = null;
         if (msg.best_san) {
           setHint(null);
-          setThinkLonger({ status: 'ready', move: msg.best_san, reply: msg.reply_san ?? null });
+          setThinkLonger({ status: 'ready', move: msg.best_san, reply: msg.reply_san ?? null, hintId: msg.hint_id });
         } else {
           setThinkLonger({ status: 'failed' });
         }
@@ -713,6 +722,7 @@ export default function Play() {
       const c = new Chess(baseFen);
       const m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined });
       if (!m) return;
+      if (!isPvP) clearQuickHint();
       cancelThinkLonger();
       setPending({ fen: c.fen(), from: m.from, to: m.to });
       if (sound) { soundForMove(inferMoveFlagsFromSan(m.san)); soundedRef.current = uci; }
@@ -730,7 +740,7 @@ export default function Play() {
     forceBoardSync(); // roll back the chessground visual to the authoritative FEN
   }
 
-  function resign() { clearThinkLonger(); socket().send({ type: 'resign' }); }
+  function resign() { clearQuickHint(); clearThinkLonger(); socket().send({ type: 'resign' }); }
   const sendType = (type: string) => socket().send({ type });
   const offerDraw = () => sendType('offer_draw');
   const acceptDraw = () => sendType('accept_draw');
@@ -742,13 +752,20 @@ export default function Play() {
   const acceptRematch = () => sendType('accept_rematch');
   const declineRematch = () => sendType('decline_rematch');
   function requestHint() {
-    setHintLoading(true);
-    socket().send({ type: 'request_hint' });
+    if (isPvP) {
+      setHintLoading(socket().send({ type: 'request_hint' }));
+      return;
+    }
+    if (!canRequestBotHint || pendingHintId.current !== null) return;
+    const requestId = ++nextHintRequestId.current;
+    const sent = socket().send({ type: 'request_hint', request_id: requestId });
+    pendingHintId.current = sent ? requestId : null;
+    setHintLoading(sent);
   }
 
   function requestThinkLonger() {
-    if (!canThinkLonger || pendingThinkLongerId.current !== null) return;
-    const requestId = ++nextThinkLongerId.current;
+    if (!canRequestBotHint || pendingThinkLongerId.current !== null) return;
+    const requestId = ++nextHintRequestId.current;
     const sent = socket().send({ type: 'request_think_longer', request_id: requestId });
     pendingThinkLongerId.current = sent ? requestId : null;
     setThinkLonger({ status: sent ? 'pending' : 'failed' });
@@ -798,9 +815,18 @@ export default function Play() {
   const canQueueMore = shadowTurn === userColor && premoves.length < MAX_PREMOVES;
   const movable = phase === 'playing' && !blunder && !previewing && !isBrowsing
     && (boardTurn === userColor ? true : canQueueMore);
-  const canThinkLonger = botReady && connected && turn === userColor && !isBrowsing && !pending;
+  const canRequestBotHint = botReady && connected && turn === userColor && !isBrowsing && !pending;
+  const shownHintId = canRequestBotHint ? (thinkLonger?.status === 'ready' ? thinkLonger.hintId : hint?.id) : undefined;
+  useEffect(() => {
+    // A response can be discarded or replaced before React commits it to the board or status text.
+    if (shownHintId !== undefined) socketRef.current?.send({ type: 'hint_shown', hint_id: shownHintId });
+  }, [shownHintId]);
+
   function browseTo(index: number) {
-    if (index < liveIndex && index !== browseIndex) cancelThinkLonger();
+    if (index < liveIndex && index !== browseIndex) {
+      if (!isPvP) clearQuickHint();
+      cancelThinkLonger();
+    }
     setBrowseIndex(index < liveIndex ? index : null);
   }
   const goToLive = () => setBrowseIndex(null);
@@ -989,7 +1015,6 @@ export default function Play() {
   }) : null);
 
   const oppLabel = opponent ? opponent.display_name : (userColor === 'white' ? t('play.black') : t('play.white'));
-  const isPvP = !!pvpGameId;
   const showThinkLonger = !isPvP && phase === 'playing';
   const oppDisconnected = isPvP && opponent && !opponent.online;
 
@@ -998,14 +1023,14 @@ export default function Play() {
     : turn === userColor ? <span className="font-medium text-accent-600">{t('play.yourTurn')}</span>
     : <span className="text-ink-500">{t('play.thinking')}</span>;
   const hintButton = (
-    <button onClick={requestHint} disabled={hintLoading || isBrowsing} className="btn-secondary h-11 px-3 text-sm sm:px-4">
+    <button onClick={requestHint} disabled={hintLoading || (isPvP ? isBrowsing : !canRequestBotHint)} className="btn-secondary h-11 px-3 text-sm sm:px-4">
       {hintLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
       {t('play.hint')}
     </button>
   );
   const thinkingLonger = thinkLonger?.status === 'pending';
   const thinkLongerButton = (
-    <button onClick={requestThinkLonger} disabled={!canThinkLonger || thinkingLonger} aria-busy={thinkingLonger}
+    <button onClick={requestThinkLonger} disabled={!canRequestBotHint || thinkingLonger} aria-busy={thinkingLonger}
             className="btn-secondary h-11 px-3 text-sm sm:px-4">
       {thinkingLonger ? <Loader2 className="h-4 w-4 animate-spin" /> : <Hourglass className="h-4 w-4" />}
       {t('play.thinkLonger')}
@@ -1016,6 +1041,7 @@ export default function Play() {
     : thinkLonger?.status === 'ready' && thinkLonger.reply
       ? t('play.thinkLongerLine', { move: thinkLonger.move, reply: thinkLonger.reply })
       : thinkLonger?.status === 'ready' ? t('play.thinkLongerMove', { move: thinkLonger.move }) : null;
+  const promotionHint = hint?.uci.length === 5 && hint.san ? t('play.thinkLongerMove', { move: hint.san }) : null;
 
   return (
     <div className={`mx-auto max-w-7xl ${showThinkLonger ? 'pb-44' : 'pb-24'} lg:pb-0`}>
@@ -1077,7 +1103,10 @@ export default function Play() {
                 turnColor={movable ? userColor : turn}
                 onMove={onBoardMove}
                 lastMove={displayedLastMove as never}
-                arrows={isBrowsing ? [] : ([...boardArrows, ...premoveArrows] as never[])}
+                arrows={isBrowsing ? [] : ([
+                  ...(hint ? [{ orig: hint.uci.slice(0, 2), dest: hint.uci.slice(2, 4), brush: 'green' }] : []),
+                  ...premoveArrows,
+                ] as never[])}
                 resetKey={boardKey}
               />
               {/* Living pieces (kid mode) — emoji moods over each of the
@@ -1158,8 +1187,9 @@ export default function Play() {
                  style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
               {showThinkLonger && (
                 <>
-                  <div role="status" className={thinkLongerStatus ? 'px-2 pt-2 text-center text-sm lg:mt-2 lg:p-0 lg:text-right' : undefined}>
-                    {thinkLongerStatus}
+                  <div role="status" className={thinkLongerStatus || promotionHint ? 'px-2 pt-2 text-center text-sm lg:mt-2 lg:p-0 lg:text-right' : undefined}>
+                    {promotionHint && <p>{promotionHint}</p>}
+                    {thinkLongerStatus && <p>{thinkLongerStatus}</p>}
                   </div>
                   <div className="flex justify-center gap-1.5 px-2 pt-2 lg:hidden">
                     {hintButton}

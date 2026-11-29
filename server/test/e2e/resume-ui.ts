@@ -214,6 +214,10 @@ for (let i = 0; i < ROUNDS; i++) {
   await page.waitForTimeout(1200);
   await page.getByRole('button', { name: /start|play/i }).last().click();
   await page.waitForTimeout(2000);
+  if (i === 0) {
+    await page.getByRole('button', { name: 'Hint', exact: true }).click();
+    await page.locator('svg.cg-shapes line').first().waitFor({ state: 'visible', timeout: 6000 });
+  }
   await move(page, 'e2', 'e4', 'white');
   await page.waitForTimeout(1500);
   await page.getByRole('button', { name: /^resign$/i }).first().click();
@@ -223,7 +227,15 @@ for (let i = 0; i < ROUNDS; i++) {
   if (shown && !spinning) {
     await review.click();
     await page.waitForTimeout(1500);
-    if (/\/review\/\d+/.test(page.url())) reachable++;
+    const gameId = /\/review\/(\d+)/.exec(page.url())?.[1];
+    if (gameId) {
+      reachable++;
+      if (i === 0) {
+        const game = await page.request.get(`${BASE}/api/games/${gameId}`);
+        const { live_hints } = await game.json() as { live_hints?: Record<number, { uci: string; san: string }> };
+        ok(!!live_hints?.[1]?.uci, 'the quick hint rendered on the board is saved on the first move');
+      }
+    }
   }
 }
 ok(reachable === ROUNDS, `every finished game offers its review, never "Saving game…" forever (${reachable}/${ROUNDS})`);
@@ -233,6 +245,14 @@ console.log('\nscenario 6: long hints after rewind on a phone');
 const phone = await browser.newContext({ viewport: { width: 390, height: 640 }, isMobile: true });
 try {
   const live = await login(phone, 'alice', 'alice-password-1');
+  const shownHints: number[] = [];
+  live.on('websocket', (ws) => {
+    if (!ws.url().endsWith('/ws/play')) return;
+    ws.on('framesent', ({ payload }) => {
+      const message = JSON.parse(payload.toString()) as { type: string; hint_id?: number };
+      if (message.type === 'hint_shown' && message.hint_id !== undefined) shownHints.push(message.hint_id);
+    });
+  });
   const start = new URLSearchParams({ fen: new Chess().fen(), moves: 'e2e4,e7e5' });
   await live.goto(`${BASE}/play?${start}`);
   await live.getByRole('button', { name: 'Start game', exact: true }).click();
@@ -255,6 +275,8 @@ try {
     const center = document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
     return bounds.top >= 0 && bounds.bottom <= innerHeight && element.contains(center);
   }), 'the suggestion and likely reply are visible above the phone controls');
+  await sleep(200);
+  ok(shownHints.length === 1, 'only the Think longer result rendered after rewind was acknowledged');
 } finally {
   await phone.close();
 }
