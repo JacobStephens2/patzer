@@ -1,4 +1,5 @@
 import { getSetting } from '../db.js';
+import { recordUsage, usageFromOllama, usageFromOpenAi, type LlmPurpose, type LlmUsage } from './usage.js';
 
 export type LlmProvider = 'ollama' | 'vllm' | 'deepseek' | 'lmstudio' | 'gemini';
 
@@ -366,9 +367,23 @@ export async function resolveModel(preferred?: string): Promise<string> {
 
 export interface ChatMessage { role: 'system' | 'user' | 'assistant'; content: string }
 
-interface ChatOpts {
+/** Who the call is for, so Admin → System can say what the coach costs. */
+interface UsageTag { purpose?: LlmPurpose; userId?: number | null }
+
+interface ChatOpts extends UsageTag {
   model?: string; temperature?: number; topP?: number; numPredict?: number;
   signal?: AbortSignal; hardTimeoutMs?: number; idleTimeoutMs?: number; fallback?: boolean;
+}
+
+// Streamed OpenAI-compatible replies only carry token counts when asked to.
+// Asked of the paid providers only: vLLM and LM Studio cost nothing, and an
+// older build of either may reject a field it doesn't know.
+function wantStreamUsage(body: Record<string, unknown>, provider: LlmProvider): void {
+  if (provider === 'gemini' || provider === 'deepseek') body.stream_options = { include_usage: true };
+}
+
+function record(provider: LlmProvider, model: string, tag: UsageTag, usage: LlmUsage | null): void {
+  if (usage) recordUsage({ provider, model, purpose: tag.purpose, userId: tag.userId, usage });
 }
 
 // Streams response chunks. Calls `onChunk` per token batch.
@@ -383,6 +398,9 @@ export async function chatStream(messages: ChatMessage[], onChunk: (text: string
   const _started = Date.now();
   const hardMs = opts.hardTimeoutMs ?? 120_000;
   const idleMs = opts.idleTimeoutMs ?? 30_000;
+  // The last usage the provider reported. Recorded even if the stream fails
+  // part-way: whatever was generated up to then was billed.
+  let usage: LlmUsage | null = null;
 
   const ac = new AbortController();
   const onAbort = () => ac.abort();
@@ -405,6 +423,7 @@ export async function chatStream(messages: ChatMessage[], onChunk: (text: string
       };
       if (provider === 'vllm') Object.assign(body, VLLM_NO_THINK);
       if (provider === 'gemini') applyGeminiThinking(body, model);
+      wantStreamUsage(body, provider);
       const send = (b: Record<string, unknown>) => fetch(openAiEndpoint(url, provider), {
         method: 'POST',
         headers: openAiHeaders(provider),
@@ -437,12 +456,14 @@ export async function chatStream(messages: ChatMessage[], onChunk: (text: string
           // (the SSE write to the browser), and swallowing its rejection meant a
           // client that had gone away left the model generating — and billing —
           // until the hard timeout.
-          let obj: { choices?: { delta?: { content?: string } }[]; error?: unknown };
+          let obj: { choices?: { delta?: { content?: string } }[]; error?: unknown; usage?: unknown };
           try {
             obj = JSON.parse(payload) as typeof obj;
           } catch {
             continue; // malformed JSON line
           }
+          // Gemini repeats a running total on more than one chunk; the last wins.
+          usage = usageFromOpenAi(obj.usage) ?? usage;
           const err = parseApiError(obj);
           if (err) throw new Error(`llm_${err}`);
           const text = obj.choices?.[0]?.delta?.content;
@@ -492,6 +513,7 @@ export async function chatStream(messages: ChatMessage[], onChunk: (text: string
             continue; // malformed JSON line
           }
           if (obj.error) throw new Error(`llm_${obj.error}`);
+          if (obj.done) usage = usageFromOllama(obj) ?? usage;
           const text = obj.message?.content;
           if (text) await onChunk(text);
         }
@@ -505,6 +527,7 @@ export async function chatStream(messages: ChatMessage[], onChunk: (text: string
     if (idleTimer) clearTimeout(idleTimer);
     opts.signal?.removeEventListener('abort', onAbort);
     recordLatency(Date.now() - _started);
+    record(provider, model, opts, usage);
   }
 }
 
@@ -513,9 +536,11 @@ export async function chatStream(messages: ChatMessage[], onChunk: (text: string
 // `format: "json"` and the OpenAI-compatible `response_format:
 // {type:"json_object"}` both constrain the model to valid JSON; we still
 // parse defensively.
+type JsonOpts = UsageTag & { model?: string; temperature?: number; numPredict?: number; signal?: AbortSignal; timeoutMs?: number; fallback?: boolean };
+
 export async function chatJson<T = unknown>(
   messages: ChatMessage[],
-  opts: { model?: string; temperature?: number; numPredict?: number; signal?: AbortSignal; timeoutMs?: number; fallback?: boolean } = {},
+  opts: JsonOpts = {},
 ): Promise<T> {
   if (!llmConfigured()) throw new Error('llm_not_configured');
   const url = llmUrl()!;
@@ -524,6 +549,7 @@ export async function chatJson<T = unknown>(
   lastModelUsed = model;
   const _started = Date.now();
   const timeoutMs = opts.timeoutMs ?? 180_000;
+  let usage: LlmUsage | null = null;
 
   const ac = new AbortController();
   const onAbort = () => ac.abort();
@@ -554,6 +580,7 @@ export async function chatJson<T = unknown>(
         throw new Error(msg ? `llm_${msg}` : `llm_http_${res.status}`);
       }
       const data = await res.json();
+      usage = usageFromOpenAi((data as { usage?: unknown })?.usage);
       const apiErr = parseApiError(data);
       if (apiErr) throw new Error(`llm_${apiErr}`);
       raw = (data as { choices?: { message?: { content?: string } }[] })?.choices?.[0]?.message?.content ?? '';
@@ -574,6 +601,7 @@ export async function chatJson<T = unknown>(
       });
       if (!res.ok) throw new Error(`llm_http_${res.status}`);
       const data = await res.json() as { message?: { content?: string }; error?: string };
+      usage = usageFromOllama(data);
       if (data.error) throw new Error(`llm_${data.error}`);
       raw = data.message?.content ?? '';
     }
@@ -591,6 +619,7 @@ export async function chatJson<T = unknown>(
     clearTimeout(timer);
     opts.signal?.removeEventListener('abort', onAbort);
     recordLatency(Date.now() - _started);
+    record(provider, model, opts, usage);
   }
 }
 
@@ -598,7 +627,7 @@ export async function chatJson<T = unknown>(
  *  reply was not valid JSON" addendum, which small models respond to well. */
 export async function chatJsonRetry<T = unknown>(
   messages: ChatMessage[],
-  opts: { model?: string; temperature?: number; numPredict?: number; signal?: AbortSignal; timeoutMs?: number; fallback?: boolean } = {},
+  opts: JsonOpts = {},
 ): Promise<T> {
   try {
     return await chatJson<T>(messages, opts);
@@ -644,6 +673,7 @@ export async function testModel(url: string, model: string, timeoutMs = 30_000, 
         return { ok: false, latencyMs, error: msg ? `HTTP ${res.status}: ${msg}` : `HTTP ${res.status}` };
       }
       const data = await res.json();
+      record(provider, model, { purpose: 'model_test' }, usageFromOpenAi((data as { usage?: unknown })?.usage));
       const apiErr = parseApiError(data);
       if (apiErr) return { ok: false, latencyMs, error: apiErr };
       const sample = ((data as { choices?: { message?: { content?: string } }[] })?.choices?.[0]?.message?.content ?? '').trim().slice(0, 80);
