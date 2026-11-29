@@ -183,15 +183,25 @@ export class StockfishEngine {
 
   private waitFor(predicate: (line: string) => boolean, timeoutMs = 30_000): Promise<string> {
     return new Promise((resolveLine, rejectLine) => {
-      const t = setTimeout(() => rejectLine(new Error('engine timeout')), timeoutMs);
+      const cleanup = () => {
+        clearTimeout(timer);
+        this.deathHandlers.delete(death);
+        this.waiters = this.waiters.filter((waiter) => waiter !== check);
+      };
+      const death = (err: Error) => {
+        cleanup();
+        rejectLine(err);
+      };
       const check = (line: string) => {
         if (predicate(line)) {
-          clearTimeout(t);
+          cleanup();
           resolveLine(line);
         } else {
           this.waiters.push(check);
         }
       };
+      const timer = setTimeout(() => death(new Error('engine timeout')), timeoutMs);
+      this.deathHandlers.add(death);
       this.waiters.push(check);
     });
   }
@@ -291,10 +301,10 @@ export class StockfishEngine {
     });
   }
 
-  async evaluate(fen: string, depth: number): Promise<EngineEval> {
+  async evaluate(fen: string, budget: number | { movetimeMs: number }): Promise<EngineEval> {
     assertNoNewline(fen, 'fen');
     await this.send(`position fen ${fen}`);
-    await this.send(`go depth ${depth}`);
+    await this.send(typeof budget === 'number' ? `go depth ${budget}` : `go movetime ${budget.movetimeMs}`);
 
     let lastInfo: { cp: number | null; mate: number | null; pv: string[]; depth: number; seldepth: number } = {
       cp: null,

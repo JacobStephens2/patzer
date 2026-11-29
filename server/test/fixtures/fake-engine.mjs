@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { Chess } from 'chess.js';
+
 // A stand-in UCI engine for the search-watchdog tests. Stockfish's own
 // misbehaviour is rare and nondeterministic; these modes reproduce it on
 // demand, without burning twelve cores to do it.
@@ -9,8 +11,12 @@
 //                         sitting in read() on stdin the whole time)
 //   wedge-ignores-stop  — goes silent on `go` and ignores `stop` too
 //   chatty-never-lands  — keeps printing info forever, never sends bestmove
+//   live-bot-hints      — legal moves for a live game, with a slower timed analysis line
 const mode = process.env.FAKE_ENGINE_MODE ?? 'healthy';
 let chatter;
+let fen;
+let fullStrength = false;
+let timedAnalysis = false;
 
 process.stdin.setEncoding('utf8');
 let buf = '';
@@ -29,14 +35,39 @@ function say(s) { process.stdout.write(s + '\n'); }
 function handle(line) {
   if (line === 'uci') { say('id name FakeEngine 1'); say('uciok'); return; }
   if (line === 'isready') { say('readyok'); return; }
-  if (line === 'quit') { clearInterval(chatter); process.exit(0); }
-  if (line.startsWith('setoption') || line.startsWith('position') || line === 'ucinewgame') return;
+  if (line === 'quit') {
+    if (timedAnalysis && process.env.FAKE_ENGINE_HINT === 'hang') return;
+    clearInterval(chatter);
+    process.exit(0);
+  }
+  if (line.startsWith('position fen ')) { fen = line.slice('position fen '.length); return; }
+  if (line === 'setoption name Skill Level value 20') { fullStrength = true; return; }
+  if (line.startsWith('setoption') || line === 'ucinewgame') return;
 
   if (line.startsWith('go')) {
     if (mode === 'healthy') {
       say('info depth 1 seldepth 1 multipv 1 score cp 20 pv e2e4');
       say('info depth 14 seldepth 18 multipv 1 score cp 31 pv e2e4 e7e5');
       say('bestmove e2e4');
+    } else if (mode === 'live-bot-hints') {
+      timedAnalysis = fullStrength && line.startsWith('go movetime ');
+      if (timedAnalysis && process.env.FAKE_ENGINE_HINT === 'hang') return;
+      const chess = new Chess(fen);
+      const toUci = ({ from, to, promotion }) => from + to + (promotion ?? '');
+      const preferredMove = chess.turn() === 'w' ? 'e2e4' : 'e7e5';
+      const moves = chess.moves({ verbose: true }).map(toUci);
+      const best = moves.includes(preferredMove) ? preferredMove : moves[0];
+      if (best) chess.move(best);
+      const replies = chess.moves({ verbose: true }).map(toUci);
+      const reply = timedAnalysis && process.env.FAKE_ENGINE_HINT === 'single'
+        ? undefined : replies.includes('e7e5') ? 'e7e5' : replies[0];
+      const answer = () => {
+        say(`info depth 14 seldepth 18 multipv 1 score cp 0 pv ${[best, reply].filter(Boolean).join(' ')}`);
+        say(`bestmove ${best ?? '(none)'}`);
+      };
+      const delay = timedAnalysis ? 1_500 : !fullStrength ? Number(process.env.FAKE_ENGINE_BOT_DELAY_MS ?? 0) : 0;
+      if (delay) setTimeout(answer, delay);
+      else answer();
     } else if (mode === 'chatty-never-lands') {
       chatter = setInterval(() => say('info depth 9 seldepth 9 multipv 1 score cp 12 pv e2e4'), 50);
     }

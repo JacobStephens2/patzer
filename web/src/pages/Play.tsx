@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Flag, Lightbulb, Swords, Bot, Users as UsersIcon, Check, X, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Radio, Sparkles, FlipVertical2, ListOrdered, Handshake, Undo2, MoreHorizontal, RefreshCw } from 'lucide-react';
+import { Flag, Lightbulb, Hourglass, Swords, Bot, Users as UsersIcon, Check, X, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Radio, Sparkles, FlipVertical2, ListOrdered, Handshake, Undo2, MoreHorizontal, RefreshCw } from 'lucide-react';
 import { motion, AnimatePresence, useDragControls, useReducedMotion } from 'framer-motion';
 import { Chess } from 'chess.js';
 import ChessBoard from '../components/ChessBoard';
@@ -97,6 +97,8 @@ interface ServerMsg {
   reason?: string;
   game_id?: number;
   best_uci?: string;
+  request_id?: number;
+  reply_san?: string | null;
   message?: string;
   ply?: number;
   classification?: Classification;
@@ -138,6 +140,8 @@ interface LiveGames { bot: ResumableBot | null; pvp: ResumablePvp[] }
 interface GameResult { result: string; reason: string; gameId?: number }
 
 interface BlunderPreview { uci: string; classification: Classification; cp_loss: number; best_uci: string | null; best_san: string | null; eval_after_cp: number }
+type ThinkLongerState = { status: 'pending' } | { status: 'failed' }
+  | { status: 'ready'; move: string; reply: string | null };
 
 export default function Play() {
   const { t } = useTranslation();
@@ -186,6 +190,10 @@ export default function Play() {
   const [coachConfigured, setCoachConfigured] = useState(false);
   const [hint, setHint] = useState<{ from: string; to: string } | null>(null);
   const [hintLoading, setHintLoading] = useState(false);
+  const [botReady, setBotReady] = useState(false);
+  const [thinkLonger, setThinkLonger] = useState<ThinkLongerState | null>(null);
+  const nextThinkLongerId = useRef(0);
+  const pendingThinkLongerId = useRef<number | null>(null);
   const [opponent, setOpponent] = useState<{ display_name: string; online: boolean } | null>(null);
   const [blunder, setBlunder] = useState<BlunderPreview | null>(null);
   const [previewing, setPreviewing] = useState(false);
@@ -228,7 +236,14 @@ export default function Play() {
         // Via refs, so a message arriving after a reconnect never lands in the
         // closure from the render that happened to open the socket.
         onMessage: (ev) => handleMessageRef.current(ev),
-        onStatusChange: (up) => { setConnected(up); connectedRef.current = up; },
+        onStatusChange: (up) => {
+          setConnected(up);
+          connectedRef.current = up;
+          if (!up) {
+            setBotReady(false);
+            clearThinkLonger();
+          }
+        },
       });
     }
     return socketRef.current;
@@ -389,8 +404,15 @@ export default function Play() {
     setPremoves([]);
   }
 
+  function clearThinkLonger() {
+    pendingThinkLongerId.current = null;
+    setThinkLonger(null);
+  }
+
   function resetGameState() {
     resultRef.current = null;
+    setBotReady(false);
+    clearThinkLonger();
     setFen(START_FEN);
     setMoves([]); setResult(null); setHint(null); setLastClassifiedMove(null);
     setOpponent(null); setBoardArrows([]);
@@ -438,6 +460,8 @@ export default function Play() {
         // the result away and hand the board back — the server replays the
         // position either way, and a checkmate is still a checkmate.
         const alreadyOver = !!resultRef.current;
+        setBotReady(msg.type === 'game_started' && !alreadyOver);
+        clearThinkLonger();
         setPhase(alreadyOver ? 'over' : 'playing');
         const startFen = msg.fen ?? START_FEN;
         setPending(null);
@@ -501,6 +525,7 @@ export default function Play() {
         setOpponent((o) => o ? { ...o, online: !!msg.online } : o);
         break;
       case 'move_made': {
+        clearThinkLonger();
         setPending(null);
         if (msg.fen) setFen(msg.fen);
         if (msg.san && msg.uci) {
@@ -586,6 +611,8 @@ export default function Play() {
         break;
       }
       case 'game_over':
+        setBotReady(false);
+        clearThinkLonger();
         clearPremoves();
         setPending(null);
         setPhase('over');
@@ -597,7 +624,20 @@ export default function Play() {
         break;
       case 'hint':
         setHintLoading(false);
-        if (msg.best_uci) setHint({ from: msg.best_uci.slice(0, 2), to: msg.best_uci.slice(2, 4) });
+        if (msg.best_uci) {
+          setThinkLonger((state) => state?.status === 'ready' ? null : state);
+          setHint({ from: msg.best_uci.slice(0, 2), to: msg.best_uci.slice(2, 4) });
+        }
+        break;
+      case 'think_longer':
+        if (msg.request_id !== pendingThinkLongerId.current) break;
+        pendingThinkLongerId.current = null;
+        if (msg.best_san) {
+          setHint(null);
+          setThinkLonger({ status: 'ready', move: msg.best_san, reply: msg.reply_san ?? null });
+        } else {
+          setThinkLonger({ status: 'failed' });
+        }
         break;
       case 'analysis_ready':
         // PvP analysis is ready — could refresh UI; for now just no-op
@@ -667,6 +707,7 @@ export default function Play() {
       const c = new Chess(baseFen);
       const m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined });
       if (!m) return;
+      clearThinkLonger();
       setPending({ fen: c.fen(), from: m.from, to: m.to });
       if (sound) { soundForMove(inferMoveFlagsFromSan(m.san)); soundedRef.current = uci; }
     } catch { /* illegal here — the server will say so and the board re-syncs */ }
@@ -683,7 +724,7 @@ export default function Play() {
     forceBoardSync(); // roll back the chessground visual to the authoritative FEN
   }
 
-  function resign() { socket().send({ type: 'resign' }); }
+  function resign() { clearThinkLonger(); socket().send({ type: 'resign' }); }
   const sendType = (type: string) => socket().send({ type });
   const offerDraw = () => sendType('offer_draw');
   const acceptDraw = () => sendType('accept_draw');
@@ -697,6 +738,14 @@ export default function Play() {
   function requestHint() {
     setHintLoading(true);
     socket().send({ type: 'request_hint' });
+  }
+
+  function requestThinkLonger() {
+    if (!canThinkLonger || pendingThinkLongerId.current !== null) return;
+    const requestId = ++nextThinkLongerId.current;
+    const sent = socket().send({ type: 'request_think_longer', request_id: requestId });
+    pendingThinkLongerId.current = sent ? requestId : null;
+    setThinkLonger({ status: sent ? 'pending' : 'failed' });
   }
 
   function startSheetDrag(event: React.PointerEvent<HTMLElement>) {
@@ -743,13 +792,14 @@ export default function Play() {
   const canQueueMore = shadowTurn === userColor && premoves.length < MAX_PREMOVES;
   const movable = phase === 'playing' && !blunder && !previewing && !isBrowsing
     && (boardTurn === userColor ? true : canQueueMore);
+  const canThinkLonger = botReady && connected && turn === userColor && !isBrowsing && !pending;
+  function browseTo(index: number) {
+    if (index < liveIndex && index !== browseIndex) clearThinkLonger();
+    setBrowseIndex(index < liveIndex ? index : null);
+  }
   const goToLive = () => setBrowseIndex(null);
-  const stepBack = () => setBrowseIndex((b) => Math.max(0, (b ?? liveIndex) - 1));
-  const stepForward = () => setBrowseIndex((b) => {
-    const next = (b ?? liveIndex) + 1;
-    if (next >= liveIndex) return null;
-    return next;
-  });
+  const stepBack = () => browseTo(Math.max(0, (browseIndex ?? liveIndex) - 1));
+  const stepForward = () => browseTo((browseIndex ?? liveIndex) + 1);
 
   // Keyboard nav for the browse rewind (skip when typing in inputs)
   useEffect(() => {
@@ -759,7 +809,7 @@ export default function Play() {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); stepBack(); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); stepForward(); }
-      else if (e.key === 'Home') { e.preventDefault(); setBrowseIndex(0); }
+      else if (e.key === 'Home') { e.preventDefault(); browseTo(0); }
       else if (e.key === 'End') { e.preventDefault(); goToLive(); }
       else if (e.key === 'Escape' && premovesRef.current.length > 0) {
         e.preventDefault(); clearPremoves(); forceBoardSync();
@@ -768,7 +818,7 @@ export default function Play() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, liveIndex]);
+  }, [phase, liveIndex, browseIndex]);
 
   // ---- SETUP screen ----
   if (phase === 'setup' && !pvpGameId) {
@@ -940,9 +990,22 @@ export default function Play() {
     : previewing ? <Spinner inline label={t('play.checking')} />
     : turn === userColor ? <span className="font-medium text-accent-600">{t('play.yourTurn')}</span>
     : <span className="text-ink-500">{t('play.thinking')}</span>;
+  const thinkingLonger = thinkLonger?.status === 'pending';
+  const thinkLongerButton = (
+    <button onClick={requestThinkLonger} disabled={!canThinkLonger || thinkingLonger} aria-busy={thinkingLonger}
+            className="btn-secondary h-11 px-3 text-sm sm:px-4">
+      {thinkingLonger ? <Loader2 className="h-4 w-4 animate-spin" /> : <Hourglass className="h-4 w-4" />}
+      {t('play.thinkLonger')}
+    </button>
+  );
+  const thinkLongerStatus = thinkingLonger ? t('play.thinkLongerPending')
+    : thinkLonger?.status === 'failed' ? t('play.thinkLongerFailed')
+    : thinkLonger?.status === 'ready' && thinkLonger.reply
+      ? t('play.thinkLongerLine', { move: thinkLonger.move, reply: thinkLonger.reply })
+      : thinkLonger?.status === 'ready' ? t('play.thinkLongerMove', { move: thinkLonger.move }) : null;
 
   return (
-    <div className="mx-auto max-w-7xl pb-24 lg:pb-0">
+    <div className={`mx-auto max-w-7xl ${!isPvP && phase === 'playing' ? 'pb-36' : 'pb-24'} lg:pb-0`}>
       <div className="flex flex-col gap-4 lg:flex-row lg:gap-6">
         {/* BOARD COLUMN — full width on lg+ (max 760px). The BOARD ELEMENT
             below uses aspect-square + a viewport-height-aware max-width so the
@@ -1037,7 +1100,7 @@ export default function Play() {
           {/* Rewind nav — visible once at least one move has been played */}
           {phase !== 'setup' && positions.length > 1 && (
             <div className="mt-3 hidden items-center justify-center gap-1.5 sm:gap-2 lg:flex">
-              <button onClick={() => setBrowseIndex(0)} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindFirst')}><ChevronsLeft className="h-5 w-5" /></button>
+              <button onClick={() => browseTo(0)} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindFirst')}><ChevronsLeft className="h-5 w-5" /></button>
               <button onClick={stepBack} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindPrev')}><ChevronLeft className="h-5 w-5" /></button>
               <div className="flex h-10 min-w-[5rem] items-center justify-center rounded-xl bg-ink-100 px-3 font-mono text-sm tabular-nums dark:bg-ink-800 sm:h-11 sm:min-w-[5.5rem]">
                 {(browseIndex ?? liveIndex)} / {liveIndex}
@@ -1070,12 +1133,18 @@ export default function Play() {
                   {hintLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
                   {t('play.hint')}
                 </button>
+                {!isPvP && thinkLongerButton}
                 <button onClick={resign} className="btn-danger h-11 px-3 text-sm sm:px-4"><Flag className="h-4 w-4" />{t('play.resign')}</button>
               </div>
             </div>
           )}
           {/* Phone: one-line status under the board; everything else lives in the sticky bar. */}
           {phase === 'playing' && <div className="mt-2 text-center text-sm lg:hidden">{statusNode}</div>}
+          {!isPvP && phase === 'playing' && (
+            <div role="status" className={thinkLongerStatus ? 'mt-2 text-center text-sm lg:text-right' : undefined}>
+              {thinkLongerStatus}
+            </div>
+          )}
 
           {premoves.length > 0 && (
             <div className="mt-2 flex items-center justify-center gap-2">
@@ -1137,6 +1206,15 @@ export default function Play() {
       {phase !== 'setup' && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 backdrop-blur dark:border-ink-700 dark:bg-ink-900/95 lg:hidden"
              style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+          {!isPvP && phase === 'playing' && (
+            <div className="flex justify-center gap-1.5 px-2 pt-2">
+              <button onClick={requestHint} disabled={hintLoading || isBrowsing} className="btn-secondary h-11 px-3 text-sm">
+                {hintLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
+                {t('play.hint')}
+              </button>
+              {thinkLongerButton}
+            </div>
+          )}
           <div className="mx-auto flex max-w-7xl items-center gap-1.5 px-2 py-2">
             <button onClick={stepBack} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-11 w-11 shrink-0 p-0" title={t('play.rewindPrev')}><ChevronLeft className="h-5 w-5" /></button>
             <button onClick={isBrowsing ? stepForward : goToLive} disabled={!isBrowsing} className={`h-11 w-11 shrink-0 p-0 ${isBrowsing ? 'btn-primary' : 'btn-secondary'}`} title={isBrowsing ? t('play.rewindNext') : t('play.rewindLive')}>
@@ -1154,7 +1232,7 @@ export default function Play() {
               <span className="truncate">{t('review.moves')}</span>
               <span className="ml-1 rounded-full bg-ink-100 px-1.5 text-[11px] tabular-nums dark:bg-ink-800">{moves.length}</span>
             </button>
-            {phase === 'playing' && (
+            {isPvP && phase === 'playing' && (
               <button onClick={requestHint} disabled={hintLoading || isBrowsing} className="btn-secondary h-11 w-11 shrink-0 p-0" title={t('play.hint')}>
                 {hintLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Lightbulb className="h-5 w-5" />}
               </button>

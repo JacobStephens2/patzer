@@ -64,6 +64,9 @@ const TIME_CONTROLS: Record<string, { initial: number; increment: number } | nul
   untimed:   null,
 };
 
+const THINK_LONGER_SEARCH_MS = 2_500;
+const THINK_LONGER_DEADLINE_MS = 3_500;
+
 // ---- BOT SESSION ----
 
 interface BotSession {
@@ -73,6 +76,7 @@ interface BotSession {
   engine: StockfishEngine;            // plays the bot moves at chosen skill
   analysisEngine: StockfishEngine | null; // lazy, used for hints + classification + blunder preview at full strength
   analysisQueue: Promise<void>;       // serializes evaluations on the analysis engine
+  thinkLonger: { requestId: number; engine: StockfishEngine } | null;
   difficulty: Difficulty;
   userColor: 'white' | 'black';
   /** The preset key ('blitz', 'untimed', ...) — persisted so a resumed game
@@ -156,13 +160,17 @@ function parseCookies(header: string | undefined): Record<string, string> {
   return out;
 }
 
-async function ensureAnalysisEngine(holder: { analysisEngine: StockfishEngine | null }): Promise<StockfishEngine> {
-  if (holder.analysisEngine) return holder.analysisEngine;
-  const e = new StockfishEngine();
+async function startAnalysisEngine(e: StockfishEngine): Promise<void> {
   await e.start();
   await e.setOption('Skill Level', 20);
   await e.setOption('Threads', '1');
   await e.setOption('Hash', '32');
+}
+
+async function ensureAnalysisEngine(holder: { analysisEngine: StockfishEngine | null }): Promise<StockfishEngine> {
+  if (holder.analysisEngine) return holder.analysisEngine;
+  const e = new StockfishEngine();
+  await startAnalysisEngine(e);
   holder.analysisEngine = e;
   return e;
 }
@@ -300,8 +308,77 @@ function snapshot(session: BotSession): void {
 
 // ---- BOT GAME ----
 
+function stopThinkLonger(engine: StockfishEngine): void {
+  const quitting = engine.quit();
+  engine.killNow();
+  void quitting.catch(() => { /* ignore */ });
+}
+
+function cancelThinkLonger(session: BotSession): void {
+  if (!session.thinkLonger) return;
+  const { engine } = session.thinkLonger;
+  session.thinkLonger = null;
+  stopThinkLonger(engine);
+}
+
+function botGameIsActive(session: BotSession): boolean {
+  if (session.saved || session.chess.isGameOver()) return false;
+  if (!session.timeControl) return true;
+  const remaining = session.chess.turn() === 'w' ? session.whiteTimeMs : session.blackTimeMs;
+  return Date.now() - session.lastMoveAt < remaining;
+}
+
+async function requestThinkLonger(ws: WebSocket, session: BotSession | null, requestId: number): Promise<void> {
+  const respond = (data: Record<string, unknown>) => send(ws, 'think_longer', { request_id: requestId, ...data });
+  if (!session || !botGameIsActive(session)) { respond({ error: 'no_game' }); return; }
+  if (session.chess.turn() !== session.userColor[0]) { respond({ error: 'not_your_turn' }); return; }
+  if (session.thinkLonger) {
+    if (session.thinkLonger.requestId !== requestId) respond({ error: 'busy' });
+    return;
+  }
+
+  const fen = session.chess.fen();
+  let engine: StockfishEngine;
+  try { engine = new StockfishEngine(); }
+  catch { respond({ error: 'unavailable' }); return; }
+
+  // The longer search has its own full-strength engine so a move preview
+  // can still run immediately on the shared live analysis engine.
+  session.thinkLonger = { requestId, engine };
+  const deadline = setTimeout(() => stopThinkLonger(engine), THINK_LONGER_DEADLINE_MS);
+  const isCurrent = () => session.thinkLonger?.engine === engine && session.chess.fen() === fen;
+  try {
+    await startAnalysisEngine(engine);
+    const { bestMoveUci, pv } = await engine.evaluate(fen, { movetimeMs: THINK_LONGER_SEARCH_MS });
+    if (!isCurrent()) return;
+    if (!botGameIsActive(session)) { respond({ error: 'no_game' }); return; }
+    if (!bestMoveUci) throw new Error('Engine returned no move');
+
+    const line = new Chess(fen);
+    const bestSan = line.move(bestMoveUci).san;
+    let replySan: string | null = null;
+    if (pv[0] === bestMoveUci && pv[1]) {
+      try { replySan = line.move(pv[1]).san; } catch { /* the suggested move can still be shown */ }
+    }
+    respond({ best_uci: bestMoveUci, best_san: bestSan, reply_san: replySan });
+  } catch {
+    if (isCurrent()) respond({ error: 'unavailable' });
+  } finally {
+    clearTimeout(deadline);
+    if (session.thinkLonger?.engine === engine) session.thinkLonger = null;
+    void engine.quit().catch(() => { /* ignore */ });
+  }
+}
+
 async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
   let session: BotSession | null = null;
+  function closeSession() {
+    if (!session) return;
+    cancelThinkLonger(session);
+    void session.engine.quit().catch(() => { /* ignore */ });
+    void session.analysisEngine?.quit().catch(() => { /* ignore */ });
+    session = null;
+  }
 
   // What is resumable is answered by GET /api/games/live, before a socket is
   // opened at all; this socket's job is to resume, not to advertise.
@@ -314,10 +391,6 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
 
     try {
       if (type === 'new_game') {
-        if (session) {
-          session.engine.quit().catch(() => { /* ignore */ });
-          if (session.analysisEngine) session.analysisEngine.quit().catch(() => { /* ignore */ });
-        }
         const difficulty = (msg.difficulty as Difficulty) ?? 'medium';
         // From a position: you play the colour you ask for (Game Review: your
         // own, from any move), else the side to move (Lab, "try this move
@@ -332,6 +405,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         const tcKey = (msg.time_control as string) ?? 'untimed';
         const tc = TIME_CONTROLS[tcKey] ?? null;
 
+        closeSession();
         const engine = new StockfishEngine();
         await engine.start();
         const conf = DIFFICULTY[difficulty];
@@ -342,7 +416,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
 
         session = {
           kind: 'bot', user,
-          chess: fromPosition ?? new Chess(), engine, analysisEngine: null, analysisQueue: Promise.resolve(),
+          chess: fromPosition ?? new Chess(), engine, analysisEngine: null, analysisQueue: Promise.resolve(), thinkLonger: null,
           difficulty, userColor,
           tcKey,
           timeControl: tc,
@@ -389,15 +463,11 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
           return;
         }
 
-        if (session) {
-          session.engine.quit().catch(() => { /* ignore */ });
-          if (session.analysisEngine) session.analysisEngine.quit().catch(() => { /* ignore */ });
-        }
-
         const difficulty = (row.difficulty in DIFFICULTY ? row.difficulty : 'medium') as Difficulty;
         const tcKey = row.time_control;
         const tc = TIME_CONTROLS[tcKey] ?? null;
 
+        closeSession();
         const engine = new StockfishEngine();
         await engine.start();
         await engine.setOption('Threads', '1');
@@ -413,7 +483,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         // Bot games are unrated, so there is nothing to protect.
         session = {
           kind: 'bot', user,
-          chess, engine, analysisEngine: null, analysisQueue: Promise.resolve(),
+          chess, engine, analysisEngine: null, analysisQueue: Promise.resolve(), thinkLonger: null,
           difficulty, userColor: row.user_color,
           tcKey,
           timeControl: tc,
@@ -461,6 +531,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         const fenBefore = session.chess.fen();
         const move = session.chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined });
         if (!move) { send(ws, 'error', { message: 'illegal move' }); return; }
+        cancelThinkLonger(session);
 
         send(ws, 'move_made', {
           fen: session.chess.fen(), san: move.san, uci, by: 'user',
@@ -471,9 +542,10 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         // (Reading session.chess.fen() inside the async IIFE was racing with playBotMove.)
         const fenAfterUserMove = session.chess.fen();
         const userPly = session.chess.history().length;
-        void runOnAnalysisEngine(session, async () => {
+        const movingSession = session;
+        void runOnAnalysisEngine(movingSession, async () => {
           try {
-            const a = await ensureAnalysisEngine(session!);
+            const a = await ensureAnalysisEngine(movingSession);
             const result = await quickClassify({
               engine: a, fenBefore, fenAfter: fenAfterUserMove,
               moveUci: uci, depth: 10,
@@ -529,9 +601,10 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         const m = probe.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined });
         if (!m) { send(ws, 'preview_result', { ok: false, message: 'illegal' }); return; }
         const fenAfter = probe.fen();
-        await runOnAnalysisEngine(session, async () => {
+        const previewSession = session;
+        await runOnAnalysisEngine(previewSession, async () => {
           try {
-            const a = await ensureAnalysisEngine(session!);
+            const a = await ensureAnalysisEngine(previewSession);
             const result = await quickClassify({
               engine: a, fenBefore, fenAfter,
               moveUci: uci, depth: 10,
@@ -543,13 +616,16 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         });
       } else if (type === 'resign' && session) {
         await endBotGame(ws, session, session.userColor === 'white' ? '0-1' : '1-0', 'resignation');
+      } else if (type === 'request_think_longer' && typeof msg.request_id === 'number') {
+        await requestThinkLonger(ws, session, msg.request_id);
       } else if (type === 'request_hint' && session) {
         // Use the analysis engine, NOT the bot engine — avoids contention
         // and keeps the bot game state clean.
         const fen = session.chess.fen();
-        await runOnAnalysisEngine(session, async () => {
+        const hintSession = session;
+        await runOnAnalysisEngine(hintSession, async () => {
           try {
-            const a = await ensureAnalysisEngine(session!);
+            const a = await ensureAnalysisEngine(hintSession);
             const ev = await a.evaluate(fen, 12);
             send(ws, 'hint', { best_uci: ev.bestMoveUci, eval_cp: ev.cp });
           } catch (err) {
@@ -562,12 +638,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
     }
   });
 
-  ws.on('close', () => {
-    if (session) {
-      session.engine.quit().catch(() => { /* ignore */ });
-      if (session.analysisEngine) session.analysisEngine.quit().catch(() => { /* ignore */ });
-    }
-  });
+  ws.on('close', closeSession);
 }
 
 async function playBotMove(ws: WebSocket, session: BotSession) {
@@ -619,6 +690,7 @@ async function checkBotGameOver(ws: WebSocket, session: BotSession): Promise<boo
 async function endBotGame(ws: WebSocket, session: BotSession, result: '1-0' | '0-1' | '1/2-1/2', reason: string) {
   if (session.saved) return;
   session.saved = true;
+  cancelThinkLonger(session);
   // The game is about to become a `games` row; there is nothing left to resume.
   clearLiveBotGame(session.user.id);
 
