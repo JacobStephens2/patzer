@@ -190,13 +190,13 @@ export default function Play() {
   const [blackMs, setBlackMs] = useState(0);
   const [result, setResult] = useState<GameResult | null>(null);
   const [coachConfigured, setCoachConfigured] = useState(false);
-  const [hint, setHint] = useState<{ uci: string; san?: string; id?: number } | null>(null);
+  const [hint, setHint] = useState<{ uci: string; san?: string; hintId?: number } | null>(null);
   const [hintLoading, setHintLoading] = useState(false);
   const [botReady, setBotReady] = useState(false);
   const [thinkLonger, setThinkLonger] = useState<ThinkLongerState | null>(null);
   const nextHintRequestId = useRef(0);
-  const pendingHintId = useRef<number | null>(null);
-  const pendingThinkLongerId = useRef<number | null>(null);
+  const pendingQuickHintRequestId = useRef<number | null>(null);
+  const pendingThinkLongerRequestId = useRef<number | null>(null);
   const [opponent, setOpponent] = useState<{ display_name: string; online: boolean } | null>(null);
   const [blunder, setBlunder] = useState<BlunderPreview | null>(null);
   const [previewing, setPreviewing] = useState(false);
@@ -403,18 +403,18 @@ export default function Play() {
   }
 
   function clearThinkLonger() {
-    pendingThinkLongerId.current = null;
+    pendingThinkLongerRequestId.current = null;
     setThinkLonger(null);
   }
 
   function clearQuickHint() {
-    pendingHintId.current = null;
+    pendingQuickHintRequestId.current = null;
     setHintLoading(false);
     setHint(null);
   }
 
   function cancelThinkLonger() {
-    const requestId = pendingThinkLongerId.current;
+    const requestId = pendingThinkLongerRequestId.current;
     if (requestId !== null) socketRef.current?.send({ type: 'cancel_think_longer', request_id: requestId });
     clearThinkLonger();
   }
@@ -636,17 +636,17 @@ export default function Play() {
         if (msg.game_id) setResult((r) => r ? { ...r, gameId: msg.game_id } : { result: '?', reason: '?', gameId: msg.game_id });
         break;
       case 'hint':
-        if (!isPvP && msg.request_id !== pendingHintId.current) break;
-        pendingHintId.current = null;
+        if (!isPvP && msg.request_id !== pendingQuickHintRequestId.current) break;
+        pendingQuickHintRequestId.current = null;
         setHintLoading(false);
         if (msg.best_uci) {
           setThinkLonger((state) => state?.status === 'ready' ? null : state);
-          setHint({ uci: msg.best_uci, san: msg.best_san, id: msg.hint_id });
+          setHint({ uci: msg.best_uci, san: msg.best_san, hintId: msg.hint_id });
         }
         break;
       case 'think_longer':
-        if (msg.request_id !== pendingThinkLongerId.current) break;
-        pendingThinkLongerId.current = null;
+        if (msg.request_id !== pendingThinkLongerRequestId.current) break;
+        pendingThinkLongerRequestId.current = null;
         if (msg.best_san) {
           setHint(null);
           setThinkLonger({ status: 'ready', move: msg.best_san, reply: msg.reply_san ?? null, hintId: msg.hint_id });
@@ -657,9 +657,9 @@ export default function Play() {
       case 'analysis_ready':
         // PvP analysis is ready — could refresh UI; for now just no-op
         break;
+      case 'bot_game_replaced':
       case 'resume_failed':
-        // The stored game is gone or unplayable. Say so and go back to setup
-        // rather than leaving someone staring at an empty board.
+        // Reload the setup screen's resume offer when this socket loses its game.
         socketRef.current?.disconnect();
         setPhase('setup');
         resetGameState();
@@ -756,18 +756,18 @@ export default function Play() {
       setHintLoading(socket().send({ type: 'request_hint' }));
       return;
     }
-    if (!canRequestBotHint || pendingHintId.current !== null) return;
+    if (!canRequestBotHint || pendingQuickHintRequestId.current !== null) return;
     const requestId = ++nextHintRequestId.current;
     const sent = socket().send({ type: 'request_hint', request_id: requestId });
-    pendingHintId.current = sent ? requestId : null;
+    pendingQuickHintRequestId.current = sent ? requestId : null;
     setHintLoading(sent);
   }
 
   function requestThinkLonger() {
-    if (!canRequestBotHint || pendingThinkLongerId.current !== null) return;
+    if (!canRequestBotHint || pendingThinkLongerRequestId.current !== null) return;
     const requestId = ++nextHintRequestId.current;
     const sent = socket().send({ type: 'request_think_longer', request_id: requestId });
-    pendingThinkLongerId.current = sent ? requestId : null;
+    pendingThinkLongerRequestId.current = sent ? requestId : null;
     setThinkLonger({ status: sent ? 'pending' : 'failed' });
   }
 
@@ -816,7 +816,7 @@ export default function Play() {
   const movable = phase === 'playing' && !blunder && !previewing && !isBrowsing
     && (boardTurn === userColor ? true : canQueueMore);
   const canRequestBotHint = botReady && connected && turn === userColor && !isBrowsing && !pending;
-  const shownHintId = canRequestBotHint ? (thinkLonger?.status === 'ready' ? thinkLonger.hintId : hint?.id) : undefined;
+  const shownHintId = canRequestBotHint ? (thinkLonger?.status === 'ready' ? thinkLonger.hintId : hint?.hintId) : undefined;
   useEffect(() => {
     // A response can be discarded or replaced before React commits it to the board or status text.
     if (shownHintId !== undefined) socketRef.current?.send({ type: 'hint_shown', hint_id: shownHintId });

@@ -261,3 +261,25 @@ it('keeps a replaced game’s hint and late acknowledgment out of the new game',
   await resumed.receive('move_made');
   expect(await finishAndReadHints(resumed)).toEqual({});
 });
+
+it('gives a displaced bot connection a response or closes it', async () => {
+  const original = await connect();
+  const originalSocket = [...sockets][0]!;
+  original.send('new_game', { difficulty: 'kid', color: 'white' });
+  await original.receive('game_started');
+
+  const notified = new Promise<boolean>((resolve) => {
+    originalSocket.once('close', () => resolve(true));
+    originalSocket.once('message', () => resolve(true));
+  });
+
+  const resumed = await connect();
+  resumed.send('resume');
+  expect(await resumed.receive('game_started')).toMatchObject({ resumed: true });
+
+  if (originalSocket.readyState === WebSocket.OPEN) {
+    original.send('move', { uci: 'e2e4' });
+  }
+
+  expect(await Promise.race([notified, sleep(1000, false)])).toBe(true);
+});

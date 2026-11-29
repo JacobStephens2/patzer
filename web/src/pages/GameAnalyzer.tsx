@@ -274,6 +274,7 @@ export default function GameAnalyzer() {
 
   const move: AnalyzedMove | undefined = analysis?.moves[ply - 1];
   const liveHint = data.live_hints?.[ply];
+  const hasLiveHints = Object.keys(data.live_hints ?? {}).length > 0;
   const played = positions[ply];
   const userColor = data.game.user_color ?? 'white';
   // "Play from here" (in the move card): the position on the board, at any
@@ -375,7 +376,7 @@ export default function GameAnalyzer() {
             is what's capped by viewport height (aspect-square keeps it square
             while the height limit shrinks both dimensions). The eval graph
             moved into the right rail to leave more vertical room here. */}
-        <div className="mx-auto w-full lg:mx-0 lg:flex-1 lg:max-w-[760px]">
+        <div className={`mx-auto w-full lg:mx-0 lg:flex-1 lg:max-w-[760px] ${hasLiveHints ? 'lg:min-h-0 lg:overflow-y-auto' : ''}`}>
           <PlayerHeader
             name={orientation === 'white' ? data.game.black : data.game.white}
             accuracy={orientation === 'white' ? analysis?.accuracy_black : analysis?.accuracy_white}
@@ -391,7 +392,7 @@ export default function GameAnalyzer() {
           <div className="relative my-2 flex items-stretch justify-center gap-2">
             <EvalBar cp={currentEvalCp} orientation={orientation} />
             <div
-              className={`relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'green'} lg:max-w-[calc(100vh-24rem)]`}
+              className={`relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'green'} ${hasLiveHints ? 'lg:max-w-[max(16rem,calc(100vh-30rem))]' : 'lg:max-w-[calc(100vh-24rem)]'}`}
             >
               <ChessBoard
                 fen={pos?.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'}
@@ -657,7 +658,8 @@ function LiveHintExplanation({ hint, playedUci, move, userColor }: {
   const agrees = bestUci ? bestUci === hint.uci : best === hint.san;
   const followed = playedUci === hint.uci;
   const line = best && move?.best_pv?.[0] === best ? move.best_pv.join(' ') : null;
-  const before = move?.eval_before_cp;
+  // The engine's score comes from its best line, which can differ from its final recommendation.
+  const before = !move?.best_pv?.length || line ? move?.eval_before_cp : undefined;
   const after = move?.eval_after_cp;
   const disadvantaged = before != null && ((userColor === 'white' && before < 0) || (userColor === 'black' && before > 0));
 

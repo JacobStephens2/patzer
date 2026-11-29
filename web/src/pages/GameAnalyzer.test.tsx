@@ -309,3 +309,31 @@ describe('GameAnalyzer → live analysis progress', () => {
     expect(callsAfterUnmount).toBe(callsBeforeUnmount);
   });
 });
+
+it('does not assign the scored line to a different review recommendation', async () => {
+  const chess = new Chess('8/7k/8/8/8/8/8/1R5K w - - 0 1');
+  const played = chess.move('Rb2');
+  chess.move('Kg6');
+  get.mockImplementation(async (path: string) => {
+    if (path !== '/api/games/1') return {};
+    return {
+      game: { id: 1, pgn: chess.pgn(), white: 'Player', black: 'Stockfish', user_color: 'white' },
+      live_hints: { 1: { san: 'Rb2', uci: 'b1b2' } },
+      analysis: {
+        depth: 16, accuracy_white: 90, accuracy_black: 85,
+        moves_json: JSON.stringify([{
+          ply: 1, san: 'Rb2', uci: 'b1b2', fen_before: played.before, fen_after: played.after,
+          best_move_san: 'Rb5', best_move_uci: 'b1b5', best_pv: ['Rb2', 'Kg6'],
+          eval_before_cp: -120, eval_after_cp: -240, centipawn_loss: 120, classification: 'mistake',
+        }]),
+      },
+    };
+  });
+
+  renderAnalyzer();
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+  expect(screen.getByText('Game Review suggests Rb5 here.')).toBeDefined();
+  expect(screen.queryByText(/Rb5 scores|Game Review evaluates Rb5 at/)).toBeNull();
+});
