@@ -322,6 +322,15 @@ try {
   }), 'the suggestion and likely reply are visible above the phone controls');
   await sleep(200);
   ok(shownHints.length === 1, 'only the hint rendered after rewind was acknowledged');
+  // Arming Resign must not move the flag: a late second tap would land on whatever slid into its place.
+  const flag = live.getByRole('button', { name: 'Resign', exact: true });
+  const before = await flag.boundingBox();
+  await flag.click();
+  const armed = live.getByRole('button', { name: 'Confirm resign?', exact: true });
+  await armed.waitFor();
+  const after = await armed.boundingBox();
+  ok(before !== null && after !== null && before.x === after.x && before.width === after.width, 'arming Resign on a phone keeps the flag in place');
+  ok(await live.getByRole('status').filter({ hasText: 'Confirm resign?' }).isVisible(), 'and shows the confirm prompt above it');
 } finally {
   await phone.close();
 }
