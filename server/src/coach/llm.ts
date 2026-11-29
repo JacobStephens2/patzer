@@ -132,11 +132,13 @@ async function geminiReasoningRetry(
 // reasoning counts against `max_tokens` there too, so the coach's 220-token
 // answer would come back empty — the vLLM / Gemini failure above. OpenRouter's
 // unified `reasoning: { effort: "none" }` turns it off. A model whose reasoning
-// is mandatory rejects that with HTTP 400; we then resend at the lowest effort,
-// with room for the reasoning, and remember the model so later calls don't pay
-// for the round-trip. Dropping the field instead would leave the model on its
-// own default, which for some (Muse Ember) is the maximum.
-const OPENROUTER_LOWEST_EFFORT = 'low';
+// is mandatory rejects that with HTTP 400 (GPT-6.2 Sol and Muse Ember both do);
+// we then resend at "minimal", with room for the reasoning, and remember the
+// model so later calls don't pay for the round-trip. Dropping the field instead
+// leaves the model on its own default, which for Muse Ember is the maximum: it
+// spent a 1,244-token budget on reasoning and answered nothing. At "low" it did
+// the same; at "minimal" it reasoned ~600 tokens and answered (2026-11-29).
+const OPENROUTER_LOWEST_EFFORT = 'minimal';
 const OPENROUTER_REASONING_RESERVE = GEMINI_THINKING_RESERVE.low!;
 const openRouterMandatoryReasoning = new Set<string>();
 
