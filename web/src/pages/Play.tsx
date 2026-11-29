@@ -409,6 +409,12 @@ export default function Play() {
     setThinkLonger(null);
   }
 
+  function cancelThinkLonger() {
+    const requestId = pendingThinkLongerId.current;
+    if (requestId !== null) socketRef.current?.send({ type: 'cancel_think_longer', request_id: requestId });
+    clearThinkLonger();
+  }
+
   function resetGameState() {
     resultRef.current = null;
     setBotReady(false);
@@ -707,7 +713,7 @@ export default function Play() {
       const c = new Chess(baseFen);
       const m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined });
       if (!m) return;
-      clearThinkLonger();
+      cancelThinkLonger();
       setPending({ fen: c.fen(), from: m.from, to: m.to });
       if (sound) { soundForMove(inferMoveFlagsFromSan(m.san)); soundedRef.current = uci; }
     } catch { /* illegal here — the server will say so and the board re-syncs */ }
@@ -794,7 +800,7 @@ export default function Play() {
     && (boardTurn === userColor ? true : canQueueMore);
   const canThinkLonger = botReady && connected && turn === userColor && !isBrowsing && !pending;
   function browseTo(index: number) {
-    if (index < liveIndex && index !== browseIndex) clearThinkLonger();
+    if (index < liveIndex && index !== browseIndex) cancelThinkLonger();
     setBrowseIndex(index < liveIndex ? index : null);
   }
   const goToLive = () => setBrowseIndex(null);
@@ -984,12 +990,19 @@ export default function Play() {
 
   const oppLabel = opponent ? opponent.display_name : (userColor === 'white' ? t('play.black') : t('play.white'));
   const isPvP = !!pvpGameId;
+  const showThinkLonger = !isPvP && phase === 'playing';
   const oppDisconnected = isPvP && opponent && !opponent.online;
 
   const statusNode = isBrowsing ? <span className="font-medium text-amber-600">{t('play.browsingPast')}</span>
     : previewing ? <Spinner inline label={t('play.checking')} />
     : turn === userColor ? <span className="font-medium text-accent-600">{t('play.yourTurn')}</span>
     : <span className="text-ink-500">{t('play.thinking')}</span>;
+  const hintButton = (
+    <button onClick={requestHint} disabled={hintLoading || isBrowsing} className="btn-secondary h-11 px-3 text-sm sm:px-4">
+      {hintLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
+      {t('play.hint')}
+    </button>
+  );
   const thinkingLonger = thinkLonger?.status === 'pending';
   const thinkLongerButton = (
     <button onClick={requestThinkLonger} disabled={!canThinkLonger || thinkingLonger} aria-busy={thinkingLonger}
@@ -1005,7 +1018,7 @@ export default function Play() {
       : thinkLonger?.status === 'ready' ? t('play.thinkLongerMove', { move: thinkLonger.move }) : null;
 
   return (
-    <div className={`mx-auto max-w-7xl ${!isPvP && phase === 'playing' ? 'pb-36' : 'pb-24'} lg:pb-0`}>
+    <div className={`mx-auto max-w-7xl ${showThinkLonger ? 'pb-44' : 'pb-24'} lg:pb-0`}>
       <div className="flex flex-col gap-4 lg:flex-row lg:gap-6">
         {/* BOARD COLUMN — full width on lg+ (max 760px). The BOARD ELEMENT
             below uses aspect-square + a viewport-height-aware max-width so the
@@ -1129,10 +1142,7 @@ export default function Play() {
                     </button>
                   </>
                 )}
-                <button onClick={requestHint} disabled={hintLoading || isBrowsing} className="btn-secondary h-11 px-3 text-sm sm:px-4">
-                  {hintLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
-                  {t('play.hint')}
-                </button>
+                {hintButton}
                 {!isPvP && thinkLongerButton}
                 <button onClick={resign} className="btn-danger h-11 px-3 text-sm sm:px-4"><Flag className="h-4 w-4" />{t('play.resign')}</button>
               </div>
@@ -1140,9 +1150,69 @@ export default function Play() {
           )}
           {/* Phone: one-line status under the board; everything else lives in the sticky bar. */}
           {phase === 'playing' && <div className="mt-2 text-center text-sm lg:hidden">{statusNode}</div>}
-          {!isPvP && phase === 'playing' && (
-            <div role="status" className={thinkLongerStatus ? 'mt-2 text-center text-sm lg:text-right' : undefined}>
-              {thinkLongerStatus}
+
+          {/* PHONE ACTION BAR — sticky, safe-area aware. Holds everything a
+              thumb needs mid-game so the board can take the full width above. */}
+          {phase !== 'setup' && (
+            <div className={`fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 backdrop-blur dark:border-ink-700 dark:bg-ink-900/95 ${showThinkLonger ? 'lg:contents' : 'lg:hidden'}`}
+                 style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+              {showThinkLonger && (
+                <>
+                  <div role="status" className={thinkLongerStatus ? 'px-2 pt-2 text-center text-sm lg:mt-2 lg:p-0 lg:text-right' : undefined}>
+                    {thinkLongerStatus}
+                  </div>
+                  <div className="flex justify-center gap-1.5 px-2 pt-2 lg:hidden">
+                    {hintButton}
+                    {thinkLongerButton}
+                  </div>
+                </>
+              )}
+              <div className="mx-auto flex max-w-7xl items-center gap-1.5 px-2 py-2 lg:hidden">
+                <button onClick={stepBack} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-11 w-11 shrink-0 p-0" title={t('play.rewindPrev')}><ChevronLeft className="h-5 w-5" /></button>
+                <button onClick={isBrowsing ? stepForward : goToLive} disabled={!isBrowsing} className={`h-11 w-11 shrink-0 p-0 ${isBrowsing ? 'btn-primary' : 'btn-secondary'}`} title={isBrowsing ? t('play.rewindNext') : t('play.rewindLive')}>
+                  {isBrowsing ? <ChevronRight className="h-5 w-5" /> : <Radio className="h-4 w-4" />}
+                </button>
+                <button
+                  onClick={() => setSheetOpen(true)}
+                  onPointerDown={handleMovesPointerDown}
+                  onPointerUp={handleMovesPointerUp}
+                  onPointerCancel={() => { movesTouchStartY.current = null; }}
+                  className="btn-secondary h-11 min-w-0 flex-1 px-2 text-sm"
+                  title={reduceMotion ? undefined : t('play.swipeMoves', { defaultValue: 'Swipe up to open moves' })}
+                >
+                  <ListOrdered className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{t('review.moves')}</span>
+                  <span className="ml-1 rounded-full bg-ink-100 px-1.5 text-[11px] tabular-nums dark:bg-ink-800">{moves.length}</span>
+                </button>
+                {isPvP && phase === 'playing' && (
+                  <button onClick={requestHint} disabled={hintLoading || isBrowsing} className="btn-secondary h-11 w-11 shrink-0 p-0" title={t('play.hint')}>
+                    {hintLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Lightbulb className="h-5 w-5" />}
+                  </button>
+                )}
+                {isPvP && phase === 'playing' ? (
+                  <div className="relative shrink-0">
+                    <button onClick={() => setMoreOpen((o) => !o)} className="btn-secondary h-11 w-11 p-0" title={t('play.more', { defaultValue: 'More' })}><MoreHorizontal className="h-5 w-5" /></button>
+                    {moreOpen && (
+                      <>
+                        <div className="fixed inset-0 z-[41]" onClick={() => setMoreOpen(false)} />
+                        <div className="absolute bottom-full right-0 z-[42] mb-2 w-52 space-y-1 rounded-xl border border-ink-200 bg-white p-1.5 shadow-lift dark:border-ink-700 dark:bg-ink-900">
+                          <button onClick={() => { setMoreOpen(false); setFlipped((f) => !f); }} className="btn-ghost h-10 w-full justify-start px-3 text-sm"><FlipVertical2 className="h-4 w-4" />{t('play.flip')}</button>
+                          <button onClick={() => { setMoreOpen(false); offerDraw(); }} disabled={drawOffer !== null} className="btn-ghost h-10 w-full justify-start px-3 text-sm"><Handshake className="h-4 w-4" />{t('play.offerDraw')}</button>
+                          <button onClick={() => { setMoreOpen(false); requestTakeback(); }} disabled={takeback !== null || moves.length === 0} className="btn-ghost h-10 w-full justify-start px-3 text-sm"><Undo2 className="h-4 w-4" />{t('play.takeback')}</button>
+                          <button onClick={() => { setMoreOpen(false); resign(); }} className="btn-ghost h-10 w-full justify-start px-3 text-sm text-bad"><Flag className="h-4 w-4" />{t('play.resign')}</button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <button onClick={() => setFlipped((f) => !f)} className="btn-secondary h-11 w-11 shrink-0 p-0" title={t('play.flip', { defaultValue: 'Flip board' })}><FlipVertical2 className="h-5 w-5" /></button>
+                    {phase === 'playing' && (
+                      <button onClick={resign} className="btn-danger h-11 w-11 shrink-0 p-0" title={t('play.resign')}><Flag className="h-5 w-5" /></button>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
           )}
 
@@ -1200,69 +1270,6 @@ export default function Play() {
           </AnimatePresence>
         </div>
       </div>
-
-      {/* PHONE ACTION BAR — sticky, safe-area aware. Holds everything a
-          thumb needs mid-game so the board can take the full width above. */}
-      {phase !== 'setup' && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 backdrop-blur dark:border-ink-700 dark:bg-ink-900/95 lg:hidden"
-             style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-          {!isPvP && phase === 'playing' && (
-            <div className="flex justify-center gap-1.5 px-2 pt-2">
-              <button onClick={requestHint} disabled={hintLoading || isBrowsing} className="btn-secondary h-11 px-3 text-sm">
-                {hintLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
-                {t('play.hint')}
-              </button>
-              {thinkLongerButton}
-            </div>
-          )}
-          <div className="mx-auto flex max-w-7xl items-center gap-1.5 px-2 py-2">
-            <button onClick={stepBack} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-11 w-11 shrink-0 p-0" title={t('play.rewindPrev')}><ChevronLeft className="h-5 w-5" /></button>
-            <button onClick={isBrowsing ? stepForward : goToLive} disabled={!isBrowsing} className={`h-11 w-11 shrink-0 p-0 ${isBrowsing ? 'btn-primary' : 'btn-secondary'}`} title={isBrowsing ? t('play.rewindNext') : t('play.rewindLive')}>
-              {isBrowsing ? <ChevronRight className="h-5 w-5" /> : <Radio className="h-4 w-4" />}
-            </button>
-            <button
-              onClick={() => setSheetOpen(true)}
-              onPointerDown={handleMovesPointerDown}
-              onPointerUp={handleMovesPointerUp}
-              onPointerCancel={() => { movesTouchStartY.current = null; }}
-              className="btn-secondary h-11 min-w-0 flex-1 px-2 text-sm"
-              title={reduceMotion ? undefined : t('play.swipeMoves', { defaultValue: 'Swipe up to open moves' })}
-            >
-              <ListOrdered className="h-4 w-4 shrink-0" />
-              <span className="truncate">{t('review.moves')}</span>
-              <span className="ml-1 rounded-full bg-ink-100 px-1.5 text-[11px] tabular-nums dark:bg-ink-800">{moves.length}</span>
-            </button>
-            {isPvP && phase === 'playing' && (
-              <button onClick={requestHint} disabled={hintLoading || isBrowsing} className="btn-secondary h-11 w-11 shrink-0 p-0" title={t('play.hint')}>
-                {hintLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Lightbulb className="h-5 w-5" />}
-              </button>
-            )}
-            {isPvP && phase === 'playing' ? (
-              <div className="relative shrink-0">
-                <button onClick={() => setMoreOpen((o) => !o)} className="btn-secondary h-11 w-11 p-0" title={t('play.more', { defaultValue: 'More' })}><MoreHorizontal className="h-5 w-5" /></button>
-                {moreOpen && (
-                  <>
-                    <div className="fixed inset-0 z-[41]" onClick={() => setMoreOpen(false)} />
-                    <div className="absolute bottom-full right-0 z-[42] mb-2 w-52 space-y-1 rounded-xl border border-ink-200 bg-white p-1.5 shadow-lift dark:border-ink-700 dark:bg-ink-900">
-                      <button onClick={() => { setMoreOpen(false); setFlipped((f) => !f); }} className="btn-ghost h-10 w-full justify-start px-3 text-sm"><FlipVertical2 className="h-4 w-4" />{t('play.flip')}</button>
-                      <button onClick={() => { setMoreOpen(false); offerDraw(); }} disabled={drawOffer !== null} className="btn-ghost h-10 w-full justify-start px-3 text-sm"><Handshake className="h-4 w-4" />{t('play.offerDraw')}</button>
-                      <button onClick={() => { setMoreOpen(false); requestTakeback(); }} disabled={takeback !== null || moves.length === 0} className="btn-ghost h-10 w-full justify-start px-3 text-sm"><Undo2 className="h-4 w-4" />{t('play.takeback')}</button>
-                      <button onClick={() => { setMoreOpen(false); resign(); }} className="btn-ghost h-10 w-full justify-start px-3 text-sm text-bad"><Flag className="h-4 w-4" />{t('play.resign')}</button>
-                    </div>
-                  </>
-                )}
-              </div>
-            ) : (
-              <>
-                <button onClick={() => setFlipped((f) => !f)} className="btn-secondary h-11 w-11 shrink-0 p-0" title={t('play.flip', { defaultValue: 'Flip board' })}><FlipVertical2 className="h-5 w-5" /></button>
-                {phase === 'playing' && (
-                  <button onClick={resign} className="btn-danger h-11 w-11 shrink-0 p-0" title={t('play.resign')}><Flag className="h-5 w-5" /></button>
-                )}
-              </>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* PHONE MOVES SHEET — tap or swipe to open; drag the handle/header down to dismiss. */}
       <AnimatePresence>

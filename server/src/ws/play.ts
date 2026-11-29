@@ -371,13 +371,13 @@ async function requestThinkLonger(ws: WebSocket, session: BotSession | null, req
 }
 
 async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
-  let session: BotSession | null = null;
+  let activeSession: BotSession | null = null;
   function closeSession() {
-    if (!session) return;
-    cancelThinkLonger(session);
-    void session.engine.quit().catch(() => { /* ignore */ });
-    void session.analysisEngine?.quit().catch(() => { /* ignore */ });
-    session = null;
+    if (!activeSession) return;
+    cancelThinkLonger(activeSession);
+    void activeSession.engine.quit().catch(() => { /* ignore */ });
+    void activeSession.analysisEngine?.quit().catch(() => { /* ignore */ });
+    activeSession = null;
   }
 
   // What is resumable is answered by GET /api/games/live, before a socket is
@@ -388,6 +388,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
     let msg: Record<string, unknown>;
     try { msg = JSON.parse(raw.toString()); } catch { return; }
     const type = msg.type as string;
+    const session = activeSession;
 
     try {
       if (type === 'new_game') {
@@ -414,7 +415,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         await applyDifficulty(engine, conf);
         await engine.newGame();
 
-        session = {
+        const session: BotSession = {
           kind: 'bot', user,
           chess: fromPosition ?? new Chess(), engine, analysisEngine: null, analysisQueue: Promise.resolve(), thinkLonger: null,
           difficulty, userColor,
@@ -426,6 +427,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
           saved: false,
           startFen,
         };
+        activeSession = session;
         // Spelled out even for the normal start position (a black move at ply
         // 1 starts from there): the headers are what a resumed game, the
         // analyzer and Game Review read the start from.
@@ -481,7 +483,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         // opponent is a process that was not even running — flagging someone
         // for closing a tab would punish the very thing this release fixes.
         // Bot games are unrated, so there is nothing to protect.
-        session = {
+        const session: BotSession = {
           kind: 'bot', user,
           chess, engine, analysisEngine: null, analysisQueue: Promise.resolve(), thinkLonger: null,
           difficulty, userColor: row.user_color,
@@ -493,6 +495,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
           saved: false,
           startFen: startFenOf(chess, row.pgn) ?? null,
         };
+        activeSession = session;
         // Put the headers back if chess.js dropped them on load, so the saved
         // game still reads as one from a position.
         if (session.startFen) { chess.header('SetUp', '1'); chess.header('FEN', session.startFen); }
@@ -542,10 +545,9 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         // (Reading session.chess.fen() inside the async IIFE was racing with playBotMove.)
         const fenAfterUserMove = session.chess.fen();
         const userPly = session.chess.history().length;
-        const movingSession = session;
-        void runOnAnalysisEngine(movingSession, async () => {
+        void runOnAnalysisEngine(session, async () => {
           try {
-            const a = await ensureAnalysisEngine(movingSession);
+            const a = await ensureAnalysisEngine(session);
             const result = await quickClassify({
               engine: a, fenBefore, fenAfter: fenAfterUserMove,
               moveUci: uci, depth: 10,
@@ -601,10 +603,9 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         const m = probe.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined });
         if (!m) { send(ws, 'preview_result', { ok: false, message: 'illegal' }); return; }
         const fenAfter = probe.fen();
-        const previewSession = session;
-        await runOnAnalysisEngine(previewSession, async () => {
+        await runOnAnalysisEngine(session, async () => {
           try {
-            const a = await ensureAnalysisEngine(previewSession);
+            const a = await ensureAnalysisEngine(session);
             const result = await quickClassify({
               engine: a, fenBefore, fenAfter,
               moveUci: uci, depth: 10,
@@ -618,14 +619,15 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         await endBotGame(ws, session, session.userColor === 'white' ? '0-1' : '1-0', 'resignation');
       } else if (type === 'request_think_longer' && typeof msg.request_id === 'number') {
         await requestThinkLonger(ws, session, msg.request_id);
+      } else if (type === 'cancel_think_longer' && session?.thinkLonger && session.thinkLonger.requestId === msg.request_id) {
+        cancelThinkLonger(session);
       } else if (type === 'request_hint' && session) {
         // Use the analysis engine, NOT the bot engine — avoids contention
         // and keeps the bot game state clean.
         const fen = session.chess.fen();
-        const hintSession = session;
-        await runOnAnalysisEngine(hintSession, async () => {
+        await runOnAnalysisEngine(session, async () => {
           try {
-            const a = await ensureAnalysisEngine(hintSession);
+            const a = await ensureAnalysisEngine(session);
             const ev = await a.evaluate(fen, 12);
             send(ws, 'hint', { best_uci: ev.bestMoveUci, eval_cp: ev.cp });
           } catch (err) {

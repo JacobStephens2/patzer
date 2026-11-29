@@ -6,7 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Think longer in live bot games
+### Added
 
 - **Think longer** gives the analysis engine a few seconds to suggest a move and forecast the likely reply. The quick **Hint** remains available beside it.
 
