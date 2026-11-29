@@ -7,7 +7,7 @@ import { importChessComGames } from '../chess/chesscomImport.js';
 import { fetchRecentGames as fetchLichessGames, toImportRow } from '../chess/lichess.js';
 import { SCORING_VERSION } from '../chess/classifier.js';
 import { Chess } from 'chess.js';
-import { clearLiveBotGame, loadLiveBotGame, resumableSummary } from '../chess/liveBotGames.js';
+import { clearLiveBotGame, loadLiveBotGame, resumableSummary, type LiveHints } from '../chess/liveBotGames.js';
 
 const router = new Hono();
 router.use('*', requireAuth);
@@ -129,8 +129,11 @@ router.patch('/:id/bookmark', async (c) => {
 router.get('/:id', (c) => {
   const user = c.get('user');
   const id = Number(c.req.param('id'));
-  const game = db.prepare('SELECT * FROM games WHERE id = ? AND user_id = ?').get(id, user.id);
-  if (!game) return c.json({ error: 'not_found' }, 404);
+  const row = db.prepare('SELECT * FROM games WHERE id = ? AND user_id = ?').get(id, user.id) as
+    | ({ live_hints_json: string } & Record<string, unknown>)
+    | undefined;
+  if (!row) return c.json({ error: 'not_found' }, 404);
+  const { live_hints_json, ...game } = row;
   const analysis = db.prepare('SELECT * FROM analyses WHERE game_id = ?').get(id) as
     | { scoring_version: number }
     | undefined;
@@ -139,6 +142,7 @@ router.get('/:id', (c) => {
   const stale = !!(analysis && analysis.scoring_version < SCORING_VERSION);
   return c.json({
     game,
+    live_hints: JSON.parse(live_hints_json) as LiveHints,
     analysis: stale ? null : analysis,
     analysis_stale: stale,
   });

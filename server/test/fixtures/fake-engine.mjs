@@ -54,7 +54,12 @@ function handle(line) {
       if (timedAnalysis && process.env.FAKE_ENGINE_HINT === 'hang') return;
       const chess = new Chess(fen);
       const toUci = ({ from, to, promotion }) => from + to + (promotion ?? '');
-      const preferredMove = chess.turn() === 'w' ? 'e2e4' : 'e7e5';
+      const repeatedMove = !fullStrength && process.env.FAKE_ENGINE_BOT === 'repeat'
+        ? chess.get('g8')?.type === 'n' ? 'g8f6' : 'f6g8'
+        : 'e7e5';
+      const preferredMove = chess.turn() === 'w'
+        ? (timedAnalysis && process.env.FAKE_ENGINE_HINT === 'alternative' ? 'd2d4' : 'e2e4')
+        : repeatedMove;
       const moves = chess.moves({ verbose: true }).map(toUci);
       const best = moves.includes(preferredMove) ? preferredMove : moves[0];
       if (best) chess.move(best);

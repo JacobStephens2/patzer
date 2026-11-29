@@ -214,6 +214,10 @@ for (let i = 0; i < ROUNDS; i++) {
   await page.waitForTimeout(1200);
   await page.getByRole('button', { name: /start|play/i }).last().click();
   await page.waitForTimeout(2000);
+  if (i === 0) {
+    await page.getByRole('button', { name: 'Hint', exact: true }).click();
+    await page.locator('svg.cg-shapes:has(line[marker-end])').first().waitFor({ state: 'visible', timeout: 6000 });
+  }
   await move(page, 'e2', 'e4', 'white');
   await page.waitForTimeout(1500);
   await page.getByRole('button', { name: /^resign$/i }).first().click();
@@ -223,16 +227,59 @@ for (let i = 0; i < ROUNDS; i++) {
   if (shown && !spinning) {
     await review.click();
     await page.waitForTimeout(1500);
-    if (/\/review\/\d+/.test(page.url())) reachable++;
+    const gameId = /\/review\/(\d+)/.exec(page.url())?.[1];
+    if (gameId) {
+      reachable++;
+      if (i === 0) {
+        const game = await page.request.get(`${BASE}/api/games/${gameId}`);
+        const { live_hints } = await game.json() as { live_hints?: Record<number, { uci: string; san: string }> };
+        ok(!!live_hints?.[1]?.uci, 'the quick hint rendered on the board is saved on the first move');
+      }
+    }
   }
 }
 ok(reachable === ROUNDS, `every finished game offers its review, never "Saving game…" forever (${reachable}/${ROUNDS})`);
+
+console.log('\nGame Review keeps navigation visible with a live hint explanation');
+await page.setViewportSize({ width: 1440, height: 900 });
+const reviewPosition = new Chess();
+const reviewedMove = reviewPosition.move('e4');
+reviewPosition.move('e5');
+await page.route('**/api/games/999999', (route) => route.fulfill({ json: {
+  game: { id: 999999, pgn: reviewPosition.pgn(), white: 'Alice', black: 'Stockfish', result: 'loss', user_color: 'white' },
+  live_hints: { 1: { uci: 'e2e4', san: 'e4' } },
+  analysis: { depth: 16, accuracy_white: 90, accuracy_black: 85, moves_json: JSON.stringify([{
+    ply: 1, san: 'e4', uci: 'e2e4', fen_before: reviewedMove.before, fen_after: reviewedMove.after,
+    best_move_san: 'd4', best_move_uci: 'd2d4', best_pv: ['d4', 'd5'],
+    eval_before_cp: 30, eval_after_cp: 10, centipawn_loss: 20, classification: 'good',
+  }]) },
+} }));
+await page.route('**/api/games/999999/review', (route) => route.fulfill({ json: { review: null } }));
+await page.goto(`${BASE}/review/999999`);
+const reviewNext = page.getByRole('button', { name: 'Next', exact: true });
+await reviewNext.click();
+await page.getByText('You followed the live hint e4.', { exact: true }).waitFor();
+ok(await reviewNext.evaluate((button) => new Promise<boolean>((resolve) => {
+  const observer = new IntersectionObserver(([entry]) => {
+    observer.disconnect();
+    resolve(entry?.intersectionRatio === 1);
+  }, { threshold: 1 });
+  observer.observe(button);
+})), 'Next stays fully visible with a followed hint, line and evaluation');
 
 // --- 6. a long hint stays usable after rewinding, even on a short phone ---
 console.log('\nscenario 6: long hints after rewind on a phone');
 const phone = await browser.newContext({ viewport: { width: 390, height: 640 }, isMobile: true });
 try {
   const live = await login(phone, 'alice', 'alice-password-1');
+  const shownHints: number[] = [];
+  live.on('websocket', (ws) => {
+    if (!ws.url().endsWith('/ws/play')) return;
+    ws.on('framesent', ({ payload }) => {
+      const message = JSON.parse(payload.toString()) as { type: string; hint_id?: number };
+      if (message.type === 'hint_shown' && message.hint_id !== undefined) shownHints.push(message.hint_id);
+    });
+  });
   const start = new URLSearchParams({ fen: new Chess().fen(), moves: 'e2e4,e7e5' });
   await live.goto(`${BASE}/play?${start}`);
   await live.getByRole('button', { name: 'Start game', exact: true }).click();
@@ -255,8 +302,32 @@ try {
     const center = document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
     return bounds.top >= 0 && bounds.bottom <= innerHeight && element.contains(center);
   }), 'the suggestion and likely reply are visible above the phone controls');
+  await sleep(200);
+  ok(shownHints.length === 1, 'only the Think longer result rendered after rewind was acknowledged');
 } finally {
   await phone.close();
+}
+
+const owner = await ctx.newPage();
+const replacement = await ctx.newPage();
+const enabledHint = (tab: Page) => tab
+  .getByRole('button', { name: 'Hint', exact: true })
+  .and(tab.locator('button:enabled'));
+
+try {
+  await owner.goto(`${BASE}/play`);
+  await owner.getByRole('button', { name: 'Start game', exact: true }).click();
+  await enabledHint(owner).waitFor({ state: 'visible' });
+
+  await replacement.goto(`${BASE}/play`);
+  await replacement.getByRole('button', { name: 'Resume', exact: true }).click();
+  await enabledHint(replacement).waitFor({ state: 'visible' });
+
+  await enabledHint(owner).waitFor({ state: 'hidden', timeout: 3000 });
+  ok(true, 'resuming in another tab removes the old tab’s Hint control');
+} finally {
+  await owner.close();
+  await replacement.close();
 }
 
 await browser.close();

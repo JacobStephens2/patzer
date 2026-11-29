@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { getRequestListener } from '@hono/node-server';
+import { Hono } from 'hono';
 import WebSocket from 'ws';
 
 const dir = mkdtempSync(join(tmpdir(), 'patzer-live-hints-'));
@@ -16,17 +17,28 @@ let stopEngines: () => void;
 let closeDb: () => void;
 const sockets = new Set<WebSocket>();
 
+vi.mock('../src/routes/analyze.js', () => ({
+  analyzePgn: vi.fn().mockResolvedValue({}),
+  analyzePgnFull: vi.fn(),
+  saveAnalysis: vi.fn(),
+}));
+vi.mock('../src/autoReview.js', () => ({ kickAutoReview: vi.fn() }));
+
 beforeAll(async () => {
   process.env.DB_PATH = join(dir, 'live.db');
   process.env.STOCKFISH_PATH = resolve(import.meta.dirname, 'fixtures/fake-engine.mjs');
   process.env.FAKE_ENGINE_MODE = 'live-bot-hints';
   const { attachPlayWebSocket } = await import('../src/ws/play.js');
   const { default: setup } = await import('../src/routes/setup.js');
+  const { default: games } = await import('../src/routes/games.js');
   const { db } = await import('../src/db.js');
   const { terminateAllActiveEngines } = await import('../src/chess/stockfish.js');
   stopEngines = terminateAllActiveEngines;
   closeDb = () => db.close();
-  server = createServer(getRequestListener(setup.fetch));
+  const app = new Hono();
+  app.route('/', setup);
+  app.route('/games', games);
+  server = createServer(getRequestListener(app.fetch));
   attachPlayWebSocket(server);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -67,6 +79,11 @@ async function connect() {
   ws.on('message', (raw) => messages.push(JSON.parse(raw.toString())));
   const client = {
     send(type: string, fields: Record<string, unknown> = {}) { ws.send(JSON.stringify({ type, ...fields })); },
+    async close() {
+      const closed = once(ws, 'close');
+      ws.close();
+      await closed;
+    },
     async receive(type: string, timeoutMs = 1_000) {
       const deadline = performance.now() + timeoutMs;
       while (performance.now() < deadline) {
@@ -151,4 +168,118 @@ it('discards a result when a new game starts at the same position', async () => 
   expect(await player.receive('game_started')).toMatchObject({ fen: first.fen, difficulty: 'hard' });
   player.send('request_think_longer', { request_id: 2 });
   expect(await player.receive('think_longer', 2_500)).toMatchObject({ request_id: 2, best_san: 'e4' });
+});
+
+async function finishAndReadHints(player: Awaited<ReturnType<typeof connect>>) {
+  player.send('resign');
+  const { game_id } = await player.receive('game_over');
+  const response = await fetch(`${url}/games/${game_id}`, { headers: { Cookie: cookie } });
+  expect(response.status).toBe(200);
+  return ((await response.json()) as { live_hints?: unknown }).live_hints;
+}
+
+it('restores a shown quick hint after resume without replacing it with an unseen result', async () => {
+  vi.stubEnv('FAKE_ENGINE_HINT', 'alternative');
+  const player = await connect();
+  player.send('new_game', { difficulty: 'kid', color: 'white' });
+  await player.receive('game_started');
+
+  player.send('request_hint', { request_id: 1 });
+  const quick = await player.receive('hint');
+  expect(quick).toMatchObject({ best_uci: 'e2e4' });
+  player.send('hint_shown', { hint_id: quick.hint_id });
+  player.send('request_think_longer', { request_id: 2 });
+  expect(await player.receive('think_longer', 2_500)).toMatchObject({ best_uci: 'd2d4' });
+  await player.close();
+
+  const resumed = await connect();
+  resumed.send('resume');
+  expect(await resumed.receive('game_started')).toMatchObject({ resumed: true, history: [] });
+  resumed.send('move', { uci: 'e2e4' });
+  await resumed.receive('move_made');
+  await resumed.receive('move_made');
+  expect(await finishAndReadHints(resumed)).toEqual({ 1: { uci: 'e2e4', san: 'e4' } });
+});
+
+it('saves the latest shown hint by ply when the same position recurs', async () => {
+  vi.stubEnv('FAKE_ENGINE_HINT', 'alternative');
+  vi.stubEnv('FAKE_ENGINE_BOT', 'repeat');
+  const player = await connect();
+  player.send('new_game', { difficulty: 'kid', color: 'white' });
+  const start = await player.receive('game_started');
+  player.send('request_hint', { request_id: 1 });
+  const quick = await player.receive('hint');
+  player.send('hint_shown', { hint_id: quick.hint_id });
+
+  player.send('move', { uci: 'g1f3' });
+  await player.receive('move_made');
+  expect(await player.receive('move_made')).toMatchObject({ san: 'Nf6' });
+  player.send('move', { uci: 'f3g1' });
+  await player.receive('move_made');
+  const repeat = await player.receive('move_made');
+  expect(String(repeat.fen).split(' ').slice(0, 4)).toEqual(String(start.fen).split(' ').slice(0, 4));
+
+  player.send('request_hint', { request_id: 2 });
+  const earlier = await player.receive('hint');
+  player.send('hint_shown', { hint_id: earlier.hint_id });
+  player.send('request_think_longer', { request_id: 3 });
+  const latest = await player.receive('think_longer', 2_500);
+  expect(latest).toMatchObject({ best_uci: 'd2d4' });
+  player.send('hint_shown', { hint_id: latest.hint_id });
+  player.send('move', { uci: 'd2d4' });
+  await player.receive('move_made');
+  await player.receive('move_made');
+  player.send('hint_shown', { hint_id: latest.hint_id });
+  expect(await finishAndReadHints(player)).toEqual({
+    1: { uci: 'e2e4', san: 'e4' },
+    5: { uci: 'd2d4', san: 'd4' },
+  });
+});
+
+it('keeps a replaced game’s hint and late acknowledgment out of the new game', async () => {
+  const old = await connect();
+  old.send('new_game', { difficulty: 'kid', color: 'white' });
+  await old.receive('game_started');
+  old.send('request_hint', { request_id: 1 });
+  const shown = await old.receive('hint');
+  old.send('hint_shown', { hint_id: shown.hint_id });
+  old.send('request_hint', { request_id: 2 });
+  const late = await old.receive('hint');
+
+  const fresh = await connect();
+  fresh.send('new_game', { difficulty: 'easy', color: 'white' });
+  await fresh.receive('game_started');
+  old.send('hint_shown', { hint_id: late.hint_id });
+  await old.close();
+  await fresh.close();
+
+  const resumed = await connect();
+  resumed.send('resume');
+  expect(await resumed.receive('game_started')).toMatchObject({ resumed: true, difficulty: 'easy' });
+  resumed.send('move', { uci: 'e2e4' });
+  await resumed.receive('move_made');
+  await resumed.receive('move_made');
+  expect(await finishAndReadHints(resumed)).toEqual({});
+});
+
+it('gives a displaced bot connection a response or closes it', async () => {
+  const original = await connect();
+  const originalSocket = [...sockets][0]!;
+  original.send('new_game', { difficulty: 'kid', color: 'white' });
+  await original.receive('game_started');
+
+  const notified = new Promise<boolean>((resolve) => {
+    originalSocket.once('close', () => resolve(true));
+    originalSocket.once('message', () => resolve(true));
+  });
+
+  const resumed = await connect();
+  resumed.send('resume');
+  expect(await resumed.receive('game_started')).toMatchObject({ resumed: true });
+
+  if (originalSocket.readyState === WebSocket.OPEN) {
+    original.send('move', { uci: 'e2e4' });
+  }
+
+  expect(await Promise.race([notified, sleep(1000, false)])).toBe(true);
 });
