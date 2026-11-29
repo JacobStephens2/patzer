@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { patch, refresh } = vi.hoisted(() => ({
@@ -65,7 +65,7 @@ afterEach(async () => {
 });
 
 describe('Settings → avatars and tooltips', () => {
-  it('includes the bird emojis within backend length limits and exposes localized tooltips', async () => {
+  it('includes the bird emojis within backend length limits and renders localized role="tooltip" and aria-label in English and German', async () => {
     for (const bird of ['🐦', '🐦‍⬛', '🦅', '🦉']) {
       expect(AVATARS.some((a) => a.emoji === bird)).toBe(true);
     }
@@ -79,28 +79,37 @@ describe('Settings → avatars and tooltips', () => {
     for (const { key, emoji } of AVATARS) {
       const label = i18n.t(`settings.avatars.${key}`);
       const btn = await screen.findByRole('button', { name: label });
-      expect(btn.getAttribute('title')).toBe(label);
-      expect(btn.textContent).toBe(emoji);
+      expect(within(btn).getByRole('tooltip', { hidden: true }).textContent).toBe(label);
+      expect(btn.textContent).toContain(emoji);
     }
 
-    expect(screen.getByRole('button', { name: 'Black bird' }).getAttribute('title')).toBe('Black bird');
-    expect(screen.getByRole('button', { name: 'Eagle' }).getAttribute('title')).toBe('Eagle');
+    expect(within(screen.getByRole('button', { name: 'Black bird' })).getByRole('tooltip', { hidden: true }).textContent).toBe('Black bird');
+    expect(within(screen.getByRole('button', { name: 'Eagle' })).getByRole('tooltip', { hidden: true }).textContent).toBe('Eagle');
 
     cleanup();
     await i18n.changeLanguage('de');
     render(<Settings />);
 
-    expect((await screen.findByRole('button', { name: 'Fuchs' })).getAttribute('title')).toBe('Fuchs');
-    expect(screen.getByRole('button', { name: 'Amsel' }).getAttribute('title')).toBe('Amsel');
-    expect(screen.getByRole('button', { name: 'Adler' }).getAttribute('title')).toBe('Adler');
+    const foxDe = await screen.findByRole('button', { name: 'Fuchs' });
+    expect(within(foxDe).getByRole('tooltip', { hidden: true }).textContent).toBe('Fuchs');
+    expect(within(screen.getByRole('button', { name: 'Amsel' })).getByRole('tooltip', { hidden: true }).textContent).toBe('Amsel');
+    expect(within(screen.getByRole('button', { name: 'Adler' })).getByRole('tooltip', { hidden: true }).textContent).toBe('Adler');
   });
 
-  it('updates the preview title when picking 🐦‍⬛ and saves it to /api/settings/profile', async () => {
+  it('shows the hovered avatar name immediately inline, restores selected on leave, and saves 🐦‍⬛ to /api/settings/profile', async () => {
     render(<Settings />);
 
-    const blackBirdBtn = await screen.findByRole('button', { name: 'Black bird' });
-    fireEvent.click(blackBirdBtn);
+    await screen.findByRole('button', { name: 'Fox' });
+    expect(screen.getByText('· Pawn')).toBeDefined();
 
+    const blackBirdBtn = screen.getByRole('button', { name: 'Black bird' });
+    fireEvent.mouseEnter(blackBirdBtn);
+    expect(screen.getByText('· Black bird')).toBeDefined();
+
+    fireEvent.mouseLeave(blackBirdBtn);
+    expect(screen.getByText('· Pawn')).toBeDefined();
+
+    fireEvent.click(blackBirdBtn);
     const preview = screen.getAllByTitle('Black bird').find((el) => el.tagName === 'DIV');
     expect(preview?.textContent).toBe('🐦‍⬛');
 
