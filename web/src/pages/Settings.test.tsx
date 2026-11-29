@@ -13,7 +13,7 @@ vi.mock('../api', () => ({
 
 import i18n from '../i18n';
 import { useAuth } from '../state/auth';
-import Settings, { EMOJIS } from './Settings';
+import Settings, { AVATARS } from './Settings';
 
 beforeAll(async () => {
   await i18n.changeLanguage('en');
@@ -58,30 +58,51 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   useAuth.setState({ user: null });
+  await i18n.changeLanguage('en');
 });
 
-describe('Settings → avatar picker', () => {
-  it('includes the bird emojis (🐦, 🐦‍⬛, 🦅, 🦉) within the backend length limit', () => {
+describe('Settings → avatars and tooltips', () => {
+  it('includes the bird emojis within backend length limits and exposes localized tooltips', async () => {
     for (const bird of ['🐦', '🐦‍⬛', '🦅', '🦉']) {
-      expect(EMOJIS).toContain(bird);
+      expect(AVATARS.some((a) => a.emoji === bird)).toBe(true);
     }
-    for (const emoji of EMOJIS) {
+    for (const { emoji } of AVATARS) {
       expect(emoji.length).toBeGreaterThanOrEqual(1);
       expect(emoji.length).toBeLessThanOrEqual(8);
     }
-  });
 
-  it('renders all bird avatar buttons and saves 🐦‍⬛ to /api/settings/profile', async () => {
     render(<Settings />);
 
-    for (const bird of ['🐦', '🦅', '🦉']) {
-      expect(await screen.findByRole('button', { name: bird })).toBeDefined();
+    for (const { key, emoji } of AVATARS) {
+      const label = i18n.t(`settings.avatars.${key}`);
+      const btn = await screen.findByRole('button', { name: label });
+      expect(btn.getAttribute('title')).toBe(label);
+      expect(btn.textContent).toBe(emoji);
     }
-    const blackBirdBtn = await screen.findByRole('button', { name: '🐦‍⬛' });
+
+    expect(screen.getByRole('button', { name: 'Black bird' }).getAttribute('title')).toBe('Black bird');
+    expect(screen.getByRole('button', { name: 'Eagle' }).getAttribute('title')).toBe('Eagle');
+
+    cleanup();
+    await i18n.changeLanguage('de');
+    render(<Settings />);
+
+    expect((await screen.findByRole('button', { name: 'Fuchs' })).getAttribute('title')).toBe('Fuchs');
+    expect(screen.getByRole('button', { name: 'Amsel' }).getAttribute('title')).toBe('Amsel');
+    expect(screen.getByRole('button', { name: 'Adler' }).getAttribute('title')).toBe('Adler');
+  });
+
+  it('updates the preview title when picking 🐦‍⬛ and saves it to /api/settings/profile', async () => {
+    render(<Settings />);
+
+    const blackBirdBtn = await screen.findByRole('button', { name: 'Black bird' });
     fireEvent.click(blackBirdBtn);
+
+    const preview = screen.getAllByTitle('Black bird').find((el) => el.tagName === 'DIV');
+    expect(preview?.textContent).toBe('🐦‍⬛');
 
     const saveBtn = screen.getByRole('button', { name: i18n.t('common.save') });
     fireEvent.click(saveBtn);
