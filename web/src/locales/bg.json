@@ -405,6 +405,8 @@
     "chessCom": "Chess.com потребителско име",
     "chessComHelp": "Използва се за внасяне на партии за анализ",
     "coachBehavior": "Поведение на треньора",
+    "thinkLongerDuration": "Време за „Мисли по-дълго“",
+    "thinkLongerDurationHelp": "Колко време Stockfish може да търси подсказка с „Мисли по-дълго“ в партии срещу бота.",
     "tts": "Глас",
     "ttsEnable": "Включи говор",
     "ttsVoice": "Глас",

@@ -412,6 +412,8 @@
     "chessCom": "Имя на Chess.com",
     "chessComHelp": "Нужно для импорта партий на разбор",
     "coachBehavior": "Поведение тренера",
+    "thinkLongerDuration": "Время для «Подумать подольше»",
+    "thinkLongerDurationHelp": "Сколько времени Stockfish может искать подсказку «Подумать подольше» в партиях с ботом.",
     "tts": "Голос",
     "ttsEnable": "Включить озвучку",
     "ttsVoice": "Голос",

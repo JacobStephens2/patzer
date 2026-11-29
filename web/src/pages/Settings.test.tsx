@@ -42,6 +42,7 @@ beforeEach(() => {
         chesscom_username: null,
         lichess_username: null,
         coach_behavior: 'on_demand',
+        think_longer_duration_ms: 2_500,
         tts_enabled: 0,
         tts_voice: null,
         tts_rate: 1,
@@ -63,6 +64,25 @@ afterEach(async () => {
   cleanup();
   useAuth.setState({ user: null });
   await i18n.changeLanguage('en');
+});
+
+it('shows the saved Think longer duration and saves the shorter option', async () => {
+  render(<Settings />);
+
+  const duration = await screen.findByRole('combobox', { name: 'Think longer duration' });
+  expect(duration).toHaveProperty('value', '2500');
+  expect(within(duration).getByRole('option', { name: '1.2 seconds' })).toBeDefined();
+  expect(within(duration).getByRole('option', { name: '2.5 seconds' })).toBeDefined();
+  expect(within(duration).getAllByRole('option')).toHaveLength(2);
+  fireEvent.change(duration, { target: { value: '1200' } });
+  fireEvent.click(screen.getByRole('button', { name: i18n.t('common.save') }));
+
+  await waitFor(() => {
+    expect(patch).toHaveBeenCalledWith(
+      '/api/settings/profile',
+      expect.objectContaining({ think_longer_duration_ms: 1_200 }),
+    );
+  });
 });
 
 const FOX_BY_LANG = {
@@ -145,6 +165,7 @@ describe('Settings → avatars and tooltips', () => {
         '/api/settings/profile',
         expect.objectContaining({ avatar_emoji: '🐦‍⬛' }),
       );
+      expect(patch.mock.calls[0]?.[1]?.think_longer_duration_ms).toBeUndefined();
     });
   });
 

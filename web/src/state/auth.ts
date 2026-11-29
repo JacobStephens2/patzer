@@ -11,6 +11,7 @@ export type BoardTheme = 'wood' | 'green' | 'blue';
 export type SiteTheme = 'light' | 'dark' | 'auto';
 export type SoundSet = 'classic' | 'soft';
 export type MoveSoundSet = 'classic' | 'board';
+export const THINK_LONGER_DURATIONS_MS = [1_200, 2_500] as const;
 
 export interface Profile {
   user_id: number;
@@ -21,6 +22,7 @@ export interface Profile {
   chesscom_username: string | null;
   lichess_username: string | null;
   coach_behavior: CoachBehavior;
+  think_longer_duration_ms: (typeof THINK_LONGER_DURATIONS_MS)[number];
   tts_enabled: number;
   tts_voice: string | null;
   tts_rate: number;

@@ -412,6 +412,8 @@
     "chessCom": "Chess.com-Benutzername",
     "chessComHelp": "Wird zum Importieren von Partien für die Analyse verwendet",
     "coachBehavior": "Verhalten des Coaches",
+    "thinkLongerDuration": "Dauer für „Länger nachdenken“",
+    "thinkLongerDurationHelp": "Wie lange Stockfish in Botpartien nach einem Tipp mit „Länger nachdenken“ suchen kann.",
     "tts": "Stimme",
     "ttsEnable": "Sprachausgabe aktivieren",
     "ttsVoice": "Stimme",

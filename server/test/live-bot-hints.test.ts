@@ -31,6 +31,7 @@ beforeAll(async () => {
   const { attachPlayWebSocket } = await import('../src/ws/play.js');
   const { default: setup } = await import('../src/routes/setup.js');
   const { default: games } = await import('../src/routes/games.js');
+  const { default: settings } = await import('../src/routes/settings.js');
   const { db } = await import('../src/db.js');
   const { terminateAllActiveEngines } = await import('../src/chess/stockfish.js');
   stopEngines = terminateAllActiveEngines;
@@ -38,6 +39,7 @@ beforeAll(async () => {
   const app = new Hono();
   app.route('/', setup);
   app.route('/games', games);
+  app.route('/settings', settings);
   server = createServer(getRequestListener(app.fetch));
   attachPlayWebSocket(server);
   server.listen(0, '127.0.0.1');
@@ -107,6 +109,60 @@ it('returns a suggested move and its likely reply through the authenticated bot 
   expect(await player.receive('think_longer', 2_500)).toMatchObject({
     request_id: 1, best_uci: 'e2e4', best_san: 'e4', reply_san: 'e5',
   });
+});
+
+it('uses the saved Think longer duration for the next search and rejects unsupported values', async () => {
+  vi.stubEnv('FAKE_ENGINE_HINT', 'duration');
+  const player = await connect();
+  player.send('new_game', { difficulty: 'kid', color: 'white' });
+  await player.receive('game_started');
+
+  const settingsUrl = `${url}/settings/profile`;
+  const saveDuration = (duration: number) => fetch(settingsUrl, {
+    method: 'PATCH',
+    headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ think_longer_duration_ms: duration }),
+  });
+
+  let profile = await fetch(settingsUrl, { headers: { Cookie: cookie } });
+  expect(await profile.json()).toMatchObject({ profile: { think_longer_duration_ms: 2_500 } });
+  player.send('request_think_longer', { request_id: 1 });
+  expect(await player.receive('think_longer', 2_500)).toMatchObject({ request_id: 1, best_san: 'e4' });
+
+  profile = await saveDuration(1_200);
+  expect(profile.status).toBe(200);
+  expect(await profile.json()).toMatchObject({ profile: { think_longer_duration_ms: 1_200 } });
+  expect((await saveDuration(5_000)).status).toBe(400);
+
+  player.send('request_think_longer', { request_id: 2 });
+  expect(await player.receive('think_longer', 2_500)).toMatchObject({ request_id: 2, best_san: 'd4' });
+  player.send('request_hint', { request_id: 3 });
+  expect(await player.receive('hint')).toMatchObject({ request_id: 3, best_uci: 'e2e4' });
+
+  expect((await saveDuration(2_500)).status).toBe(200);
+  expect(await finishAndReadHints(player)).toEqual({});
+}, 8_000);
+
+it('budgets for startup and delivery when the bot-game clock is low', async () => {
+  vi.stubEnv('FAKE_ENGINE_HINT', 'duration');
+  const startedAt = Date.now();
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(startedAt);
+  try {
+    const player = await connect();
+    player.send('new_game', { difficulty: 'kid', color: 'white', time_control: 'blitz' });
+    await player.receive('game_started');
+
+    clock.mockReturnValue(startedAt + 300_000 - 1_700);
+    player.send('request_think_longer', { request_id: 1 });
+    expect(await player.receive('think_longer')).toMatchObject({ request_id: 1, best_san: 'c4' });
+
+    clock.mockReturnValue(startedAt + 300_000 - 900);
+    player.send('request_think_longer', { request_id: 2 });
+    expect(await player.receive('think_longer')).toMatchObject({ request_id: 2, error: 'unavailable' });
+    expect(await finishAndReadHints(player)).toEqual({});
+  } finally {
+    clock.mockRestore();
+  }
 });
 
 it('keeps quick hints and blunder previews responsive and drops the longer result after a move', async () => {

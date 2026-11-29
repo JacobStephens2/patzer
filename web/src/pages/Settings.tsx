@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { LANGUAGES, type Language } from '../lib/languages';
 import { Volume2, Save, User as UserIcon, Palette, Sparkles, Type, Check, Smile } from 'lucide-react';
 import { api } from '../api';
-import { useAuth, type Profile, type BoardTheme, type SiteTheme, type SoundSet, type MoveSoundSet } from '../state/auth';
+import { useAuth, THINK_LONGER_DURATIONS_MS, type Profile, type BoardTheme, type SiteTheme, type SoundSet, type MoveSoundSet } from '../state/auth';
 import { getVoices, onVoicesReady, speak } from '../lib/tts';
 import { moveSoundsReady, playSound, setMoveSoundSet, setSoundSet } from '../lib/sounds';
 
@@ -65,6 +65,8 @@ export default function Settings() {
       chesscom_username: form.chesscom_username || null,
       lichess_username: form.lichess_username || null,
       coach_behavior: form.coach_behavior,
+      think_longer_duration_ms: form.think_longer_duration_ms !== user?.profile.think_longer_duration_ms
+        ? form.think_longer_duration_ms : undefined,
       tts_enabled: !!form.tts_enabled,
       tts_voice: form.tts_voice,
       tts_rate: form.tts_rate,
@@ -85,6 +87,7 @@ export default function Settings() {
   }
 
   const langVoices = voices.filter((v) => v.lang.toLowerCase().startsWith(form.language));
+  const seconds = new Intl.NumberFormat(i18n.language, { style: 'unit', unit: 'second', unitDisplay: 'long' });
 
   // Play check then game-end in the given set, then fall back to the saved
   // set so an unsaved preview doesn't leak into the next game.
@@ -306,6 +309,22 @@ export default function Settings() {
               <div className="text-xs text-ink-500">{t('settings.blunderWarningDesc')}</div>
             </div>
           </label>
+          <div className="space-y-1 px-2">
+            <label className="label" htmlFor="think-longer-duration">{t('settings.thinkLongerDuration')}</label>
+            <p className="text-xs text-ink-500" id="think-longer-duration-help">{t('settings.thinkLongerDurationHelp')}</p>
+            <select
+              id="think-longer-duration"
+              className="input max-w-xs"
+              aria-describedby="think-longer-duration-help"
+              value={form.think_longer_duration_ms}
+              onChange={(e) => {
+                const duration = THINK_LONGER_DURATIONS_MS.find((ms) => ms === Number(e.target.value));
+                if (duration !== undefined) set('think_longer_duration_ms', duration);
+              }}
+            >
+              {THINK_LONGER_DURATIONS_MS.map((ms) => <option key={ms} value={ms}>{seconds.format(ms / 1000)}</option>)}
+            </select>
+          </div>
         </div>
       </section>
 

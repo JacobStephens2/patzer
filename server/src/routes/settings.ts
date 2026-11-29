@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { db } from '../db.js';
 import { requireAuth } from '../auth/middleware.js';
-import { LANGUAGES, type Profile } from '../types.js';
+import { LANGUAGES, THINK_LONGER_DURATION_MS, type Profile } from '../types.js';
 
 const router = new Hono();
 router.use('*', requireAuth);
@@ -15,6 +15,10 @@ const profileSchema = z.object({
   chesscom_username: z.string().trim().regex(/^[A-Za-z0-9_-]{2,40}$/).nullable().or(z.literal('')).optional(),
   lichess_username: z.string().trim().regex(/^[A-Za-z0-9_-]{2,30}$/).nullable().or(z.literal('')).optional(),
   coach_behavior: z.enum(['silent', 'on_demand', 'always_on_pedagogical']).optional(),
+  think_longer_duration_ms: z.union([
+    z.literal(THINK_LONGER_DURATION_MS.short),
+    z.literal(THINK_LONGER_DURATION_MS.standard),
+  ]).optional(),
   tts_enabled: z.boolean().optional(),
   tts_voice: z.string().nullable().optional(),
   tts_rate: z.number().min(0.5).max(2).optional(),

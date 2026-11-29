@@ -450,9 +450,10 @@ export class StockfishEngine {
     this.waiters = [];
     for (const h of handlers) h(new Error('engine_terminated'));
 
+    // The child can close the pipe before the shutdown write finishes.
+    proc.stdin.on('error', () => { /* process-exit handling below still runs */ });
     try {
-      proc.stdin.write('stop\nquit\n');
-      proc.stdin.end();
+      proc.stdin.end('stop\nquit\n');
     } catch { /* ignore */ }
 
     if (!isRunning(proc)) return;

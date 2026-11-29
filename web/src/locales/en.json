@@ -412,6 +412,8 @@
     "chessCom": "Chess.com username",
     "chessComHelp": "Used to import games for review",
     "coachBehavior": "Coach behavior",
+    "thinkLongerDuration": "Think longer duration",
+    "thinkLongerDurationHelp": "How long Stockfish can search for a Think longer hint in bot games.",
     "tts": "Voice",
     "ttsEnable": "Enable text-to-speech",
     "ttsVoice": "Voice",
