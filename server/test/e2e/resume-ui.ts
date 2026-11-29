@@ -136,11 +136,15 @@ ok(beforeLeaving >= 3, `played into the game (${beforeLeaving} moves on the boar
 
 // --- 1. the phone loses the network ---------------------------------------
 console.log('\nscenario 1: the network drops under a live game');
+const thinkingLonger = page.getByText('Thinking longer…', { exact: true });
+await page.getByRole('button', { name: 'Think longer', exact: true }).click();
+await thinkingLonger.waitFor();
 await ctx.setOffline(true);
 ok(await dropSocket(page) === 1, 'the play socket was dropped under the game');
 await page.waitForTimeout(2500);
 const banner = await page.getByText(/reconnecting/i).first().isVisible().catch(() => false);
 ok(banner, 'the page admits it is offline instead of looking alive');
+ok(!await thinkingLonger.isVisible() && !await page.getByText(/Suggested move/).isVisible(), 'the lost socket clears pending hints and stale results');
 
 // Still offline: the retries must be failing and the banner must stay up,
 // rather than the page declaring victory over a socket that never opened.
@@ -223,6 +227,37 @@ for (let i = 0; i < ROUNDS; i++) {
   }
 }
 ok(reachable === ROUNDS, `every finished game offers its review, never "Saving game…" forever (${reachable}/${ROUNDS})`);
+
+// --- 6. a long hint stays usable after rewinding, even on a short phone ---
+console.log('\nscenario 6: long hints after rewind on a phone');
+const phone = await browser.newContext({ viewport: { width: 390, height: 640 }, isMobile: true });
+try {
+  const live = await login(phone, 'alice', 'alice-password-1');
+  const start = new URLSearchParams({ fen: new Chess().fen(), moves: 'e2e4,e7e5' });
+  await live.goto(`${BASE}/play?${start}`);
+  await live.getByRole('button', { name: 'Start game', exact: true }).click();
+  const think = live.getByRole('button', { name: 'Think longer', exact: true });
+  await think.click();
+  await live.getByText('Thinking longer…', { exact: true }).waitFor();
+  ok(await think.isDisabled(), 'repeat requests are disabled while the hint is pending');
+  const browsing = live.getByText('Browsing past position', { exact: true }).first();
+  await live.keyboard.press('ArrowLeft');
+  await browsing.waitFor();
+  await live.keyboard.press('End');
+  await browsing.waitFor({ state: 'hidden' });
+  await live.evaluate(() => { document.scrollingElement?.scrollTo(0, 0); });
+  await think.click();
+  const outcome = live.getByText(/Suggested move.*Likely reply|No suggestion available\. Try again\./);
+  const text = await outcome.textContent({ timeout: 5000 });
+  ok(text?.startsWith('Suggested move'), 'returning to live lets the player ask for a fresh hint');
+  ok(await outcome.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    const center = document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+    return bounds.top >= 0 && bounds.bottom <= innerHeight && element.contains(center);
+  }), 'the suggestion and likely reply are visible above the phone controls');
+} finally {
+  await phone.close();
+}
 
 await browser.close();
 console.log(fails === 0 ? '\nAll resume-UI checks passed.' : `\n${fails} check(s) FAILED.`);
