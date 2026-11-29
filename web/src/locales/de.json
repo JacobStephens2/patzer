@@ -671,7 +671,8 @@
       "savePrices": "Preise speichern",
       "saved": "Gespeichert",
       "badPrice": "Beide Preise für {{model}} als Zahlen ab 0 eingeben.",
-      "unavailable": "Nutzungsdaten sind auf diesem Server nicht verfügbar."
+      "unavailable": "Nutzungsdaten sind auf diesem Server nicht verfügbar.",
+      "dailyTable": "Als Tabelle anzeigen"
     }
   },
   "palette": {

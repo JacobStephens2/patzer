@@ -47,6 +47,17 @@ describe('Admin → System → AI usage & cost', () => {
     expect(screen.getByText(/gemini-4-hydrogen costs \$1.5 in \/ \$7.5 out/)).toBeDefined();
   });
 
+  it('charts the last 30 days, empty days included, and names a day on hover', async () => {
+    const day = new Date().toISOString().slice(0, 10);
+    get.mockResolvedValue(response({ daily: [{ ...some, day }] }));
+    render(<LlmUsage />);
+    const bars = await screen.findAllByTestId('usage-day');
+    expect(bars).toHaveLength(30);
+    expect(bars[29]!.getAttribute('aria-label')).toBe(`${day} · 12 calls · $0.059`);
+    fireEvent.mouseEnter(bars[0]!);
+    expect(screen.getByText(/· 0 calls · \$0\.00$/)).toBeDefined();
+  });
+
   it('says so when nothing has been recorded', async () => {
     const empty = { today: zero, last_7_days: zero, month_to_date: zero, last_30_days: zero, all_time: zero };
     get.mockResolvedValue(response({ windows: empty, by_purpose: [], by_model: [], by_user: [], daily: [], since: null }));

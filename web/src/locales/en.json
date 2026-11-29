@@ -671,7 +671,8 @@
       "savePrices": "Save prices",
       "saved": "Saved",
       "badPrice": "Enter both prices for {{model}} as numbers of 0 or more.",
-      "unavailable": "Usage figures are not available from this server."
+      "unavailable": "Usage figures are not available from this server.",
+      "dailyTable": "Show as a table"
     }
   },
   "palette": {

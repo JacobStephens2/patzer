@@ -29,6 +29,8 @@ export function formatUsd(v: number): string {
   return `$${v.toFixed(2)}`;
 }
 const fmtInt = (n: number) => n.toLocaleString();
+/** 111,516 → "112K": token counts are for scale, not accounting, and must fit a tile. */
+const fmtCompact = (n: number) => new Intl.NumberFormat(undefined, { notation: 'compact', maximumSignificantDigits: 3 }).format(n);
 const today = () => new Date().toISOString().slice(0, 10);
 function defaultPriceToday(steps: Price[] | undefined): Price | undefined {
   let cur: Price | undefined;
@@ -119,7 +121,9 @@ export default function LlmUsage() {
                 <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">{t(`admin.usage.window.${w}`)}</div>
                 <div className="mt-1 text-lg font-bold">{costCell(s.windows[w])}</div>
                 <div className="text-xs text-ink-500">{t('admin.usage.calls', { count: s.windows[w].calls })}</div>
-                <div className="text-[11px] text-ink-400">{t('admin.usage.tokensInOut', { input: fmtInt(s.windows[w].input_tokens), output: fmtInt(s.windows[w].output_tokens) })}</div>
+                <div className="text-[11px] text-ink-400"><span title={t('admin.usage.tokensInOut', { input: fmtInt(s.windows[w].input_tokens), output: fmtInt(s.windows[w].output_tokens) })}>
+                  {t('admin.usage.tokensInOut', { input: fmtCompact(s.windows[w].input_tokens), output: fmtCompact(s.windows[w].output_tokens) })}
+                </span></div>
               </div>
             ))}
           </div>
@@ -139,7 +143,17 @@ export default function LlmUsage() {
               <UsageTable title={t('admin.usage.byPurpose')} rows={s.by_purpose.map((r) => ({ key: r.purpose, label: purposeLabel(r.purpose), r }))} costCell={costCell} />
               <UsageTable title={t('admin.usage.byModel')} rows={s.by_model.map((r) => ({ key: `${r.provider}/${r.model}`, label: r.model, r }))} costCell={costCell} />
               <UsageTable title={t('admin.usage.byUser')} rows={s.by_user.map((r) => ({ key: String(r.user_id), label: r.username ?? t('admin.usage.noUser'), r }))} costCell={costCell} />
-              <UsageTable title={t('admin.usage.byDay')} rows={[...s.daily].reverse().map((r) => ({ key: r.day, label: r.day, r }))} costCell={costCell} />
+            </div>
+          )}
+
+          {s.windows.all_time.calls > 0 && (
+            <div>
+              <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-500">{t('admin.usage.byDay')}</h3>
+              <DailyChart daily={s.daily} />
+              <details className="mt-2 text-xs">
+                <summary className="cursor-pointer text-ink-500">{t('admin.usage.dailyTable')}</summary>
+                <div className="mt-1"><UsageTable title="" rows={[...s.daily].reverse().map((r) => ({ key: r.day, label: r.day, r }))} costCell={costCell} /></div>
+              </details>
             </div>
           )}
 
@@ -199,7 +213,7 @@ function UsageTable({ title, rows, costCell }: {
   if (!rows.length) return null;
   return (
     <div>
-      <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-500">{title}</h3>
+      {title && <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-500">{title}</h3>}
       <table className="w-full text-xs">
         <tbody>
           {rows.map(({ key, label, r }) => (
@@ -211,6 +225,54 @@ function UsageTable({ title, rows, costCell }: {
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/** Last 30 UTC days as bars of cost, days without calls included as empty
+ *  slots so the time axis stays even. One series, so no legend: the heading
+ *  names it. Each column is the full chart height so the hit target is bigger
+ *  than a short bar; hover or keyboard focus shows that day's figures. */
+function DailyChart({ daily }: { daily: Array<Totals & { day: string }> }) {
+  const { t } = useTranslation();
+  const byDay = new Map(daily.map((d) => [d.day, d]));
+  const days: Array<{ day: string; r: Totals }> = [];
+  const now = Date.now();
+  for (let i = 29; i >= 0; i--) {
+    const day = new Date(now - i * 86_400_000).toISOString().slice(0, 10);
+    days.push({ day, r: byDay.get(day) ?? { calls: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0, unpriced_calls: 0 } });
+  }
+  const max = Math.max(...days.map((d) => d.r.cost_usd), 0);
+  const [active, setActive] = useState<number | null>(null);
+  const shown = days[active ?? days.length - 1]!;
+  const describe = (d: { day: string; r: Totals }) => `${d.day} · ${t('admin.usage.calls', { count: d.r.calls })} · ${formatUsd(d.r.cost_usd)}`;
+  return (
+    <div>
+      <p className="mb-1 h-4 font-mono text-xs text-ink-700 dark:text-ink-200" aria-live="polite">{describe(shown)}</p>
+      <div className="flex h-20 items-end gap-[2px] border-b border-ink-200 dark:border-ink-700" onMouseLeave={() => setActive(null)}>
+        {days.map((d, i) => (
+          <div
+            key={d.day}
+            tabIndex={0}
+            role="img"
+            aria-label={describe(d)}
+            data-testid="usage-day"
+            className="flex h-full flex-1 cursor-default items-end outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+            onMouseEnter={() => setActive(i)}
+            onFocus={() => setActive(i)}
+            onBlur={() => setActive(null)}
+          >
+            <div
+              className={`w-full rounded-t ${d.r.calls ? (active === i ? 'bg-emerald-600 dark:bg-emerald-300' : 'bg-emerald-500 dark:bg-emerald-400') : 'bg-ink-200 dark:bg-ink-700'}`}
+              style={{ height: d.r.calls && max > 0 ? `${Math.max(4, (d.r.cost_usd / max) * 100)}%` : '2px' }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-[11px] text-ink-400">
+        <span>{days[0]!.day}</span>
+        <span>{days[days.length - 1]!.day}</span>
+      </div>
     </div>
   );
 }

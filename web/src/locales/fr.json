@@ -671,7 +671,8 @@
       "savePrices": "Enregistrer les prix",
       "saved": "Enregistré",
       "badPrice": "Saisissez les deux prix de {{model}} sous forme de nombres positifs ou nuls.",
-      "unavailable": "Les chiffres d'utilisation ne sont pas disponibles sur ce serveur."
+      "unavailable": "Les chiffres d'utilisation ne sont pas disponibles sur ce serveur.",
+      "dailyTable": "Afficher sous forme de tableau"
     }
   },
   "palette": {
