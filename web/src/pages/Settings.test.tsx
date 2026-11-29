@@ -64,17 +64,22 @@ afterEach(() => {
 });
 
 describe('Settings → avatar picker', () => {
-  it('includes the black bird emoji (🐦‍⬛) within the backend length limit', () => {
-    expect(EMOJIS).toContain('🐦‍⬛');
+  it('includes the bird emojis (🐦, 🐦‍⬛, 🦅, 🦉) within the backend length limit', () => {
+    for (const bird of ['🐦', '🐦‍⬛', '🦅', '🦉']) {
+      expect(EMOJIS).toContain(bird);
+    }
     for (const emoji of EMOJIS) {
       expect(emoji.length).toBeGreaterThanOrEqual(1);
       expect(emoji.length).toBeLessThanOrEqual(8);
     }
   });
 
-  it('lets a user pick 🐦‍⬛ and saves it to /api/settings/profile', async () => {
+  it('renders all bird avatar buttons and saves 🐦‍⬛ to /api/settings/profile', async () => {
     render(<Settings />);
 
+    for (const bird of ['🐦', '🦅', '🦉']) {
+      expect(await screen.findByRole('button', { name: bird })).toBeDefined();
+    }
     const blackBirdBtn = await screen.findByRole('button', { name: '🐦‍⬛' });
     fireEvent.click(blackBirdBtn);
 

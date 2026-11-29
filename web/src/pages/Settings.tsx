@@ -7,7 +7,7 @@ import { useAuth, type Profile, type BoardTheme, type SiteTheme, type SoundSet, 
 import { getVoices, onVoicesReady, speak } from '../lib/tts';
 import { moveSoundsReady, playSound, setMoveSoundSet, setSoundSet } from '../lib/sounds';
 
-export const EMOJIS = ['♟','♞','♝','♜','♛','♚','🦊','🐯','🦁','🐻','🐼','🐰','🐶','🐱','🐹','🐢','🐧','🐦‍⬛','🐳','⭐','🌟'];
+export const EMOJIS = ['♟','♞','♝','♜','♛','♚','🦊','🐯','🦁','🐻','🐼','🐰','🐶','🐱','🐹','🐢','🐧','🐦','🐦‍⬛','🦅','🦉','🐳','⭐','🌟'];
 
 export default function Settings() {
   const { t, i18n } = useTranslation();
