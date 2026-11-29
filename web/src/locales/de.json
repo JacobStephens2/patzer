@@ -113,6 +113,7 @@
     },
     "start": "Partie starten",
     "resign": "Aufgeben",
+    "resignConfirm": "Wirklich aufgeben?",
     "hint": "Tipp",
     "thinkLonger": "Länger nachdenken",
     "thinkLongerPending": "Denkt länger nach…",

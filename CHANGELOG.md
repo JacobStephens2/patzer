@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Choose a **Think longer** search budget of 1.2 or 2.5 seconds in Settings. The default is 2.5 seconds.
 - **Game Review** shows the last live hint you saw for a move, whether you followed it, and how it compares with the review’s recommendation.
 
+### Changed
+
+- **Resign** now takes two taps: the first turns the button into “Confirm resign?” for three seconds, and a second tap resigns. On desktop the button moved to the left of the action row, away from **Hint** and **Think longer**, so a stray click no longer ends the game.
+
 ### OpenRouter as a coach provider
 
 - **Admin → System → OpenRouter** — one key reaches the models of many vendors through
