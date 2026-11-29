@@ -107,6 +107,7 @@
     },
     "start": "Iniciar partida",
     "resign": "Rendirse",
+    "resignConfirm": "¿Seguro que te rindes?",
     "hint": "Pista",
     "hintPending": "Buscando una pista…",
     "hintFailed": "No hay una jugada sugerida. Inténtalo de nuevo.",

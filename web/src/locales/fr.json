@@ -113,6 +113,7 @@
     },
     "start": "Commencer la partie",
     "resign": "Abandonner",
+    "resignConfirm": "Confirmer l’abandon ?",
     "hint": "Indice",
     "hintPending": "Recherche d’un indice…",
     "hintFailed": "Aucun coup suggéré. Réessayez.",

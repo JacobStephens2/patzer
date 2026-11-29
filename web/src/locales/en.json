@@ -113,6 +113,7 @@
     },
     "start": "Start game",
     "resign": "Resign",
+    "resignConfirm": "Confirm resign?",
     "hint": "Hint",
     "hintPending": "Finding a hint…",
     "hintFailed": "No suggestion available. Try again.",

@@ -113,6 +113,7 @@
     },
     "start": "Partie starten",
     "resign": "Aufgeben",
+    "resignConfirm": "Wirklich aufgeben?",
     "hint": "Tipp",
     "hintPending": "Tipp wird gesucht…",
     "hintFailed": "Kein Zugvorschlag verfügbar. Versuch es noch einmal.",
