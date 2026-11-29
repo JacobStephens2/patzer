@@ -119,6 +119,16 @@ await ctx.addInitScript(() => {
 });
 const page = await login(ctx, 'alice', 'alice-password-1');
 
+await page.goto(`${BASE}/settings`);
+await page.getByRole('combobox', { name: 'Hint search limit' }).selectOption('time');
+await page.getByRole('button', { name: 'Test hint', exact: true }).click();
+await page.getByText(/Depth \d+ in .* s\./).waitFor({ timeout: 10_000 });
+await Promise.all([
+  page.waitForResponse((response) => response.url().endsWith('/api/settings/profile') && response.request().method() === 'PATCH' && response.ok()),
+  page.getByRole('button', { name: 'Save', exact: true }).click(),
+]);
+ok(true, 'Settings tests a hint budget on the server and saves the selected mode');
+
 // --- start a bot game and play two moves ----------------------------------
 await page.goto(`${BASE}/play`);
 await page.getByRole('button', { name: /^easy$/i }).first().click().catch(() => { /* default is fine */ });
@@ -136,15 +146,15 @@ ok(beforeLeaving >= 3, `played into the game (${beforeLeaving} moves on the boar
 
 // --- 1. the phone loses the network ---------------------------------------
 console.log('\nscenario 1: the network drops under a live game');
-const thinkingLonger = page.getByText('Thinking longer…', { exact: true });
-await page.getByRole('button', { name: 'Think longer', exact: true }).click();
-await thinkingLonger.waitFor();
+const findingHint = page.getByText('Finding a hint…', { exact: true });
+await page.getByRole('button', { name: 'Hint', exact: true }).click();
+await findingHint.waitFor();
 await ctx.setOffline(true);
 ok(await dropSocket(page) === 1, 'the play socket was dropped under the game');
 await page.waitForTimeout(2500);
 const banner = await page.getByText(/reconnecting/i).first().isVisible().catch(() => false);
 ok(banner, 'the page admits it is offline instead of looking alive');
-ok(!await thinkingLonger.isVisible() && !await page.getByText(/Suggested move/).isVisible(), 'the lost socket clears pending hints and stale results');
+ok(!await findingHint.isVisible() && !await page.getByText(/Suggested move/).isVisible(), 'the lost socket clears pending hints and stale results');
 
 // Still offline: the retries must be failing and the banner must stay up,
 // rather than the page declaring victory over a socket that never opened.
@@ -283,9 +293,10 @@ try {
   const start = new URLSearchParams({ fen: new Chess().fen(), moves: 'e2e4,e7e5' });
   await live.goto(`${BASE}/play?${start}`);
   await live.getByRole('button', { name: 'Start game', exact: true }).click();
-  const think = live.getByRole('button', { name: 'Think longer', exact: true });
+  const think = live.getByRole('button', { name: 'Hint', exact: true });
+  ok(await live.getByRole('button', { name: 'Think longer', exact: true }).count() === 0, 'bot play shows one Hint control');
   await think.click();
-  await live.getByText('Thinking longer…', { exact: true }).waitFor();
+  await live.getByText('Finding a hint…', { exact: true }).waitFor();
   ok(await think.isDisabled(), 'repeat requests are disabled while the hint is pending');
   const browsing = live.getByText('Browsing past position', { exact: true }).first();
   await live.keyboard.press('ArrowLeft');
@@ -303,7 +314,7 @@ try {
     return bounds.top >= 0 && bounds.bottom <= innerHeight && element.contains(center);
   }), 'the suggestion and likely reply are visible above the phone controls');
   await sleep(200);
-  ok(shownHints.length === 1, 'only the Think longer result rendered after rewind was acknowledged');
+  ok(shownHints.length === 1, 'only the hint rendered after rewind was acknowledged');
 } finally {
   await phone.close();
 }

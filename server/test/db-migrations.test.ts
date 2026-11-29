@@ -1,6 +1,27 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import Database from 'better-sqlite3';
-import { widenGamesSourceCheck } from '../src/dbMigrations.js';
+import { migrateHintPreferences, widenGamesSourceCheck } from '../src/dbMigrations.js';
+
+it('carries over shorter live hints once and preserves later preference changes', () => {
+  const db = new Database(':memory:');
+  try {
+    db.exec(`CREATE TABLE profiles (user_id INTEGER PRIMARY KEY, think_longer_duration_ms INTEGER DEFAULT 2500);
+      INSERT INTO profiles VALUES (1, 1200), (2, 2500);`);
+    migrateHintPreferences(db);
+    db.exec('INSERT INTO profiles (user_id) VALUES (3)');
+    const read = db.prepare('SELECT hint_mode, hint_depth, hint_duration_ms FROM profiles ORDER BY user_id');
+    expect(read.all()).toEqual([
+      { hint_mode: 'time', hint_depth: 12, hint_duration_ms: 1200 },
+      { hint_mode: 'depth', hint_depth: 12, hint_duration_ms: 2500 },
+      { hint_mode: 'depth', hint_depth: 12, hint_duration_ms: 2500 },
+    ]);
+    db.exec("UPDATE profiles SET hint_mode = 'depth', hint_depth = 18 WHERE user_id = 1");
+    migrateHintPreferences(db);
+    expect(read.all()[0]).toEqual({ hint_mode: 'depth', hint_depth: 18, hint_duration_ms: 1200 });
+  } finally {
+    db.close();
+  }
+});
 
 // An install from before the Lichess import: the games table as the original
 // SCHEMA created it, then grown by ensureColumn, with every table that

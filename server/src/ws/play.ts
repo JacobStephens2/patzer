@@ -7,6 +7,7 @@ import { applyTakeback } from '../chess/takeback.js';
 import { persistLiveBotGame, clearLiveBotGame, loadLiveBotGame, type LiveHint, type LiveHints } from '../chess/liveBotGames.js';
 import { lookupUser, SESSION_COOKIE_NAME } from '../auth/sessions.js';
 import { StockfishEngine } from '../chess/stockfish.js';
+import { hintBudget, searchHint, startAnalysisEngine, stopHintSearch } from '../chess/hintSearch.js';
 import { db } from '../db.js';
 import { analyzePgn, analyzePgnFull, saveAnalysis } from '../routes/analyze.js';
 import { kickAutoReview } from '../autoReview.js';
@@ -15,7 +16,7 @@ import { classifyTimeControl, type TimeClass } from '../chess/timeClass.js';
 import { GLICKO_DEFAULTS, inflateRd, updatePair } from '../chess/glicko.js';
 import { chatStream, llmConfigured } from '../coach/llm.js';
 import { coachExplain } from '../coach/explain.js';
-import { THINK_LONGER_DURATION_MS, type AuthedUser, type Difficulty, type Classification, type ThinkLongerDurationMs } from '../types.js';
+import { HINT_LIMITS, THINK_LONGER_DURATION_MS, type AuthedUser, type Difficulty, type Classification, type HintLimit, type ThinkLongerDurationMs } from '../types.js';
 import { notifyUser } from './lobby.js';
 import { startFromPosition, startFenOf } from '../chess/startFen.js';
 
@@ -64,9 +65,8 @@ const TIME_CONTROLS: Record<string, { initial: number; increment: number } | nul
   untimed:   null,
 };
 
-const THINK_LONGER_STARTUP_MS = 1_000;
-const THINK_LONGER_DELIVERY_MS = 100;
 const readThinkLongerDuration = db.prepare('SELECT think_longer_duration_ms FROM profiles WHERE user_id = ?').pluck();
+const readHintPreferences = db.prepare('SELECT hint_mode, hint_depth, hint_duration_ms FROM profiles WHERE user_id = ?');
 
 // ---- BOT SESSION ----
 
@@ -80,7 +80,7 @@ interface BotSession {
   engine: StockfishEngine;            // plays the bot moves at chosen skill
   analysisEngine: StockfishEngine | null; // lazy, used for hints + classification + blunder preview at full strength
   analysisQueue: Promise<void>;       // serializes evaluations on the analysis engine
-  thinkLonger: { requestId: number; engine: StockfishEngine } | null;
+  hintSearch: { requestId: number; source: HintSource; engine: StockfishEngine } | null;
   liveHints: LiveHints;
   hintOffers: Partial<Record<HintSource, HintOffer>>;
   difficulty: Difficulty;
@@ -167,13 +167,6 @@ function parseCookies(header: string | undefined): Record<string, string> {
     out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
   }
   return out;
-}
-
-async function startAnalysisEngine(e: StockfishEngine): Promise<void> {
-  await e.start();
-  await e.setOption('Skill Level', 20);
-  await e.setOption('Threads', '1');
-  await e.setOption('Hash', '32');
 }
 
 async function ensureAnalysisEngine(holder: { analysisEngine: StockfishEngine | null }): Promise<StockfishEngine> {
@@ -318,21 +311,15 @@ function snapshot(session: BotSession): void {
 
 // ---- BOT GAME ----
 
-function stopThinkLonger(engine: StockfishEngine): void {
-  const quitting = engine.quit();
-  engine.killNow();
-  void quitting.catch(() => { /* ignore */ });
-}
-
-function cancelThinkLonger(session: BotSession): void {
-  if (!session.thinkLonger) return;
-  const { engine } = session.thinkLonger;
-  session.thinkLonger = null;
-  stopThinkLonger(engine);
+function cancelBotHint(session: BotSession): void {
+  if (!session.hintSearch) return;
+  const { engine } = session.hintSearch;
+  session.hintSearch = null;
+  stopHintSearch(engine);
 }
 
 function stopBotEngines(session: BotSession): void {
-  cancelThinkLonger(session);
+  cancelBotHint(session);
   void session.engine.quit().catch(() => { /* ignore */ });
   // Finish in-flight move classification before quitting its engine.
   void runOnAnalysisEngine(session, async () => {
@@ -350,37 +337,40 @@ function botGameIsActive(session: BotSession): boolean {
   return !session.closed && !session.saved && !session.chess.isGameOver() && botMoveTimeLeftMs(session) > 0;
 }
 
-async function requestThinkLonger(
-  ws: WebSocket, session: BotSession | null, requestId: number,
+async function requestBotHint(
+  ws: WebSocket, session: BotSession | null, requestId: number, source: HintSource,
   offer: (session: BotSession, source: HintSource, hint: LiveHint, data: Record<string, unknown>) => void,
 ): Promise<void> {
-  const respond = (data: Record<string, unknown>) => send(ws, 'think_longer', { request_id: requestId, ...data });
+  const respond = (data: Record<string, unknown>) => send(ws, source, { request_id: requestId, ...data });
   if (!session || !botGameIsActive(session)) { respond({ error: 'no_game' }); return; }
   if (session.chess.turn() !== session.userColor[0]) { respond({ error: 'not_your_turn' }); return; }
-  if (session.thinkLonger) {
-    if (session.thinkLonger.requestId !== requestId) respond({ error: 'busy' });
+  if (session.hintSearch) {
+    if (session.hintSearch.requestId !== requestId || session.hintSearch.source !== source) respond({ error: 'busy' });
     return;
   }
 
-  // Read the saved preference for each request so it also applies to open games in another tab.
-  const preferredMs = (readThinkLongerDuration.get(session.user.id) as ThinkLongerDurationMs | undefined)
-    ?? THINK_LONGER_DURATION_MS.standard;
-  const searchMs = Math.min(preferredMs, botMoveTimeLeftMs(session) - THINK_LONGER_STARTUP_MS - THINK_LONGER_DELIVERY_MS);
-  if (searchMs <= 0) { respond({ error: 'unavailable' }); return; }
+  // Read on each request so a Settings change applies to open games in other tabs.
+  const limit: HintLimit = source === 'hint'
+    ? (readHintPreferences.get(session.user.id) as HintLimit | undefined) ?? { hint_mode: 'depth', hint_depth: HINT_LIMITS.defaultDepth }
+    : {
+      hint_mode: 'time',
+      hint_duration_ms: (readThinkLongerDuration.get(session.user.id) as ThinkLongerDurationMs | undefined)
+        ?? THINK_LONGER_DURATION_MS.standard,
+    };
+  const budget = hintBudget(limit, botMoveTimeLeftMs(session));
+  if (budget.movetimeMs <= 0) { respond({ error: 'unavailable' }); return; }
 
   const fen = session.chess.fen();
   let engine: StockfishEngine;
   try { engine = new StockfishEngine(); }
   catch { respond({ error: 'unavailable' }); return; }
 
-  // The longer search has its own full-strength engine so a move preview
+  // The hint search has its own full-strength engine so a move preview
   // can still run immediately on the shared live analysis engine.
-  session.thinkLonger = { requestId, engine };
-  const deadline = setTimeout(() => stopThinkLonger(engine), searchMs + THINK_LONGER_STARTUP_MS);
-  const isCurrent = () => session.thinkLonger?.engine === engine && session.chess.fen() === fen;
+  session.hintSearch = { requestId, source, engine };
+  const isCurrent = () => session.hintSearch?.engine === engine && session.chess.fen() === fen;
   try {
-    await startAnalysisEngine(engine);
-    const { bestMoveUci, pv } = await engine.evaluate(fen, { movetimeMs: searchMs });
+    const { bestMoveUci, pv, cp } = await searchHint(engine, fen, budget);
     if (!isCurrent()) return;
     if (!botGameIsActive(session)) { respond({ error: 'no_game' }); return; }
     if (!bestMoveUci) throw new Error('Engine returned no move');
@@ -391,13 +381,11 @@ async function requestThinkLonger(
     if (pv[0] === bestMoveUci && pv[1]) {
       try { replySan = line.move(pv[1]).san; } catch { /* the suggested move can still be shown */ }
     }
-    offer(session, 'think_longer', { uci: bestMoveUci, san: bestSan }, { request_id: requestId, reply_san: replySan });
+    offer(session, source, { uci: bestMoveUci, san: bestSan }, { request_id: requestId, reply_san: replySan, eval_cp: cp });
   } catch {
     if (isCurrent()) respond({ error: 'unavailable' });
   } finally {
-    clearTimeout(deadline);
-    if (session.thinkLonger?.engine === engine) session.thinkLonger = null;
-    void engine.quit().catch(() => { /* ignore */ });
+    if (session.hintSearch?.engine === engine) session.hintSearch = null;
   }
 }
 
@@ -501,7 +489,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
 
         const session: BotSession = {
           kind: 'bot', user,
-          chess: fromPosition ?? new Chess(), engine, analysisEngine: null, analysisQueue: Promise.resolve(), thinkLonger: null,
+          chess: fromPosition ?? new Chess(), engine, analysisEngine: null, analysisQueue: Promise.resolve(), hintSearch: null,
           liveHints: {}, hintOffers: {},
           difficulty, userColor,
           tcKey,
@@ -566,7 +554,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         // Bot games are unrated, so there is nothing to protect.
         const session: BotSession = {
           kind: 'bot', user,
-          chess, engine, analysisEngine: null, analysisQueue: Promise.resolve(), thinkLonger: null,
+          chess, engine, analysisEngine: null, analysisQueue: Promise.resolve(), hintSearch: null,
           liveHints: JSON.parse(row.live_hints_json) as LiveHints, hintOffers: {},
           difficulty, userColor: row.user_color,
           tcKey,
@@ -617,7 +605,7 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
         const fenBefore = session.chess.fen();
         const move = session.chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined });
         if (!move) { send(ws, 'error', { message: 'illegal move' }); return; }
-        cancelThinkLonger(session);
+        cancelBotHint(session);
         session.hintOffers = {};
 
         send(ws, 'move_made', {
@@ -702,9 +690,13 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
       } else if (type === 'resign' && session) {
         await endBotGame(ws, session, session.userColor === 'white' ? '0-1' : '1-0', 'resignation');
       } else if (type === 'request_think_longer' && typeof msg.request_id === 'number') {
-        await requestThinkLonger(ws, session, msg.request_id, offerHint);
-      } else if (type === 'cancel_think_longer' && session?.thinkLonger && session.thinkLonger.requestId === msg.request_id) {
-        cancelThinkLonger(session);
+        // Previously loaded clients still have a separate Think longer button.
+        await requestBotHint(ws, session, msg.request_id, 'think_longer', offerHint);
+      } else if (type === 'request_hint' && msg.use_preferences === true && typeof msg.request_id === 'number') {
+        await requestBotHint(ws, session, msg.request_id, 'hint', offerHint);
+      } else if (type === 'cancel_think_longer' || type === 'cancel_hint') {
+        const source = type === 'cancel_hint' ? 'hint' : 'think_longer';
+        if (session?.hintSearch?.source === source && session.hintSearch.requestId === msg.request_id) cancelBotHint(session);
       } else if (type === 'hint_shown' && session) {
         recordShownHint(session, msg.hint_id);
       } else if (type === 'request_hint' && session) {
