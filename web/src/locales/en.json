@@ -66,6 +66,13 @@
     "submitting": "Signing in…",
     "invalid": "Invalid username or password"
   },
+  "inviteRequest": {
+    "title": "Request an invite",
+    "name": "Name",
+    "message": "How do you know Jacob?",
+    "send": "Send request",
+    "sent": "Thanks — Jacob will email you an invite."
+  },
   "sso": {
     "signIn": "Sign in with SSO",
     "or": "or",

@@ -231,6 +231,7 @@ describe('auth routes with OIDC_ONLY', () => {
       signup_enabled: false,
       signup_mode: 'closed',
       email_enabled: false,
+      invite_requests_enabled: false,
       oidc_enabled: true,
       oidc_only: true,
       oidc_button_text: 'Sign in with Authentik',

@@ -66,6 +66,13 @@
     "submitting": "Anmeldung läuft…",
     "invalid": "Benutzername oder Passwort ist falsch"
   },
+  "inviteRequest": {
+    "title": "Einladung anfragen",
+    "name": "Name",
+    "message": "Woher kennst du Jacob?",
+    "send": "Anfrage senden",
+    "sent": "Danke — Jacob schickt dir eine Einladung per E-Mail."
+  },
   "sso": {
     "signIn": "Mit SSO anmelden",
     "or": "oder",

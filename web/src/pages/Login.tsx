@@ -4,11 +4,12 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { KeyRound, LogIn } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { api } from '../api';
-import { useAuth } from '../state/auth';
+import { useAuth, type Role } from '../state/auth';
 import { useAuthConfig } from '../lib/useAuthConfig';
 import { humanizeError } from '../lib/errors';
 import { LogoMark } from '../components/Logo';
 import { LANGUAGES, normalizeLanguage } from '../lib/languages';
+import InviteRequestForm from './InviteRequestForm';
 
 // /login?sso_error=<code> after a failed single sign-on (see server/src/auth/oidc.ts).
 const SSO_ERROR_KEYS: Record<string, string> = {
@@ -21,7 +22,7 @@ const SSO_ERROR_KEYS: Record<string, string> = {
   rate_limited: 'auth.errRateLimited',
 };
 
-export default function Login() {
+export default function Login({ afterLogin }: { afterLogin?: '/admin/invites' }) {
   const { t, i18n } = useTranslation();
   const { refresh } = useAuth();
   const { config, loaded } = useAuthConfig();
@@ -33,14 +34,15 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [unverified, setUnverified] = useState(false);
+  const [requestInvite, setRequestInvite] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setError(''); setUnverified(false);
     try {
-      await api.post('/api/auth/login', { username, password });
+      const { user } = await api.post<{ user: { role: Role } }>('/api/auth/login', { username, password });
       await refresh();
-      nav('/');
+      nav(user.role === 'admin' && afterLogin ? afterLogin : '/');
     } catch (err) {
       const code = (err as { data?: { error?: string } })?.data?.error;
       if (code === 'email_unverified') {
@@ -84,7 +86,8 @@ export default function Login() {
 
             {config.oidc_enabled && (
               // A plain link, not fetch: the server answers with a redirect to the provider.
-              <a href="/api/auth/oidc/start" className={`${config.oidc_only ? 'btn-primary' : 'btn-secondary'} w-full`}>
+              <a href={afterLogin ? `/api/auth/oidc/start?return_to=${encodeURIComponent(afterLogin)}` : '/api/auth/oidc/start'}
+                className={`${config.oidc_only ? 'btn-primary' : 'btn-secondary'} w-full`}>
                 <KeyRound className="h-4 w-4" />
                 {config.oidc_button_text || t('sso.signIn')}
               </a>
@@ -120,21 +123,33 @@ export default function Login() {
                   {busy ? t('login.submitting') : t('login.submit')}
                 </button>
 
-                {(config.signup_enabled || config.email_enabled) && (
-                  <div className="flex items-center justify-between pt-1 text-sm">
-                    {config.signup_enabled
-                      ? <Link to="/signup" className="font-medium text-accent-600 hover:underline">
-                          {config.signup_mode === 'invite' ? t('auth.haveInvite') : t('auth.createAccount')}
-                        </Link>
-                      : <span />}
+                {(config.signup_enabled || config.email_enabled || config.invite_requests_enabled) && (
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-sm">
+                    {config.signup_enabled && (
+                      <Link to="/signup" className="font-medium text-accent-600 hover:underline">
+                        {config.signup_mode === 'invite' ? t('auth.haveInvite') : t('auth.createAccount')}
+                      </Link>
+                    )}
+                    {config.invite_requests_enabled && (
+                      <button type="button" aria-expanded={requestInvite} aria-controls="invite-request-panel"
+                        className="font-medium text-accent-700 hover:underline dark:text-accent-300"
+                        onClick={() => setRequestInvite((open) => !open)}>
+                        {t('inviteRequest.title')}
+                      </button>
+                    )}
                     {config.email_enabled && (
-                      <Link to="/forgot-password" className="text-ink-500 hover:underline">{t('auth.forgotPassword')}</Link>
+                      <Link to="/forgot-password" className="ms-auto text-ink-500 hover:underline">{t('auth.forgotPassword')}</Link>
                     )}
                   </div>
                 )}
               </>
             )}
           </form>
+        )}
+        {config.invite_requests_enabled && !config.oidc_only && (
+          <div id="invite-request-panel" hidden={!requestInvite} className="card mt-3 p-6 shadow-lift">
+            {requestInvite && <InviteRequestForm />}
+          </div>
         )}
 
         <div className="mt-6 flex flex-wrap justify-center gap-2 text-xs text-ink-400">

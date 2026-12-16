@@ -66,6 +66,13 @@
     "submitting": "Connexion en cours…",
     "invalid": "Nom d'utilisateur ou mot de passe invalide"
   },
+  "inviteRequest": {
+    "title": "Demander une invitation",
+    "name": "Nom",
+    "message": "Comment connais-tu Jacob ?",
+    "send": "Envoyer la demande",
+    "sent": "Merci ! Jacob t’enverra une invitation par e-mail."
+  },
   "sso": {
     "signIn": "Se connecter avec SSO",
     "or": "ou",
