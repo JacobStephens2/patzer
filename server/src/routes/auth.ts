@@ -1,4 +1,6 @@
 import { Hono } from 'hono';
+import type { HttpBindings } from '@hono/node-server';
+import { getConnInfo } from '@hono/node-server/conninfo';
 import { setCookie, getCookie, deleteCookie } from 'hono/cookie';
 import { z } from 'zod';
 import { db, getSetting, userCount } from '../db.js';
@@ -12,6 +14,7 @@ import {
   consumeInvite,
   normalizeInviteCode,
   type InviteRow,
+  type SignupMode,
 } from '../auth/invites.js';
 import { publicBaseUrl } from '../publicUrl.js';
 import {
@@ -33,7 +36,8 @@ import {
 import { beginOidcLogin, finishOidcLogin, resolveOidcUser, oidcLogoutUrl, OidcError, logSafe } from '../auth/oidc.js';
 import { LANGUAGES, type Profile, type Role } from '../types.js';
 
-const router = new Hono();
+const router = new Hono<{ Bindings: HttpBindings }>();
+const ADMIN_INVITES_PATH = '/admin/invites';
 
 const loginSchema = z.object({
   username: z.string().trim().min(1),
@@ -94,7 +98,7 @@ function ssoRateLimited(ip: string): boolean {
   return false;
 }
 
-function clientIp(c: { req: { header: (k: string) => string | undefined } }): string {
+function clientIp(c: { req: { header: (k: string) => string | undefined } }, directIp = 'direct'): string {
   // Prefer X-Forwarded-For if a reverse proxy is in front; first hop is the client.
   // Hono's node adapter exposes the underlying socket via `getConnInfo`, but for
   // rate-limiting purposes a coarse "direct" bucket is fine when no proxy is in
@@ -104,7 +108,7 @@ function clientIp(c: { req: { header: (k: string) => string | undefined } }): st
   if (xff) return xff.split(',')[0]!.trim();
   const real = c.req.header('x-real-ip');
   if (real) return real.trim();
-  return 'direct';
+  return directIp;
 }
 
 function sessionCookieOpts() {
@@ -195,7 +199,7 @@ router.get('/oidc/start', async (c) => {
   // The redirect carries one-time state; nothing in between may cache it.
   c.header('Cache-Control', 'no-store');
   try {
-    return c.redirect(await beginOidcLogin(c));
+    return c.redirect(await beginOidcLogin(c, c.req.query('return_to') === ADMIN_INVITES_PATH));
   } catch (err) {
     const code = err instanceof OidcError ? err.code : 'failed';
     console.error(`[auth] sso_start_failed reason=${code}: ${logSafe((err as Error).message)}`);
@@ -247,7 +251,7 @@ router.get('/oidc/callback', async (c) => {
   setCookie(c, SESSION_COOKIE_NAME, createSession(result.userId, { oidcIdToken: login.idToken }), sessionCookieOpts());
   const notes = [result.roleChanged && 'role_changed', result.emailAdded && 'email_added'].filter(Boolean).join(' ');
   console.log(`[auth] sso_login_ok ip=${logSafe(ip)} user_id=${result.userId} sub=${logSafe(identity.subject)} account=${result.outcome} role=${result.role}${notes ? ` ${notes}` : ''}`);
-  return c.redirect('/');
+  return c.redirect(login.returnToInvites && result.role === 'admin' ? ADMIN_INVITES_PATH : '/');
 });
 
 router.get('/me', (c) => {
@@ -259,7 +263,8 @@ router.get('/me', (c) => {
 
 // ---- Self-service signup + email flows -----------------------------------
 
-function inviteRequestRecipients(): string[] {
+function inviteRequestRecipients(mode: SignupMode, emailEnabled = !config.oidc.only && isMailerConfigured()): string[] {
+  if (mode === 'open' || !emailEnabled) return [];
   const recipient = process.env.INVITE_REQUEST_EMAIL?.trim();
   if (recipient) return [recipient];
   const admins = db.prepare(
@@ -280,7 +285,7 @@ router.get('/config', (c) => {
     signup_mode: mode,
     // Drives the "Forgot password?" link, which means nothing without passwords.
     email_enabled: emailEnabled,
-    invite_requests_enabled: mode !== 'open' && emailEnabled && inviteRequestRecipients().length > 0,
+    invite_requests_enabled: inviteRequestRecipients(mode, emailEnabled).length > 0,
     oidc_enabled: config.oidc.enabled,
     oidc_only: only,
     oidc_button_text: config.oidc.buttonText || null,
@@ -423,30 +428,36 @@ router.post('/register', async (c) => {
 
 const emailOnlySchema = z.object({ email: z.string().trim().email().max(200) });
 
-const inviteRequestSchema = emailOnlySchema.extend({
-  name: z.string().trim().min(1).max(100),
-  message: z.string().max(500).trim().optional(),
-  website: z.string().optional(),
-});
+const inviteRequestSchema = z.union([
+  // A filled honeypot gets a quiet success even if the visible fields are invalid.
+  z.object({ website: z.string().min(1) }),
+  emailOnlySchema.extend({
+    name: z.string().trim().min(1).max(100),
+    message: z.string().max(500).trim().optional(),
+    website: z.literal('').optional(),
+  }),
+]);
 
 router.post('/invite-request', async (c) => {
   const body = await c.req.json().catch(() => null);
   const parsed = inviteRequestSchema.safeParse(body);
   if (!parsed.success) return c.json({ error: 'invalid_input' }, 400);
-  const { name, email, message, website } = parsed.data;
-  if (website) return c.json({ ok: true });
+  if (!('name' in parsed.data)) return c.json({ ok: true });
+  const { name, email, message } = parsed.data;
 
   // Keep invite traffic out of the IP bucket used for password login.
-  const limit = rateLimit(`invite-request:${clientIp(c)}`, `invite-request:${email}`);
+  const directIp = c.env?.incoming ? getConnInfo(c).remote.address : undefined;
+  const limit = rateLimit(`invite-request:${clientIp(c, directIp)}`, `invite-request:${email}`);
   if (!limit.allowed) {
     c.header('Retry-After', String(limit.retryAfter));
     return c.json({ error: 'rate_limited', retry_after: limit.retryAfter }, 429);
   }
 
-  if (!config.oidc.only && signupMode() !== 'open' && isMailerConfigured()) {
-    const link = `${publicBaseUrl(c)}/admin/invites`;
-    for (const to of inviteRequestRecipients()) {
-      void sendMail({ to, replyTo: email, ...inviteRequestTemplate(name, email, message, link) });
+  const recipients = inviteRequestRecipients(signupMode());
+  if (recipients.length > 0) {
+    const mail = inviteRequestTemplate(name, email, message, `${publicBaseUrl(c)}${ADMIN_INVITES_PATH}`);
+    for (const to of recipients) {
+      void sendMail({ to, replyTo: email, ...mail });
     }
   }
   return c.json({ ok: true });

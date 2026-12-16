@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { KeyRound, LogIn } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { api } from '../api';
-import { useAuth } from '../state/auth';
+import { useAuth, type Role } from '../state/auth';
 import { useAuthConfig } from '../lib/useAuthConfig';
 import { humanizeError } from '../lib/errors';
 import { LogoMark } from '../components/Logo';
@@ -22,7 +22,7 @@ const SSO_ERROR_KEYS: Record<string, string> = {
   rate_limited: 'auth.errRateLimited',
 };
 
-export default function Login({ afterLogin = '/' }: { afterLogin?: string }) {
+export default function Login({ afterLogin }: { afterLogin?: '/admin/invites' }) {
   const { t, i18n } = useTranslation();
   const { refresh } = useAuth();
   const { config, loaded } = useAuthConfig();
@@ -40,9 +40,9 @@ export default function Login({ afterLogin = '/' }: { afterLogin?: string }) {
     e.preventDefault();
     setBusy(true); setError(''); setUnverified(false);
     try {
-      await api.post('/api/auth/login', { username, password });
+      const { user } = await api.post<{ user: { role: Role } }>('/api/auth/login', { username, password });
       await refresh();
-      nav(afterLogin);
+      nav(user.role === 'admin' && afterLogin ? afterLogin : '/');
     } catch (err) {
       const code = (err as { data?: { error?: string } })?.data?.error;
       if (code === 'email_unverified') {
@@ -86,7 +86,8 @@ export default function Login({ afterLogin = '/' }: { afterLogin?: string }) {
 
             {config.oidc_enabled && (
               // A plain link, not fetch: the server answers with a redirect to the provider.
-              <a href="/api/auth/oidc/start" className={`${config.oidc_only ? 'btn-primary' : 'btn-secondary'} w-full`}>
+              <a href={afterLogin ? `/api/auth/oidc/start?return_to=${encodeURIComponent(afterLogin)}` : '/api/auth/oidc/start'}
+                className={`${config.oidc_only ? 'btn-primary' : 'btn-secondary'} w-full`}>
                 <KeyRound className="h-4 w-4" />
                 {config.oidc_button_text || t('sso.signIn')}
               </a>
@@ -131,7 +132,7 @@ export default function Login({ afterLogin = '/' }: { afterLogin?: string }) {
                     )}
                     {config.invite_requests_enabled && (
                       <button type="button" aria-expanded={requestInvite} aria-controls="invite-request-panel"
-                        className="font-medium text-accent-600 hover:underline"
+                        className="font-medium text-accent-700 hover:underline dark:text-accent-300"
                         onClick={() => setRequestInvite((open) => !open)}>
                         {t('inviteRequest.title')}
                       </button>
