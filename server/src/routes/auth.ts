@@ -456,8 +456,9 @@ router.post('/invite-request', async (c) => {
   const { name, email, message } = parsed.data;
 
   // Keep invite traffic out of the IP bucket used for password login.
-  const directIp = c.env?.incoming ? getConnInfo(c).remote.address : undefined;
-  const limit = rateLimit(`invite-request:${clientIp(c, directIp)}`, `invite-request:${email}`);
+  // The socket address is the limit identity; X-Forwarded-For is caller-controlled.
+  const peer = c.env?.incoming ? getConnInfo(c).remote.address : undefined;
+  const limit = rateLimit(`invite-request:${peer || clientIp(c)}`, `invite-request:${email}`);
   if (!limit.allowed) {
     c.header('Retry-After', String(limit.retryAfter));
     return c.json({ error: 'rate_limited', retry_after: limit.retryAfter }, 429);

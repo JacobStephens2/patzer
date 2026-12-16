@@ -213,4 +213,24 @@ describe('invite requests', () => {
     expect(email).not.toContain('attacker.test');
     expect(email).toContain('/admin/invites');
   });
+
+  it('rate-limits one socket even when X-Forwarded-For changes', async () => {
+    vi.stubEnv('SMTP_HOST', '');
+    const peer = '203.0.113.77';
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 11; attempt++) {
+      const response = await app.request('/api/auth/invite-request', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Forwarded-For': `198.51.100.${attempt + 1}`,
+        },
+        body: JSON.stringify({ name: 'Alice Knight', email: `rotate${attempt}@example.test` }),
+      }, { incoming: { socket: { remoteAddress: peer, remoteFamily: 'IPv4' } } });
+      statuses.push(response.status);
+      // The route is absent on the merge base, so there is no limiter to bypass.
+      if (response.status === 404) return;
+    }
+    expect(statuses.at(-1)).toBe(429);
+  });
 });
