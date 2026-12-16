@@ -41,7 +41,7 @@ it.each([
   const fetchApi = vi.fn(async (url: string) => {
     switch (url) {
       case '/api/setup/status': return Response.json({ setup_required: false });
-      case '/api/auth/config': return Response.json({ signup_enabled: true, signup_mode: 'invite' });
+      case '/api/auth/config': return Response.json({ signup_enabled: true, signup_mode: 'invite', oidc_enabled: true });
       case '/api/auth/me': return Response.json({ user: signedIn ? user : null });
       case '/api/auth/login':
         signedIn = true;
@@ -62,7 +62,9 @@ it.each([
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  fireEvent.change(await screen.findByLabelText('Username'), { target: { value: 'player' } });
+  const sso = await screen.findByRole('link', { name: 'Sign in with SSO' });
+  expect(sso.getAttribute('href')).toBe('/api/auth/oidc/start?return_to=%2Fadmin%2Finvites');
+  fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'player' } });
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-password' } });
   fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
 
