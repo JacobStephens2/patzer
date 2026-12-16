@@ -12,6 +12,7 @@ import { LogoMark, LogoLockup } from './Logo';
 import { LANGUAGES, normalizeLanguage } from '../lib/languages';
 import { endSession } from '../lib/logout';
 import { useIsFill, useIsImmersive } from '../state/immersive';
+import { useAuthConfig } from '../lib/useAuthConfig';
 
 // Layout — chess.com style: on a desktop a dark sidebar down the left with
 // the logo, every destination (icon and title) and the account at the bottom;
@@ -27,6 +28,8 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
   const { t, i18n } = useTranslation();
   const uiLang = normalizeLanguage(i18n.language);
   const { user, refresh } = useAuth();
+  // AUTH_MODE=none: "Log out" would only bounce straight back in, so it is hidden.
+  const { config: authConfig } = useAuthConfig();
   const nav = useNavigate();
   const location = useLocation();
   const [navOpen, setNavOpen] = useState(false);
@@ -106,10 +109,10 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
   ];
 
   return (
-    <div className={cn('flex flex-col bg-panel dark:bg-chesscom-950 lg:pl-[184px]', fill ? 'h-[100dvh] overflow-hidden' : 'min-h-screen')}>
+    <div className={cn('flex flex-col bg-panel dark:bg-chesscom-950', uiLang === 'ar' ? 'lg:pr-[184px]' : 'lg:pl-[184px]', fill ? 'h-[100dvh] overflow-hidden' : 'min-h-screen')}>
       <UpdateNotice />
       {/* Desktop sidebar — chess.com's left rail. */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[184px] flex-col overflow-y-auto bg-[#262522] px-2 pb-3 pt-3 text-white lg:flex [scrollbar-width:thin]">
+      <aside className={cn("fixed inset-y-0 z-30 hidden w-[184px] flex-col overflow-y-auto bg-[#262522] px-2 pb-3 pt-3 text-white lg:flex [scrollbar-width:thin]", uiLang === "ar" ? "right-0" : "left-0")}>
         <NavLink to="/" className="mb-3 flex items-center gap-2 px-2 py-1">
           <LogoMark size={32} />
           <span className="text-[22px] font-extrabold tracking-tight">{t('app.name')}</span>
@@ -133,11 +136,11 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
               title={t('palette.open')}
             >
               <Search className="h-4 w-4 shrink-0" />
-              <span className="min-w-0 flex-1 truncate text-left">{t('palette.search', { defaultValue: 'Search' })}</span>
+              <span className="min-w-0 flex-1 truncate text-start">{t('palette.search', { defaultValue: 'Search' })}</span>
               <kbd className="font-mono text-[11px] text-white/45">⌘K</kbd>
             </button>
           )}
-          <div className="flex gap-0.5 px-1 py-1 text-[11px]">
+          <div className="flex flex-wrap gap-0.5 px-1 py-1 text-[11px]">
             {LANGUAGES.map((l) => (
               <button
                 key={l.code}
@@ -168,14 +171,16 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
                 <Keyboard className="h-4 w-4" />
               </button>
             )}
-            <button
-              onClick={logout}
-              className="ml-auto flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-white/60 hover:bg-bad/20 hover:text-white"
-              title={t('common.logout')}
-            >
-              <LogOut className="h-4 w-4" />
-              {t('common.logout')}
-            </button>
+            {!authConfig.auth_disabled && (
+              <button
+                onClick={logout}
+                className="ml-auto flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-white/60 hover:bg-bad/20 hover:text-white"
+                title={t('common.logout')}
+              >
+                <LogOut className="h-4 w-4" />
+                {t('common.logout')}
+              </button>
+            )}
           </div>
         </div>
       </aside>
@@ -259,10 +264,12 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
                   <button key={l.code} onClick={() => i18n.changeLanguage(l.code)} className={cn('flex-1 rounded-lg px-2 py-1 text-xs', uiLang === l.code ? 'bg-gold-500 text-chesscom-900' : 'bg-chesscom-800 text-chesscom-200')}>{l.short}</button>
                 ))}
               </div>
-              <button onClick={logout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-chesscom-200 hover:bg-chesscom-800">
-                <LogOut className="h-4 w-4" />
-                {t('common.logout')}
-              </button>
+              {!authConfig.auth_disabled && (
+                <button onClick={logout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-chesscom-200 hover:bg-chesscom-800">
+                  <LogOut className="h-4 w-4" />
+                  {t('common.logout')}
+                </button>
+              )}
               {version && (
                 <button onClick={() => setShowChangelog(true)} className="w-full px-3 text-left text-xs text-chesscom-400 hover:text-white" title={t('common.viewChangelog')}>
                   Patzer v{version}

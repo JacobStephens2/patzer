@@ -2,15 +2,27 @@ import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Download, Trophy, Frown, Equal, BookOpen, Inbox, Settings as SettingsIcon, Star, Search, X, Loader2 } from 'lucide-react';
+import { Download, Trophy, Frown, Equal, BookOpen, Inbox, Settings as SettingsIcon, Star, Search, X, Loader2, FilterX } from 'lucide-react';
 import { api } from '../api';
 import { useAuth } from '../state/auth';
 import { fmtAccuracy, fmtTimeControl } from '../lib/utils';
 import { cn } from '../lib/utils';
 import { gamesListRefresh } from '../lib/gamesRefresh';
 import type { GameRow } from '../types';
+import PgnImportControl from '../components/PgnImportPanel';
 
 type ImportSource = 'chesscom' | 'lichess';
+type ImportLimit = 20 | 100 | 500 | 'all';
+
+const FILTERS = {
+  days: ['7', '30', '90', '365'],
+  source: ['chesscom', 'lichess', 'played', 'pvp', 'imported'],
+  result: ['win', 'loss', 'draw'],
+  color: ['white', 'black'],
+  time_class: ['bullet', 'blitz', 'rapid', 'daily'],
+} as const;
+type FilterKey = keyof typeof FILTERS;
+const FILTER_KEYS = Object.keys(FILTERS) as FilterKey[];
 
 export default function Review() {
   const { t } = useTranslation();
@@ -18,15 +30,26 @@ export default function Review() {
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [importMsg, setImportMsg] = useState<{ text: string; error?: boolean } | null>(null);
+  const [importLimit, setImportLimit] = useState<ImportLimit>(20);
   const [q, setQ] = useState('');
 
   const bookmarkedOnly = searchParams.get('bookmarked') === '1';
+  const filters = useMemo(() => {
+    const selected: Partial<Record<FilterKey, string>> = {};
+    for (const key of FILTER_KEYS) {
+      const value = searchParams.get(key);
+      if (value && (FILTERS[key] as readonly string[]).includes(value)) selected[key] = value;
+    }
+    return selected;
+  }, [searchParams]);
+  const anyFilter = Object.keys(filters).length > 0;
 
   const { data, isLoading } = useQuery({
-    queryKey: ['games', { bookmarkedOnly, q }],
+    queryKey: ['games', { bookmarkedOnly, q, filters }],
     queryFn: () => {
       const params = new URLSearchParams({ limit: '100' });
       if (bookmarkedOnly) params.set('bookmarked', '1');
+      for (const [key, value] of Object.entries(filters)) params.set(key, value);
       if (q.trim()) params.set('q', q.trim());
       return api.get<{ games: GameRow[] }>(`/api/games?${params.toString()}`);
     },
@@ -35,8 +58,11 @@ export default function Review() {
   });
 
   const importMut = useMutation({
-    mutationFn: (source: ImportSource) =>
-      api.post<{ imported: number; total: number }>(`/api/games/import/${source}`, { limit: 20 }),
+    mutationFn: ({ source, limit }: { source: ImportSource; limit: ImportLimit }) =>
+      api.post<{ imported: number; total: number }>(
+        `/api/games/import/${source}`,
+        source === 'chesscom' ? (limit === 'all' ? { all: true } : { limit }) : { limit: 20 },
+      ),
     onSuccess: (r) => {
       setImportMsg({ text: t('review.imported', { n: r.imported }) });
       qc.invalidateQueries({ queryKey: ['games'] });
@@ -61,6 +87,18 @@ export default function Review() {
     return { total, starred };
   }, [games]);
 
+  function setFilter(key: FilterKey, value: string) {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set(key, value); else next.delete(key);
+    setSearchParams(next, { replace: true });
+  }
+
+  function clearFilters() {
+    const next = new URLSearchParams(searchParams);
+    for (const key of FILTER_KEYS) next.delete(key);
+    setSearchParams(next, { replace: true });
+  }
+
   function toggleBookmarkedOnly() {
     const next = new URLSearchParams(searchParams);
     if (bookmarkedOnly) next.delete('bookmarked'); else next.set('bookmarked', '1');
@@ -76,10 +114,29 @@ export default function Review() {
         </div>
         {linked.length > 0 ? (
           <div className="flex flex-wrap gap-2 self-start sm:self-auto">
+            {user?.profile.chesscom_username && (
+              <select
+                aria-label={t('review.importLimit')}
+                title={t('review.importAllHint')}
+                value={importLimit}
+                onChange={(e) => setImportLimit(e.target.value === 'all' ? 'all' : Number(e.target.value) as 20 | 100 | 500)}
+                className="input w-auto text-sm"
+              >
+                <option value="20">{t('review.importLimit20')}</option>
+                <option value="100">{t('review.importLimit100')}</option>
+                <option value="500">{t('review.importLimit500')}</option>
+                <option value="all">{t('review.importLimitAll')}</option>
+              </select>
+            )}
             {linked.map((s) => (
-              <button key={s.source} onClick={() => importMut.mutate(s.source)} disabled={importMut.isPending} className="btn-primary">
+              <button
+                key={s.source}
+                onClick={() => importMut.mutate({ source: s.source, limit: s.source === 'chesscom' ? importLimit : 20 })}
+                disabled={importMut.isPending}
+                className="btn-primary"
+              >
                 <Download className="h-4 w-4" />
-                {importMut.isPending && importMut.variables === s.source ? t('review.importing') : `${s.label} (@${s.username})`}
+                {importMut.isPending && importMut.variables?.source === s.source ? t('review.importing') : `${s.label} (@${s.username})`}
               </button>
             ))}
           </div>
@@ -97,6 +154,11 @@ export default function Review() {
           {importMsg.text}
         </div>
       )}
+
+      <PgnImportControl onDone={(message) => {
+        setImportMsg(message);
+        setTimeout(() => setImportMsg(null), 6000);
+      }} />
 
       {/* Filter bar — search + starred-only toggle. */}
       <div className="flex flex-wrap items-center gap-2">
@@ -136,6 +198,29 @@ export default function Review() {
         </span>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        {FILTER_KEYS.map((key) => (
+          <select
+            key={key}
+            value={filters[key] ?? ''}
+            onChange={(e) => setFilter(key, e.target.value)}
+            aria-label={t(`review.filter.${key}.label`)}
+            title={t(`review.filter.${key}.label`)}
+            className={cn('input w-auto py-1.5 text-xs', filters[key] && 'border-board-dark text-board-dark dark:text-chesscom-100')}
+          >
+            <option value="">{t(`review.filter.${key}.any`)}</option>
+            {(FILTERS[key] as readonly string[]).map((value) => (
+              <option key={value} value={value}>{t(`review.filter.${key}.${value}`)}</option>
+            ))}
+          </select>
+        ))}
+        {anyFilter && (
+          <button onClick={clearFilters} className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs text-chesscom-500 hover:bg-chesscom-100 dark:hover:bg-chesscom-700">
+            <FilterX className="h-3.5 w-3.5" /> {t('review.filter.clear')}
+          </button>
+        )}
+      </div>
+
       {isLoading && (
         <div className="grid gap-2">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -156,9 +241,11 @@ export default function Review() {
             <Inbox className="h-6 w-6" />
           </div>
           <div className="text-base font-semibold">
-            {bookmarkedOnly ? t('review.noStarred', { defaultValue: 'No starred games yet' }) : t('review.noGames')}
+            {anyFilter ? t('review.filter.noMatch') : bookmarkedOnly ? t('review.noStarred', { defaultValue: 'No starred games yet' }) : t('review.noGames')}
           </div>
-          {bookmarkedOnly ? (
+          {anyFilter ? (
+            <button onClick={clearFilters} className="btn-secondary text-sm">{t('review.filter.clear')}</button>
+          ) : bookmarkedOnly ? (
             <button onClick={toggleBookmarkedOnly} className="btn-secondary text-sm">{t('review.showAll', { defaultValue: 'Show all games' })}</button>
           ) : (
             linked.length === 0 && (

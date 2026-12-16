@@ -244,6 +244,25 @@
       "lichess_unavailable": "No se puede conectar con Lichess ahora mismo. Inténtalo más tarde.",
       "generic": "La importación falló. Inténtalo de nuevo más tarde."
     },
+    "pgn": {
+      "open": "Importar PGN",
+      "title": "Importar PGN",
+      "hint": "Pega una partida o sube un archivo PGN. Cada importación admite hasta 100 partidas (máximo 10 MB).",
+      "placeholder": "Pega aquí el texto PGN",
+      "upload": "Subir un archivo PGN",
+      "drop": "…o suelta aquí un archivo .pgn",
+      "submit": "Importar",
+      "close": "Cerrar",
+      "importedMany": "Importadas {{n}} partidas — {{dup}} ya estaban, {{skipped}} omitidas.",
+      "error": {
+        "empty": "Primero pega el texto PGN o elige un archivo.",
+        "too_large": "La solicitud PGN supera el límite de 10 MB.",
+        "too_many_games": "Cada importación admite un máximo de 100 partidas.",
+        "no_valid_games": "No se pudo importar ninguna partida. Solo se puede revisar ajedrez estándar desde la posición inicial.",
+        "invalid_input": "La solicitud no contiene texto PGN válido.",
+        "generic": "La importación falló. Inténtalo de nuevo."
+      }
+    },
     "source": {
       "lichess": "Lichess"
     },
@@ -299,6 +318,54 @@
       "start": "Empezar revisión",
       "prevMoment": "Momento clave anterior",
       "nextMoment": "Siguiente momento clave"
+    },
+    "importLimit": "Historial de importación de Chess.com",
+    "importLimit20": "Últimas 20",
+    "importLimit100": "Últimas 100",
+    "importLimit500": "Últimas 500",
+    "importLimitAll": "Todas (hasta 1.000)",
+    "importAllHint": "Todas recorre como máximo 36 archivos mensuales recientes e importa hasta 1.000 partidas.",
+    "filter": {
+      "days": {
+        "7": "Últimos 7 días",
+        "30": "Últimos 30 días",
+        "90": "Últimos 90 días",
+        "365": "Últimos 365 días",
+        "label": "Periodo",
+        "any": "Cualquier periodo"
+      },
+      "source": {
+        "label": "Sitio",
+        "any": "Todos los sitios",
+        "chesscom": "Chess.com",
+        "lichess": "Lichess",
+        "played": "Partidas contra el bot",
+        "pvp": "Partidas PvP",
+        "imported": "PGN importados"
+      },
+      "result": {
+        "label": "Resultado",
+        "any": "Cualquier resultado",
+        "win": "Victorias",
+        "loss": "Derrotas",
+        "draw": "Tablas"
+      },
+      "color": {
+        "label": "Tu color",
+        "any": "Cualquier color",
+        "white": "Blancas",
+        "black": "Negras"
+      },
+      "time_class": {
+        "label": "Ritmo de juego",
+        "any": "Cualquier ritmo",
+        "bullet": "Bullet",
+        "blitz": "Blitz",
+        "rapid": "Rápidas",
+        "daily": "Diarias"
+      },
+      "clear": "Borrar filtros",
+      "noMatch": "Ninguna partida coincide con estos filtros."
     }
   },
   "classification": {
@@ -469,6 +536,7 @@
     "deleteConfirm": "¿Eliminar al usuario {{name}}? Esta acción no se puede deshacer.",
     "audience": "Nivel del público",
     "system_intro": "Configuración global del sistema. Se aplica a todos los usuarios.",
+    "authDisabledWarning": "El inicio de sesión está desactivado (AUTH_MODE=none): cualquiera que pueda llegar a este servidor entra como tú, el administrador. Mantenlo en una red de confianza o detrás de una VPN.",
     "ollamaConfig": "Ollama (Entrenador de IA)",
     "ollamaUrl": "URL de Ollama",
     "ollamaModel": "Modelo por defecto",

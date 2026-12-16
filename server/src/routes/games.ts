@@ -10,6 +10,11 @@ import { SCORING_VERSION } from '../chess/classifier.js';
 import { Chess } from 'chess.js';
 import { clearLiveBotGame, loadLiveBotGame, resumableSummary, type LiveHints } from '../chess/liveBotGames.js';
 import { analysisJobFor, progressOf } from '../analysisJobs.js';
+import { importPgnGames } from '../chess/pgnImport.js';
+import { GAME_SOURCES } from '../dbMigrations.js';
+
+const TIME_CLASSES = ['bullet', 'blitz', 'rapid', 'daily'] as const;
+const REVIEW_PERIODS = ['7', '30', '90', '365'] as const;
 
 const router = new Hono();
 router.use('*', requireAuth);
@@ -24,6 +29,33 @@ router.get('/', (c) => {
   const filters: string[] = ['g.user_id = ?'];
   const params: unknown[] = [user.id];
   if (bookmarked) filters.push('g.bookmarked = 1');
+  // These columns are normalized to the authenticated player's perspective
+  // by the importers. Do not infer result or colour from raw PGN headers.
+  const source = c.req.query('source');
+  if (source && (GAME_SOURCES as readonly string[]).includes(source)) {
+    filters.push('g.source = ?');
+    params.push(source);
+  }
+  const result = c.req.query('result');
+  if (result === 'win' || result === 'loss' || result === 'draw') {
+    filters.push('g.result = ?');
+    params.push(result);
+  }
+  const color = c.req.query('color');
+  if (color === 'white' || color === 'black') {
+    filters.push('g.user_color = ?');
+    params.push(color);
+  }
+  const timeClass = c.req.query('time_class');
+  if (timeClass && (TIME_CLASSES as readonly string[]).includes(timeClass)) {
+    filters.push('g.time_class = ?');
+    params.push(timeClass);
+  }
+  const days = c.req.query('days');
+  if (days && (REVIEW_PERIODS as readonly string[]).includes(days)) {
+    filters.push('g.end_time >= ?');
+    params.push(new Date(Date.now() - Number(days) * 86_400_000).toISOString());
+  }
   if (q) {
     filters.push('(LOWER(g.white) LIKE ? OR LOWER(g.black) LIKE ? OR LOWER(g.opening_name) LIKE ? OR LOWER(g.notes) LIKE ?)');
     const like = `%${q}%`;
@@ -171,7 +203,8 @@ router.delete('/:id', (c) => {
 
 const importSchema = z.object({
   username: z.string().trim().regex(/^[A-Za-z0-9_-]{2,40}$/).optional(),
-  limit: z.number().int().min(1).max(200).default(20),
+  limit: z.union([z.literal(20), z.literal(100), z.literal(500)]).default(20),
+  all: z.boolean().optional().default(false),
 });
 
 router.post('/import/chesscom', async (c) => {
@@ -185,10 +218,11 @@ router.post('/import/chesscom', async (c) => {
   const player = await getPlayer(username);
   if (!player) return c.json({ error: 'player_not_found' }, 404);
 
-  const result = await importChessComGames(user.id, username, parsed.data.limit);
+  const limit = parsed.data.all ? 'all' : parsed.data.limit;
+  const result = await importChessComGames(user.id, username, limit);
   // Nothing new yet: a game that has just ended may not be in the archive for
   // another minute, so look again shortly in the background.
-  if (result.imported === 0) scheduleChessComRecheck(user.id, username, parsed.data.limit);
+  if (result.imported === 0 && !parsed.data.all) scheduleChessComRecheck(user.id, username, parsed.data.limit);
   return c.json(result);
 });
 
@@ -245,6 +279,59 @@ router.post('/import/lichess', async (c) => {
   }
 
   return c.json({ imported, total: games.length, skipped });
+});
+
+const MAX_PGN_REQUEST_BYTES = 10_000_000;
+
+async function readLimitedText(request: Request, maxBytes: number): Promise<{ text: string } | { tooLarge: true }> {
+  const contentLength = Number(request.headers.get('content-length'));
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) return { tooLarge: true };
+
+  const reader = request.body?.getReader();
+  if (!reader) return { text: '' };
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        try { await reader.cancel(); } catch { /* ignore a cancelled upload */ }
+        return { tooLarge: true };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { text: new TextDecoder().decode(bytes) };
+}
+
+// PGN is sent as plain text so the body-size limit applies to the actual file
+// bytes rather than a JSON-escaped copy of the text.
+router.post('/import/pgn', async (c) => {
+  const user = c.get('user');
+  const body = await readLimitedText(c.req.raw, MAX_PGN_REQUEST_BYTES);
+  if ('tooLarge' in body) return c.json({ error: 'too_large' }, 413);
+  if (!body.text.trim()) return c.json({ error: 'invalid_input' }, 400);
+
+  let result;
+  try {
+    result = importPgnGames(user.id, body.text);
+  } catch (error) {
+    if ((error as Error).message === 'too_many_games') return c.json({ error: 'too_many_games' }, 413);
+    throw error;
+  }
+  if (result.ids.length === 0) return c.json({ error: 'no_valid_games' }, 400);
+  return c.json(result);
 });
 
 export default router;

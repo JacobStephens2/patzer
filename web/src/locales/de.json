@@ -292,6 +292,25 @@
       "import_in_progress": "Es läuft schon ein Import — warte, bis er fertig ist.",
       "generic": "Der Import ist fehlgeschlagen. Bitte versuch es später erneut."
     },
+    "pgn": {
+      "open": "PGN importieren",
+      "title": "PGN importieren",
+      "hint": "Füge eine Partie ein oder lade eine PGN-Datei hoch. Ein Import darf bis zu 100 Partien (maximal 10 MB) enthalten.",
+      "placeholder": "PGN-Text hier einfügen",
+      "upload": "PGN-Datei hochladen",
+      "drop": "…oder eine .pgn-Datei hierher ziehen",
+      "submit": "Importieren",
+      "close": "Schließen",
+      "importedMany": "{{n}} Partien importiert — {{dup}} waren bereits vorhanden, {{skipped}} übersprungen.",
+      "error": {
+        "empty": "Füge zuerst PGN-Text ein oder wähle eine Datei aus.",
+        "too_large": "Der PGN-Request überschreitet das Limit von 10 MB.",
+        "too_many_games": "Ein Import darf höchstens 100 Partien enthalten.",
+        "no_valid_games": "Keine Partie konnte importiert werden. Nur Standardschach ab der Grundstellung kann analysiert werden.",
+        "invalid_input": "Die Anfrage enthält keinen gültigen PGN-Text.",
+        "generic": "Der Import ist fehlgeschlagen. Bitte versuche es erneut."
+      }
+    },
     "pickMoves": "Diese Züge zeigen",
     "pickBoth": "beide Seiten",
     "why": {
@@ -344,6 +363,54 @@
       "start": "Analyse starten",
       "prevMoment": "Vorheriger Schlüsselmoment",
       "nextMoment": "Nächster Schlüsselmoment"
+    },
+    "importLimit": "Chess.com-Importumfang",
+    "importLimit20": "Letzte 20",
+    "importLimit100": "Letzte 100",
+    "importLimit500": "Letzte 500",
+    "importLimitAll": "Alle (bis zu 1.000)",
+    "importAllHint": "Alle durchsucht höchstens 36 aktuelle Monatsarchive und importiert bis zu 1.000 Partien.",
+    "filter": {
+      "days": {
+        "7": "Letzte 7 Tage",
+        "30": "Letzte 30 Tage",
+        "90": "Letzte 90 Tage",
+        "365": "Letzte 365 Tage",
+        "label": "Zeitraum",
+        "any": "Jeder Zeitraum"
+      },
+      "source": {
+        "label": "Quelle",
+        "any": "Alle Quellen",
+        "chesscom": "Chess.com",
+        "lichess": "Lichess",
+        "played": "Bot-Partien",
+        "pvp": "PvP-Partien",
+        "imported": "PGN-Importe"
+      },
+      "result": {
+        "label": "Ergebnis",
+        "any": "Jedes Ergebnis",
+        "win": "Siege",
+        "loss": "Niederlagen",
+        "draw": "Remis"
+      },
+      "color": {
+        "label": "Deine Farbe",
+        "any": "Jede Farbe",
+        "white": "Weiß",
+        "black": "Schwarz"
+      },
+      "time_class": {
+        "label": "Zeitkontrolle",
+        "any": "Jede Zeitkontrolle",
+        "bullet": "Bullet",
+        "blitz": "Blitz",
+        "rapid": "Rapid",
+        "daily": "Fernschach"
+      },
+      "clear": "Filter löschen",
+      "noMatch": "Keine Partien entsprechen diesen Filtern."
     }
   },
   "classification": {
@@ -538,6 +605,7 @@
     "deleteConfirm": "Benutzer {{name}} löschen? Das kann nicht rückgängig gemacht werden.",
     "audience": "Erklär-Niveau",
     "system_intro": "Systemweite Einstellungen. Sie gelten für alle.",
+    "authDisabledWarning": "Die Anmeldung ist ausgeschaltet (AUTH_MODE=none): Wer diesen Server erreicht, ist als du – der Admin – angemeldet. Betreibe ihn nur in einem vertrauenswürdigen Netz oder hinter einem VPN.",
     "ollamaConfig": "Ollama (KI-Coach)",
     "ollamaUrl": "Ollama-URL",
     "ollamaModel": "Standard-Modell",

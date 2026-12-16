@@ -6,7 +6,73 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added: live hints on Game Review move cards
+## [7.32.0] — 2026-12-15
+
+*Merged contributions in this release — thank you, [@Aaqibhafeezkhan](https://github.com/Aaqibhafeezkhan).*
+
+### Added: Filter the Game Review list (#147, @Aaqibhafeezkhan)
+
+- Filter games by period, source, result, your colour and time control.
+- Filters combine with search and Starred only, and remain in the URL across reloads.
+- The filter labels are translated in every interface language.
+
+## [7.31.0] — 2026-12-12
+
+*Merged contributions in this release — thank you, [@Aaqibhafeezkhan](https://github.com/Aaqibhafeezkhan).*
+
+### Added: Import pasted and uploaded PGN games (#144, @Aaqibhafeezkhan)
+
+- Game Review supports importing PGN text or .pgn files, storing valid games per user and skipping unsupported games.
+- Each upload is limited to 10 MB and 100 games; repeated imports are deduplicated.
+
+### Added: Choose Chess.com import history limits (#143, @Aaqibhafeezkhan)
+
+- Game Review can import the latest 20, 100, 500, or up to 1,000 games.
+- The All option is bounded to 36 recent monthly archives and a 45-second archive-fetch budget.
+
+## [7.30.0] — 2026-12-09
+
+*Merged contributions in this release — thank you, [@MousaXD](https://github.com/MousaXD).*
+
+### Added: Arabic (العربية) (#140, @MousaXD)
+
+- **Patzer speaks Arabic**: the whole interface, all lesson texts and the coach (prompts, piece names, verdicts and
+  fallback text), with all six Arabic plural forms. Pick *العربية* in *Settings* or on the login screen.
+- **Right-to-left layout**: in Arabic the page and the desktop sidebar are mirrored, while the board, the promotion picker
+  and the move list stay left-to-right so files, ranks and notation read as usual. Switching back restores the normal layout.
+
+## [7.29.0] — 2026-12-09
+
+*Merged contributions in this release — thank you, [@yztutu](https://github.com/yztutu).*
+
+### Added: first admin from the environment (#139, @yztutu)
+
+- **`ADMIN_USERNAME` + `ADMIN_PASSWORD`** (or `ADMIN_PASSWORD_FILE` for Docker secrets) create the first admin on a
+  fresh install, so the setup wizard is skipped (part of #132). The variables are read only while the database has no
+  users; after that they are ignored, so a password left in compose can never reset an account on a restart.
+- Same limits as the setup wizard (username 2–40 characters, password at least 10). A half-set pair, a short password
+  or an unreadable password file seeds nothing and logs why. Ignored in SSO-only mode, where the first SSO login is the admin.
+
+## [7.28.0] — 2026-12-07
+
+*Merged contributions in this release — thank you, [@defunes43](https://github.com/defunes43) and [@JacobStephens2](https://github.com/JacobStephens2).*
+
+### Added: `AUTH_MODE=none` for a single-person install (#116, @defunes43)
+
+- **Sign-in can be turned off** with `AUTH_MODE=none`, for one person running Patzer on a home network or
+  behind a VPN. The setup wizard still creates the admin; after that every request and WebSocket is that
+  admin, with no login screen, and "Log out" is hidden. *Admin → System* shows a standing warning, and the
+  server logs one at boot.
+- **No cross-site WebSocket hijacking.** In this mode the lobby and play WebSockets refuse a handshake whose
+  `Origin` is not this server (its Host or the public base URL), since no cookie protects them any more.
+- **It needs the address you open Patzer at**, in `PUBLIC_BASE_URL` or the new `ALLOWED_HOSTS`, and refuses
+  every request for any other host name. A web page you visit can therefore not act as you by pointing its own
+  domain at your server (DNS rebinding), and WebSockets opened by another website are refused too.
+- **Fails safe.** Only the exact value `none` (any case) opens it; any other value, or no host list, keeps
+  sign-in on and logs why. It is ignored when single sign-on is configured.
+- The README lists what this mode does not protect against.
+
+### Added: live hints on Game Review move cards (#136, @JacobStephens2)
 
 - **Game Review** shows the last bot-game **Hint** you saw for a move, whether you followed it, and how it compares with the review's recommendation. Hints are saved with the game from now on; older games show the usual move card.
 
