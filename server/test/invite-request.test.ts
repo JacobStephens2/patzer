@@ -188,4 +188,29 @@ describe('invite requests', () => {
     expect((await requestInvite({ email: 'another@example.test' }, undefined, firstIp)).status).toBe(429);
     expect((await requestInvite({ email: 'different@example.test' }, undefined, '203.0.113.2')).status).toBe(200);
   });
+
+  it('does not email an admin link built from caller host headers', async () => {
+    vi.stubEnv('PUBLIC_BASE_URL', '');
+    db.prepare("DELETE FROM settings WHERE key = 'public_base_url'").run();
+    const response = await app.request('/api/auth/invite-request', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Host: 'attacker.test',
+        'X-Forwarded-Host': 'attacker.test',
+        'X-Forwarded-Proto': 'https',
+        'X-Forwarded-For': '192.0.2.240',
+      },
+      body: JSON.stringify({ name: 'Alice', email: 'alice-link@example.test', message: 'hello' }),
+    });
+    // The route is absent on the merge base, so no invite mail exists to poison.
+    if (response.status === 404) return;
+    expect(response.status).toBe(200);
+    await vi.waitFor(() => expect(inbox).toHaveLength(1));
+    const email = inbox[0]!.message
+      .replace(/=\r\n/g, '')
+      .replace(/=([\dA-F]{2})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+    expect(email).not.toContain('attacker.test');
+    expect(email).toContain('/admin/invites');
+  });
 });

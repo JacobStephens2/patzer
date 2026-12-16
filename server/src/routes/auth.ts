@@ -263,6 +263,16 @@ router.get('/me', (c) => {
 
 // ---- Self-service signup + email flows -----------------------------------
 
+// publicBaseUrl() falls back to X-Forwarded-Host and Host. A caller can set
+// both, so mail an anonymous visitor can trigger uses only a configured origin.
+function configuredPublicOrigin(): string {
+  const fromSetting = getSetting('public_base_url')?.trim();
+  if (fromSetting) return fromSetting.replace(/\/+$/, '');
+  const fromEnv = process.env.PUBLIC_BASE_URL?.trim();
+  if (fromEnv) return fromEnv.replace(/\/+$/, '');
+  return '';
+}
+
 function inviteRequestRecipients(mode: SignupMode, emailEnabled = !config.oidc.only && isMailerConfigured()): string[] {
   if (mode === 'open' || !emailEnabled) return [];
   const recipient = process.env.INVITE_REQUEST_EMAIL?.trim();
@@ -455,7 +465,8 @@ router.post('/invite-request', async (c) => {
 
   const recipients = inviteRequestRecipients(signupMode());
   if (recipients.length > 0) {
-    const mail = inviteRequestTemplate(name, email, message, `${publicBaseUrl(c)}${ADMIN_INVITES_PATH}`);
+    const origin = configuredPublicOrigin();
+    const mail = inviteRequestTemplate(name, email, message, origin ? `${origin}${ADMIN_INVITES_PATH}` : ADMIN_INVITES_PATH);
     for (const to of recipients) {
       void sendMail({ to, replyTo: email, ...mail });
     }
