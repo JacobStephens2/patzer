@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -20,6 +20,7 @@ const baseConfig = {
   signup_enabled: true,
   signup_mode: 'open',
   email_enabled: true,
+  invite_requests_enabled: false,
   oidc_enabled: false,
   oidc_only: false,
   oidc_button_text: null as string | null,
@@ -79,5 +80,54 @@ describe('Login page and single sign-on', () => {
   it('an unknown error code still says something useful', async () => {
     renderLogin({ oidc_enabled: true }, '/login?sso_error=whatever');
     expect(await screen.findByText(/Single sign-on didn't work/)).toBeTruthy();
+  });
+});
+
+describe('Login page invite requests', () => {
+  it('lets a visitor send a request and shows a confirmation', async () => {
+    renderLogin({ signup_mode: 'invite', invite_requests_enabled: true });
+    post.mockResolvedValueOnce({ ok: true });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Request an invite' }));
+    expect(screen.getByRole('link', { name: 'I have an invite' })).toBeTruthy();
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Alice Knight' } });
+    fireEvent.input(screen.getByLabelText('Email'), { target: { value: 'alice@example.test' } });
+    fireEvent.input(screen.getByLabelText(/How do you know Jacob/), { target: { value: 'We played chess.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+
+    expect(await screen.findByText('Thanks — Jacob will email you an invite.')).toBeTruthy();
+    expect(post).toHaveBeenCalledWith('/api/auth/invite-request', {
+      name: 'Alice Knight', email: 'alice@example.test', message: 'We played chess.', website: '',
+    });
+  });
+
+  it('offers invite requests when signup is closed and requests are enabled', async () => {
+    renderLogin({ signup_mode: 'closed', signup_enabled: false, invite_requests_enabled: true });
+    expect(await screen.findByRole('button', { name: 'Request an invite' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'I have an invite' })).toBeNull();
+  });
+
+  it.each([
+    ['open signup', {}],
+    ['disabled email', { signup_mode: 'invite', email_enabled: false }],
+    ['no invite recipient', { signup_mode: 'invite' }],
+  ] as const)('hides the request button with %s', async (_condition, config) => {
+    renderLogin(config);
+    await screen.findByLabelText('Username');
+    expect(screen.queryByRole('button', { name: 'Request an invite' })).toBeNull();
+  });
+
+  it('shows the rate-limit error and keeps the form available', async () => {
+    renderLogin({ signup_mode: 'invite', invite_requests_enabled: true });
+    post.mockRejectedValueOnce({ data: { error: 'rate_limited' } });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Request an invite' }));
+    fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'Alice Knight' } });
+    fireEvent.input(screen.getByLabelText('Email'), { target: { value: 'alice@example.test' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Too many attempts/);
+    expect(screen.getByLabelText('Email')).toHaveProperty('value', 'alice@example.test');
+    expect(screen.getByRole('button', { name: 'Send request' })).toHaveProperty('disabled', false);
   });
 });

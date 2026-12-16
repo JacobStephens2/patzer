@@ -221,6 +221,14 @@ describe.each([['bg', bg], ['es', es]] as const)('%s Game Review filters', (_lan
   });
 });
 
+describe.each([['bg', bg], ['es', es]] as const)('%s invite request form', (_lang, texts) => {
+  it('translates every invite request label', () => {
+    const translated = flatten(((texts as Tree).inviteRequest ?? {}) as Tree);
+    expect(Object.keys(translated).sort()).toEqual(Object.keys(en.inviteRequest).sort());
+    for (const value of Object.values(translated)) expect(value).toBeTruthy();
+  });
+});
+
 // In vs Friend the colour picks the invited opponent's side, so its label must
 // not be the "Your color" the vs Bot picker uses.
 describe('vs Friend colour label', () => {

@@ -20,6 +20,7 @@ import {
   verifyEmailTemplate,
   resetPasswordTemplate,
   adminNewUserTemplate,
+  inviteRequestTemplate,
 } from '../email/mailer.js';
 import {
   createSession,
@@ -258,17 +259,28 @@ router.get('/me', (c) => {
 
 // ---- Self-service signup + email flows -----------------------------------
 
+function inviteRequestRecipients(): string[] {
+  const recipient = process.env.INVITE_REQUEST_EMAIL?.trim();
+  if (recipient) return [recipient];
+  const admins = db.prepare(
+    "SELECT email FROM users WHERE role = 'admin' AND email IS NOT NULL AND trim(email) <> ''",
+  ).all() as { email: string }[];
+  return admins.map(({ email }) => email);
+}
+
 // Public capability probe so the login/signup pages can show or hide the
 // "Sign up" and "Forgot password?" affordances without guessing.
 // signup_enabled stays for older front-ends: true for 'open' and 'invite'.
 router.get('/config', (c) => {
   const only = config.oidc.only;
   const mode = only ? 'closed' : signupMode();
+  const emailEnabled = !only && isMailerConfigured();
   return c.json({
     signup_enabled: mode !== 'closed',
     signup_mode: mode,
     // Drives the "Forgot password?" link, which means nothing without passwords.
-    email_enabled: !only && isMailerConfigured(),
+    email_enabled: emailEnabled,
+    invite_requests_enabled: mode !== 'open' && emailEnabled && inviteRequestRecipients().length > 0,
     oidc_enabled: config.oidc.enabled,
     oidc_only: only,
     oidc_button_text: config.oidc.buttonText || null,
@@ -410,6 +422,35 @@ router.post('/register', async (c) => {
 });
 
 const emailOnlySchema = z.object({ email: z.string().trim().email().max(200) });
+
+const inviteRequestSchema = emailOnlySchema.extend({
+  name: z.string().trim().min(1).max(100),
+  message: z.string().max(500).trim().optional(),
+  website: z.string().optional(),
+});
+
+router.post('/invite-request', async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = inviteRequestSchema.safeParse(body);
+  if (!parsed.success) return c.json({ error: 'invalid_input' }, 400);
+  const { name, email, message, website } = parsed.data;
+  if (website) return c.json({ ok: true });
+
+  // Keep invite traffic out of the IP bucket used for password login.
+  const limit = rateLimit(`invite-request:${clientIp(c)}`, `invite-request:${email}`);
+  if (!limit.allowed) {
+    c.header('Retry-After', String(limit.retryAfter));
+    return c.json({ error: 'rate_limited', retry_after: limit.retryAfter }, 429);
+  }
+
+  if (!config.oidc.only && signupMode() !== 'open' && isMailerConfigured()) {
+    const link = `${publicBaseUrl(c)}/admin/invites`;
+    for (const to of inviteRequestRecipients()) {
+      void sendMail({ to, replyTo: email, ...inviteRequestTemplate(name, email, message, link) });
+    }
+  }
+  return c.json({ ok: true });
+});
 
 // Generic-success on purpose: we never reveal whether an address has an account
 // (account-enumeration guard). The work only happens when it lines up.
