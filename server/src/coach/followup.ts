@@ -1,0 +1,195 @@
+import { Chess, type Move } from "chess.js";
+import { cpToWinPct } from "../chess/classifier.js";
+import type { Audience, Classification, Language } from "../types.js";
+import { contradiction, evaluateCoachPositions, explainRequestCoaching, fallbackText, naturalLine, type EngineLine } from "./coaching.js";
+import type { ExplainParams } from "./explain.js";
+import { evaluationStateNatural } from "./facts-utils.js";
+import { sanToNatural } from "./moves.js";
+
+const SAN_TOKEN = /(?<![\p{L}\p{N}])(?:[O0]-[O0](?:-[O0])?|[KQRBN](?:[a-h][1-8]?|[1-8])?x?[a-h][1-8]|(?:[a-h]x)?[a-h][1-8](?:=?[QRBN])?)[+#]?(?![\p{L}\p{N}])/gu;
+const BARE_SQUARE = /^[a-h][1-8]$/;
+
+const pawnMoveCues: Record<Language, RegExp> = {
+  en: /\b(?:what if|move|play(?:ed)?|after|instead)\b/i,
+  bg: /ами ако|ход|игра|след|вместо/iu,
+  es: /y si|jugad[ao]|jugar|después|en vez/iu,
+  de: /was (?:wäre|wenn)|zug|spiel|nach|statt/iu,
+  ru: /что если|ход|сыгра|после|вместо/iu,
+  fr: /et si|coup|jou[ée]|après|à la place/iu,
+  uk: /що якби|хід|зігра|після|замість/iu,
+  ar: /ماذا لو|نقلة|لعب|بعد|بدل/u,
+};
+
+const squareCues: Record<Language, RegExp> = {
+  en: /\b(?:on|at|from|square)\s*$/i,
+  bg: /(?:на|от|поле)\s*$/iu,
+  es: /\b(?:en|desde|casilla)\s*$/iu,
+  de: /\b(?:auf|von|feld)\s*$/iu,
+  ru: /(?:на|с|поле)\s*$/iu,
+  fr: /\b(?:sur|depuis|case)\s*$/iu,
+  uk: /(?:на|з|полі)\s*$/iu,
+  ar: /(?:على|في|من|المربع)\s*$/u,
+};
+
+const wording = {
+  en: { white: "White", black: "Black", illegal: "That move isn't legal here.", unavailable: "I don't have an engine line for that move.", line: "Engine line" },
+  bg: { white: "Белите", black: "Черните", illegal: "Този ход не е позволен в тази позиция.", unavailable: "Нямам вариант от двигателя за този ход.", line: "Вариант на двигателя" },
+  es: { white: "Blancas", black: "Negras", illegal: "Esa jugada no es legal aquí.", unavailable: "No tengo una variante del motor para esa jugada.", line: "Variante del motor" },
+  de: { white: "Weiß", black: "Schwarz", illegal: "Dieser Zug ist hier nicht erlaubt.", unavailable: "Für diesen Zug habe ich keine Engine-Variante.", line: "Engine-Variante" },
+  ru: { white: "Белые", black: "Чёрные", illegal: "В этой позиции такой ход невозможен.", unavailable: "У меня нет варианта движка для этого хода.", line: "Вариант движка" },
+  fr: { white: "Les blancs", black: "Les noirs", illegal: "Ce coup n’est pas légal dans cette position.", unavailable: "Je n’ai pas de variante du moteur pour ce coup.", line: "Variante du moteur" },
+  uk: { white: "Білі", black: "Чорні", illegal: "У цій позиції такий хід неможливий.", unavailable: "Я не маю варіанта рушія для цього ходу.", line: "Варіант рушія" },
+  ar: { white: "الأبيض", black: "الأسود", illegal: "هذه النقلة غير قانونية هنا.", unavailable: "ليست لدي متابعة من المحرّك لهذه النقلة.", line: "متابعة المحرّك" },
+} satisfies Record<Language, { white: string; black: string; illegal: string; unavailable: string; line: string }>;
+
+function readMove(fen: string, san: string): Move | null {
+  try {
+    return new Chess(fen).move(san.replaceAll("0", "O"), { strict: true });
+  } catch {
+    return null;
+  }
+}
+
+function proposedMoves(fen: string, question: string, lang: Language): Map<string, Move | null> {
+  const moves = new Map<string, Move | null>();
+  for (const token of question.matchAll(SAN_TOKEN)) {
+    const san = token[0];
+    const bare = BARE_SQUARE.test(san);
+    if (bare && squareCues[lang].test(question.slice(0, token.index))) continue;
+    const move = readMove(fen, san);
+    // A bare coordinate may describe an occupied square. Treat it as an
+    // attempted illegal pawn move only when the question signals that intent.
+    if (!move && bare && !pawnMoveCues[lang].test(question) && question.trim().replace(/[?؟.!]+$/, "") !== san) {
+      continue;
+    }
+    moves.set(move?.san ?? san, move);
+  }
+  return moves;
+}
+
+function terminalLine(board: Chess): EngineLine | null {
+  if (board.isCheckmate()) return { cp: null, mate: 0, pv: [] };
+  if (board.isDraw()) return { cp: 0, mate: null, pv: [] };
+  return null;
+}
+
+function flipScorePerspective(line: EngineLine): EngineLine {
+  return {
+    ...line,
+    cp: line.cp === null ? null : -line.cp,
+    mate: line.mate === null ? null : line.mate === 0 ? 1 : -line.mate,
+  };
+}
+
+export async function followupCoaching(
+  params: ExplainParams, question: string, userId: number, lang: Language, aud: Audience, earlierQuestions: string[] = [],
+) {
+  const { fen, played_san } = params;
+  const moverIsWhite = new Chess(fen).turn() === "w";
+  const coaching = await explainRequestCoaching(params, userId, lang, aud);
+  const labels = wording[lang];
+  const side = (ply: number) => ((ply % 2 === 0) === moverIsWhite ? labels.white : labels.black);
+
+  let named = proposedMoves(fen, question, lang);
+  if (!named.size) {
+    for (const earlier of [...earlierQuestions].reverse()) {
+      const mentioned = proposedMoves(fen, earlier, lang);
+      const legal = [...mentioned].filter(([, move]) => move !== null);
+      if (legal.length) {
+        named = new Map(legal);
+        break;
+      }
+    }
+  }
+  const best = coaching.bestSan ? readMove(fen, coaching.bestSan) : null;
+
+  const positions = new Map<string, EngineLine | null>();
+  for (const move of named.values()) {
+    if (!move) continue;
+    if (move.san === best?.san && coaching.bestLine) {
+      positions.set(move.after, { ...flipScorePerspective(coaching.bestLine), pv: coaching.bestLine.pv.slice(1) });
+    } else {
+      positions.set(move.after, terminalLine(new Chess(move.after)));
+    }
+  }
+  // The explained best move may miss this search's top lines. Search its
+  // reply separately so the continuation still comes from the engine.
+  if (best && !coaching.bestLine && !positions.has(best.after)) {
+    positions.set(best.after, terminalLine(new Chess(best.after)));
+  }
+  const toSearch = [...positions].filter(([, line]) => !line).map(([fen]) => ({ fen, n: 1 }));
+  const lines = await evaluateCoachPositions(toSearch);
+  toSearch.forEach(({ fen }, i) => positions.set(fen, lines[i]?.[0] ?? null));
+
+  const bestReply = best ? positions.get(best.after) : null;
+  const bestScore = coaching.bestLine ?? (bestReply ? flipScorePerspective(bestReply) : null);
+  const principalVariation = coaching.bestLine
+    ? naturalLine(fen, coaching.bestLine.pv, 8, lang, aud, side)
+    : best && bestReply
+      ? [`${side(0)} — ${sanToNatural(best.san, fen, lang, aud)}`, ...naturalLine(best.after, bestReply.pv, 7, lang, aud, (ply) => side(ply + 1))]
+      : [];
+  const winPctForMover = (line: EngineLine | null | undefined) => {
+    if (line?.mate != null) return line.mate > 0 ? 100 : 0;
+    return line?.cp != null ? cpToWinPct(line.cp) : null;
+  };
+  const bestWinPct = winPctForMover(bestScore);
+  const namedMoves = [...named].map(([san, move]) => {
+    const analysis = move ? positions.get(move.after) : null;
+    const replies = move && analysis ? naturalLine(move.after, analysis.pv, 4, lang, aud, (ply) => side(ply + 1)) : [];
+    const score = analysis ? flipScorePerspective(analysis) : null;
+    const winPct = winPctForMover(score);
+    return {
+      san,
+      legal: !!move,
+      natural: move ? sanToNatural(move.san, fen, lang, aud) : null,
+      evaluation: winPct === null ? null : evaluationStateNatural(winPct, lang),
+      mate_for_mover: score?.mate ?? null,
+      centipawn_change_vs_best: score?.cp != null && bestScore?.cp != null ? score.cp - bestScore.cp : null,
+      win_pct_point_change_vs_best: winPct !== null && bestWinPct !== null ? Math.round(winPct - bestWinPct) : null,
+      best_reply: replies[0] ?? null,
+      continuation: replies.slice(1),
+    };
+  });
+  return {
+    ...coaching.facts,
+    verdict: String(coaching.facts.verdict),
+    played_san,
+    best_san: best?.san ?? null,
+    principal_variation: principalVariation,
+    named_moves: namedMoves,
+  };
+}
+
+type FollowupFacts = Awaited<ReturnType<typeof followupCoaching>>;
+
+export function followupContradiction(text: string, classification: Classification, lang: Language, facts: FollowupFacts) {
+  const sanWithoutCheck = (san: string) => san.replace(/[+#]$/, "");
+  const played = sanWithoutCheck(facts.played_san);
+  const alternatives = new Set([facts.best_san ?? "", ...facts.named_moves.filter(({ legal }) => legal).map(({ san }) => san)].map(sanWithoutCheck));
+  const sentences = text.trim().split(/(?<=[.!?…؟])\s+|\n+/u);
+  for (const [index, sentence] of sentences.entries()) {
+    const moves = [...sentence.matchAll(SAN_TOKEN)].map(([san]) => sanWithoutCheck(san));
+    // A follow-up can lead with the alternative and return to the verdict
+    // later. Apply the original verdict only to the move it describes.
+    const aboutPlayedMove = moves.includes(played) || (index === 0 && !moves.some((san) => alternatives.has(san)));
+    if (!aboutPlayedMove) continue;
+    const conflict = contradiction(sentence, classification, lang);
+    if (conflict) return conflict;
+  }
+  return null;
+}
+
+export function followupFallback(facts: FollowupFacts, lang: Language): string {
+  const labels = wording[lang];
+  if (facts.named_moves.length) {
+    return facts.named_moves.map((move) => {
+      if (!move.legal) return `${move.san} — ${labels.illegal}`;
+      if (!move.evaluation) return `${move.san} — ${labels.unavailable}`;
+      const line = [move.best_reply, ...move.continuation].filter(Boolean).join(", ");
+      return `${move.san} — ${move.evaluation}.${line ? ` ${labels.line}: ${line}.` : ""}`;
+    }).join(" ");
+  }
+  const plain = fallbackText(facts, lang);
+  const line = facts.principal_variation.join(", ");
+  return line ? `${plain} ${labels.line}: ${line}.` : plain;
+}

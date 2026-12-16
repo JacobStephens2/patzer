@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Players can ask the coach up to six follow-up questions about an explained move in Train, Play, and Game Review. The coach uses engine lines to explain continuations and alternatives. (#14)
 - Visitors can request an invite from the login page when signup is invite-only or closed and email delivery is configured. Requests go to `INVITE_REQUEST_EMAIL` or to admins with email addresses. (#13)
 
 ## [7.32.0] — 2026-12-15
