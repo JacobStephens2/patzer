@@ -8,8 +8,132 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Players can ask the coach up to six follow-up questions about an explained move in Train, Play, and Game Review. The coach uses engine lines to explain continuations and alternatives. (#14)
 - Visitors can request an invite from the login page when signup is invite-only or closed and email delivery is configured. Requests go to `INVITE_REQUEST_EMAIL` or to admins with email addresses. (#13)
+
+## [7.37.1] — 2026-12-25
+
+### Security: password-reset links can no longer be poisoned by a spoofed Host header (#178)
+
+- **Reported privately by Ugur Celik (ucsurf) — thank you.** When no public base URL was set, the links in password-reset and email-verification emails were built from the request's `X-Forwarded-Host` / `Host` headers, which any caller can spoof: a reset email could point at an attacker's domain and leak the live token.
+- Those headers are no longer trusted. Email links now come from *Admin → System → Public base URL*, `PUBLIC_BASE_URL`, a host listed in `ALLOWED_HOSTS`, or loopback — and if none of those applies, the token email is not sent (a warning is logged) instead of guessing. **If you self-host with SMTP and reach Patzer by a LAN name or address, set `PUBLIC_BASE_URL` (or list the host in `ALLOWED_HOSTS`) or password-reset emails will stop.**
+
+## [7.37.0] — 2026-12-23
+
+### Changed: the coach talks like a person, and shows both scenarios (#177)
+
+- **It says what actually happens.** At a key moment the coach used to look one move ahead, so it said things like "this move gives nothing away, it is simply weaker". The engine's line is now played out until the pieces settle, and the coach tells how it ends: which piece you lose or win, an even trade, or checkmate.
+- **See it on the board.** Two new buttons in the coach's bubble, **What happens next** and **The better move**, play each scenario move by move and end with the result in words. They work without an AI model too.
+- **No more invented losses.** A traded rook is no longer called "left unprotected", taking back a queen is no longer called winning one, and the opponent's missed move is no longer told as yours.
+- **Everyday words.** The AI report is asked to talk like a friend at the board: no report phrases, and no lists of squares. The opening line says "on move 21 your opponent let a big chance go" instead of "21…Nd8 (Miss)". Saved reports are rewritten the next time you open them.
+- All nine languages.
+
+### Fixed: the coach called finished games unfinished (#177)
+
+- Imported and played games are stored as won, lost or drawn from your side, but the coach only understood "1-0" and "0-1". It now knows who won, and looks happy when you did.
+- On phones the green review button shows its whole label.
+
+## [7.36.1] — 2026-12-23
+
+*Merged contributions in this release — thank you, [@JacobStephens2](https://github.com/JacobStephens2).*
+
+### Fixed: closing the tab stops every Coach follow-up (#168, #171, #172, @JacobStephens2)
+
+- Closing the tab during a follow-up about a move now stops the model call, as it already did for hints and advice, so nothing keeps running (or being billed) for an answer nobody reads.
+- The game history sent with an advice follow-up is capped at 1,000 moves instead of 20,000.
+
+### Changed: turning off Play Coach traces deletes them (#169, #173, @JacobStephens2)
+
+- Turning off **Settings → Coach → Save my Play Coach traces** now deletes your stored traces as well as stopping new ones.
+
+## [7.36.0] — 2026-12-22
+
+*Merged contributions in this release — thank you, [@JacobStephens2](https://github.com/JacobStephens2).*
+
+### Added: ask the Coach follow-up questions (#157, @JacobStephens2)
+
+- **Ask after any explanation.** In Play, Game Review and Train, the Coach's answer is now the start of a conversation: ask what else was playable, why a move you had in mind fails, or what to play instead, and it answers from the same engine facts rather than a new guess. In Play, **Ask about this hint** drafts the question about the line the hint just revealed, in the same chat.
+- **Explore further from the chat.** Ask the Play Coach to check a candidate line or a move you name, and it runs a bounded Stockfish search for that one and answers about it — the fresh check stays separate from the original hint, so an exploration never rewrites what the Coach already said about the position.
+- Server-side replay of the moves you name, and a rate limit on the follow-up route, so a chat can't turn into an unbounded engine or model spend.
+
+### Added: local coach traces, opt-in (#157, @JacobStephens2)
+
+- Play Coach prompts, replies and engine checks can be saved **on your own machine** and downloaded as OTLP/HTTP JSON from Settings → Coach, for anyone who wants to see what the Coach actually sent to their model. Off by default, nothing is sent anywhere, and the rows are kept for 30 days at most.
+
+## [7.35.0] — 2026-12-22
+
+*Merged contributions in this release — thank you, [@aminghuf](https://github.com/aminghuf).*
+
+### Changed: Game Review gives the board the height of the window (#154, #163, @aminghuf)
+
+- **The board is sized to the window** instead of to `100vh − 24rem`: the players, move list, step controls and everything else now sit beside it rather than above and below. At 1366 × 768 the board goes from 384 to 680 px; at 1920 × 1080 from 696 to 914 px.
+- **1800 px and wider: three columns.** Players, moves and step controls on the left, the board in the middle, and the coach, eval graph, report and engine tools on the right. Below that, two columns, with the players and step controls at the top of the rail. The cut-off is one constant, `REVIEW_THREE_COLUMN_MIN_PX` in `web/src/lib/useMediaQuery.ts`.
+- **The AI report** is its own card in the rail instead of a tab next to Moves.
+- **Unchanged:** phones (below 1024 px keep their own Game Review), the sidebar, and every other page.
+
+## [7.34.0] — 2026-12-21
+
+*Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99).*
+
+### Added: the MCP server runs as its own container (#161, #162)
+
+- `integrations/mcp/Dockerfile` builds the MCP server as a standalone stdio image, for people who want the tools in Claude Desktop without keeping a Node.js install on that machine. The `Publish MCP image` workflow pushes it to `ghcr.io/sikamikanikobg/patzer-mcp`.
+- `integrations/mcp/server.json` is the entry for the [official MCP Registry](https://modelcontextprotocol.io/registry), which accepts OCI packages and proves ownership from the `io.modelcontextprotocol.server.name` label in the image. `docs/MCP.md` and the package README cover the container route.
+- The README no longer suggests `npx @patzer/mcp`: the package has never been published to npm, so that command could not have worked.
+
+### Added: Bishop-knight mate and queen-vs-rook lessons (#160, @66Ton99)
+
+- The Learn section's advanced "Queen and minor-piece endgames" course gains two lessons: **Bishop and knight mate** (drive the king to the corner of the bishop's colour — demo mate, mate in one, corner quiz, play it out) and **Queen against rook** (the technical win — the queen hunts the passive rook while the king supports the mate; intro, mate in one, plan quiz, play it out).
+- Both lessons are checked by the lesson content tests and by Stockfish (`verify:lessons`), and are translated into every Learn language.
+
+## [7.33.0] — 2026-12-19
+
+*Merged contributions in this release — thank you, [@66Ton99](https://github.com/66Ton99) and [@aminghuf](https://github.com/aminghuf).*
+
+### Fixed: the eval graph's dots are round and no longer clipped (#154, #156, @aminghuf)
+
+- **Game Review's eval graph** is stretched to the width of the side panel (358 × 96 px, about 3.7 times wider
+  than tall), and its move markers were circles inside that stretched SVG, so blunders, mistakes and the
+  current-move dot came out as flat ovals, and those on the top or bottom edge were cut in half. The dots are now
+  drawn over the chart, so they stay round and show whole; line widths stay at fixed pixel sizes; and the graph
+  is 128 px tall instead of 96.
+
+### Changed: the Chess.com sync runs Stockfish lean (#152, @66Ton99)
+
+- Games the background Chess.com sync analyzes now start Stockfish with 20% of the
+  configured `STOCKFISH_THREADS` and `STOCKFISH_HASH`, so the sweep competes less with
+  the analyses people are actually waiting for. Runs the player watches — the Analyze
+  button, the automatic post-game analysis — keep the full amount. The normal clamps
+  still apply: never fewer than 1 thread, never below Patzer's 16 MB hash floor.
+
+### Added: Publish the MCP server as @patzer/mcp (#150)
+
+- The stdio MCP server is now an installable package: `npx -y @patzer/mcp`, with `bin`, `files`, `publishConfig` and a package README.
+- A `Publish MCP package` workflow publishes it to npm on demand once an `NPM_TOKEN` secret exists.
+
+### Added: Persian (فارسی) (#78, #153, @aminghuf)
+
+- **Patzer speaks Persian**: the whole interface, all lesson texts and the coach (persona, rules, piece names,
+  move phrasing, verdicts, board facts, the written game report and its fallback). Moves read verb-last, the
+  way Persian does ("اسب سرباز را در e5 می‌گیرد"), and a count takes the singular ("۸ سرباز").
+- **Right-to-left layout**, on the same path as Arabic: one `isRtl()` decides the page direction and which side
+  the desktop sidebar sits on. The board, eval bar, evaluation graph, move list and the move-step buttons stay
+  left to right, and moves and scores inside RTL sentences read left to right ("Nf3+", not "+Nf3") — for
+  Arabic too.
+- **Vazirmatn font** (SIL OFL 1.1), bundled because the CSP allows fonts from `'self'` only; the browser
+  downloads it only on Persian pages.
+
+### Added: Coordinate and notation trainers in Train (#155, @aminghuf)
+
+- **Coordinates.** A 30-second drill that works both ways: a square's name is
+  shown and you click it, or a square lights up and you type its name. Play
+  it from White's or Black's side, with or without coordinates on the board.
+  Your best score for each mode is kept on this device.
+- **Notation.** A move is played on the board and you write it as a
+  scoresheet would: c4, Qe4, Nxf7+, O-O. Check and mate marks are optional,
+  castling may be written with zeros, and wrong capitals ("nf3") get their
+  own hint. A short key to the notation sits beside the board.
+- Both are new tabs on the Train page (`?tab=coordinates`, `?tab=notation`),
+  translated into every interface language.
 
 ## [7.32.0] — 2026-12-15
 

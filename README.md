@@ -52,7 +52,7 @@ Patzer is a tiny, self-hosted take on the Chess.com / Lichess workflow you actua
 - **Single sign-on (optional)** — sign in with Authentik, Keycloak or any other OpenID Connect provider: SSO next to passwords or SSO only, admins chosen by a provider group, automatic accounts, and a logout that ends the provider session too. See [docs/OIDC.md](docs/OIDC.md).
 - **Learn (beta)** — 69 interactive lessons in four levels, from how the pieces move to tactics, mating patterns and endgames. Stars and progress per profile; kid mode tells the same lessons in simpler words.
 - **Opening trainer (beta)** — drill 16 built-in main lines or any line from your own repertoire; the moves you miss come back in a daily review queue.
-- **Multilingual** — English, Bulgarian, Spanish, German, Russian, Ukrainian, French and Arabic out of the box, UI *and* coach prompts. Adding a language is one table entry per file — see CONTRIBUTING.
+- **Multilingual** — English, Bulgarian, Spanish, German, Russian, Ukrainian, French, Arabic and Persian out of the box, UI *and* coach prompts. Adding a language is one table entry per file — see CONTRIBUTING.
 - **Self-hosted, single container** — runs on a Pi, a NAS, an old laptop. Your games never leave home.
 - **Phone-friendly** — full-width board, sticky action bar and a swipe-up move list on small screens.
 - **Tells you when it's stale** — a self-hosted app can't update itself, but Patzer checks GitHub every six hours and shows a one-line notice when a newer release is out, so you know to pull. Sends nothing about you; switch it off in *Admin → System*.
@@ -301,7 +301,7 @@ All user-facing configuration is done **through the UI** and persisted in SQLite
 | `OPENROUTER_API_KEY` | (none) | OpenRouter key for the coach; wins over the key saved in *Admin → System* (handy with Docker secrets) |
 | `GEMINI_API_KEY` | (none) | Google AI Studio (Gemini) key for the coach; wins over the key saved in *Admin → System* (handy with Docker secrets) |
 | `GEMINI_REASONING_EFFORT` | `none` | Gemini reasoning effort (`none`, `low`, `medium`, `high`); `none` keeps the coach's token budget for the answer. Gemini 2.5 Pro and the 3.x/4.x models can't turn thinking off, so there Patzer asks for the lowest level and widens the budget instead |
-| `PUBLIC_BASE_URL` | (request origin) | Public address of the app, e.g. `https://chess.example.com`. Used for links in emails and the SSO callback; set it behind a reverse proxy. *Admin → System → Public base URL* wins when set |
+| `PUBLIC_BASE_URL` | (request origin) | Public address of the app, e.g. `https://chess.example.com`. Used for links in emails and the SSO callback; set it behind a reverse proxy, and whenever SMTP is on and people reach Patzer by a LAN name or address (without it, reset/verification emails are only sent for `ALLOWED_HOSTS` or loopback hosts — request headers are never trusted for token links). *Admin → System → Public base URL* wins when set |
 
 **Single sign-on** ([full guide](docs/OIDC.md)) is off until `OIDC_ISSUER` and `OIDC_CLIENT_ID` are set:
 
@@ -321,7 +321,7 @@ Per-profile settings (language, audience, coach behavior, TTS voice, sound sets,
 
 ## Play Coach traces
 
-Enable **Settings → Coach → Save my Play Coach traces** to record your own Play Coach conversations. Patzer stores up to 200 requests from the past 30 days in its SQLite database. Traces contain the prompts, visible replies, model timing and token counts when the provider reports them, and any engine checks the Coach ran. They stay on this instance until you download them.
+Enable **Settings → Coach → Save my Play Coach traces** to record your own Play Coach conversations. Patzer stores up to 200 requests from the past 30 days in its SQLite database. Traces contain the prompts, visible replies, model timing and token counts when the provider reports them, and any engine checks the Coach ran. They stay on this instance until you download them. Turning the setting off and saving deletes all your stored traces.
 
 **Download OTLP traces** exports an [OTLP/HTTP JSON trace request](https://opentelemetry.io/docs/specs/otlp/#otlphttp). Each Coach request has its own trace, with a shared `gen_ai.conversation.id` across messages about the same position. A download contains private conversation content.
 

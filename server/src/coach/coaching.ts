@@ -9,6 +9,7 @@ import { evaluationStateNatural } from "./facts-utils.js";
 import { mistakeKind, missedInTrainer, playerMemory, weakestPhase, type MistakeKind, type PlayerMemory } from "./memory.js";
 import { moveMotifs, positionFeatures, type MoveMotifs, type PieceRef } from "./tactics.js";
 import { startCoachSpan } from "./traces.js";
+import { pieceInList, storyFacts, storyText, tellStory, type Story } from "./story.js";
 
 // What turns the coach from a narrator into a coach. For the move being
 // explained it works out, before the LLM sees anything:
@@ -125,6 +126,30 @@ function uciToSan(fen: string, uci: string): string | null {
   try {
     const c = new Chess(fen);
     return c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined }).san;
+  } catch {
+    return null;
+  }
+}
+
+function uciLineToSan(fen: string, pv: string[]): string[] {
+  const out: string[] = [];
+  const c = new Chess(fen);
+  for (const uci of pv) {
+    try {
+      out.push(c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined }).san);
+    } catch {
+      break;
+    }
+  }
+  return out;
+}
+
+/** What a move captured and where, or null when it captured nothing. */
+function capture(move: { fen: string; san: string } | null | undefined): PieceRef | null {
+  if (!move) return null;
+  try {
+    const m = new Chess(move.fen).move(move.san, { strict: false });
+    return m.captured ? { type: m.captured, square: m.to } : null;
   } catch {
     return null;
   }
@@ -274,6 +299,51 @@ const PHRASES: Record<Language, Phrases> = {
       undeveloped: (ps) => `قطع لا تزال في مكانها الابتدائي: ${ps}. طوّر القطع أولًا.`,
       notCastled: "لم يقم ملكك بالتبييت بعد.",
       topIdea: (r) => `ما تحققه أفضل نقلة للمحرك: ${r}.`,
+    },
+  },
+
+  fa: {
+    on: "در",
+    allowsMate: (m) => `این حرکت به حریف اجازه می‌دهد فوراً مات کند: ${m}.`,
+    hangs: (p) => `بعد از این حرکت بی‌دفاع ماند: ${p}. حریف می‌تواند مهره ببرد.`,
+    opponentReply: (m) => `بهترین پاسخ حریف و ادامه‌اش: ${m}.`,
+    nothingConcrete: "این حرکت چیزی از دست نمی‌دهد و اجازهٔ مات هم نمی‌دهد — فقط از بهترین حرکت ضعیف‌تر است.",
+    missedChance: "مهم اینجا کاری نیست که این حرکت کرد، بلکه چیزی است که از دست داد: حرکت بهتر پایین چیزی می‌برد.",
+    side: { you: "تو", opponent: "حریف", white: "سفید", black: "سیاه" },
+    reasons: {
+      mate: "این مات است", stopsMate: "تهدید مات را دفع می‌کند", threatensMate: "تهدید به مات می‌کند",
+      check: "کیش می‌دهد", castles: "شاه را به جای امن می‌برد", develops: "یک مهره را گسترش می‌دهد",
+      wins: (p) => `مهره می‌برد (${p})`, fork: (ps) => `هم‌زمان به دو مهره حمله می‌کند (${ps})`,
+      trades: (p) => `یک تعویض است — حریف مهره را پس می‌گیرد (${p})`,
+      saves: (p) => `مهرهٔ در خطر را نجات می‌دهد (${p})`, threatens: (p) => `به مهره‌ای که خوب دفاع نشده حمله می‌کند (${p})`,
+    },
+    quiet: "حرکتی آرام که موقعیت را بهتر می‌کند",
+    takeaway: {
+      allowed_mate: "قبل از هر حرکت، همهٔ کیش‌هایی را که حریف بعد از آن می‌تواند بدهد بررسی کن، مخصوصاً روی خانه‌های اطراف شاهت.",
+      hung_piece: "قبل از اینکه مهره را رها کنی، از خودت بپرس: بعد از این حرکت حریف چه چیزی را می‌تواند بگیرد و آیا از آن دفاع شده؟",
+      missed_mate: "وقتی شاه حریف خانهٔ کمی دارد، اول همهٔ کیش‌ها را بررسی کن: شاید مات باشد.",
+      missed_win: "وقتی در حال بردن هستی، اول دنبال حرکت اجباری بگرد: کیش، گرفتن، تهدید.",
+      missed_tactic: "دنبال مهره‌هایی بگرد که بی‌دفاع‌اند یا می‌شود هم‌زمان دو بار به آن‌ها حمله کرد. تاکتیک همان‌جا پنهان است.",
+      positional: "حرکتت را با حرکت بهتر مقایسه کن: هر کدام برای مهره‌ها و شاهت چه می‌کند؟",
+    },
+    kind: {
+      allowed_mate: "اجازه دادن به مات سریع", hung_piece: "بی‌دفاع گذاشتن مهره", missed_mate: "از دست دادن مات",
+      missed_win: "از دست دادن برد", missed_tactic: "ندیدن تاکتیک",
+    },
+    pattern: (n, t, l) => `الگویی از بازی‌های اخیرت (${n} از ${t} بازی آخر): ${l}.`,
+    weakPhase: (w, _wa, b) => `ضعیف‌ترین مرحلهٔ بازی‌ات در این اواخر: ${w} — ${b} را بهتر بازی می‌کنی.`,
+    phase: { opening: "گشایش", middlegame: "وسط بازی", endgame: "آخر بازی" },
+    greatFinds: (n) => `در بازی‌های اخیرت ${n} حرکت عالی یا درخشان داشته‌ای.`,
+    trainer: (n, m) => `همین موقعیت در تمرین‌دهندهٔ گشایش تو هست (${n} بار اشتباه)؛ حرکت درست آنجا ${m} است.`,
+    hint: {
+      mateAvailable: "در این موقعیت برای تو یک مات وجود دارد.",
+      mateThreat: "حریف تهدید می‌کند در حرکت بعد مات کند.",
+      inCheck: "شاه تو کیش است.",
+      ourHanging: (ps) => `زیر حمله و ناامن: ${ps}.`,
+      theirHanging: (ps) => `حریف مهره‌ای دارد که خوب دفاع نشده: ${ps}.`,
+      undeveloped: (ps) => `هنوز در خانهٔ اول: ${ps}. اول گسترش مهره‌ها.`,
+      notCastled: "شاه تو هنوز قلعه نرفته است.",
+      topIdea: (r) => `کاری که بهترین حرکت موتور انجام می‌دهد: ${r}.`,
     },
   },
   bg: {
@@ -620,6 +690,15 @@ export interface ExplainCoachingInput {
   userId: number;
   /** Whether the move is the user's own (memory only applies to them). */
   ownMove: boolean;
+  /** The player's colour, when the game is theirs: names the sides "you" and
+   *  "the opponent" on the opponent's moves too. */
+  playerColor?: "white" | "black" | null;
+  /** Engine lines (SAN) the caller already has: from the position before the
+   *  move, and after it. Without them the coach's own quick search is used. */
+  best_pv?: string[];
+  reply_pv?: string[];
+  /** The move before this one, so that taking back is not told as a gain. */
+  previous?: { fen: string; san: string } | null;
 }
 
 export function explainRequestCoaching(
@@ -640,6 +719,8 @@ export interface ExplainCoaching {
   mistakeKind: MistakeKind | null;
   bestSan: string | null;
   bestLine: EngineLine | undefined;
+  /** What follows the move, and what would have followed the better one. */
+  story: { played: Story | null; better: Story | null };
 }
 
 /** How to name the two sides in an engine line. "You" only for the player's
@@ -647,6 +728,7 @@ export interface ExplainCoaching {
  *  named by colour. */
 function sideLabels(input: ExplainCoachingInput, P: Phrases): { us: string; them: string } {
   if (input.ownMove) return { us: P.side.you, them: P.side.opponent };
+  if (input.playerColor) return { us: P.side.opponent, them: P.side.you };
   const whiteMoved = (input.fen.split(" ")[1] ?? "w") === "w";
   return whiteMoved
     ? { us: P.side.white, them: P.side.black }
@@ -658,6 +740,10 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
   const nat = (san: string, fen: string) => sanToNatural(san, fen, lang, aud);
   const tone = toneFor(input.classification);
   const played = moveMotifs(input.fen, input.played_san);
+  // Taking back is the second half of a trade, not a piece won.
+  const lost = capture(input.previous);
+  const takesBack = !!played?.captured && lost?.square === played.captured.square;
+  if (takesBack) played!.captured = null;
 
   let fenAfter: string | null = null;
   try {
@@ -676,19 +762,46 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
   const before = lines[0] ?? null;
   const after = wantAfter ? lines[1] ?? null : null;
 
+  const bestSan = input.best_san ?? (before?.[0]?.pv[0] ? uciToSan(input.fen, before[0].pv[0]) : null);
+  const isBest = !bestSan || bestSan === input.played_san;
+  const bestLine = before?.find((line) => line.pv[0] && uciToSan(input.fen, line.pv[0]) === bestSan);
+
+  // How it goes on, played out: after this move, and after the better one.
+  const mover = (input.fen.split(" ")[1] ?? "w") as "w" | "b";
+  const player = input.ownMove ? mover : input.playerColor ? (input.playerColor === "white" ? "w" as const : "b" as const) : null;
+  const forPlayer = (cpMover: number | null) => (cpMover === null || player === null ? null : player === mover ? cpMover : -cpMover);
+  const replyLine = input.reply_pv?.length ? input.reply_pv : fenAfter && after?.[0] ? uciLineToSan(fenAfter, after[0].pv) : null;
+  const betterLine = input.best_pv?.length && input.best_pv[0] === bestSan ? input.best_pv : bestLine ? uciLineToSan(input.fen, bestLine.pv) : null;
+  const mates = !!fenAfter && new Chess(fenAfter).isCheckmate();
+  const story = {
+    played: replyLine || mates ? tellStory({
+      fen: input.fen, line: [input.played_san, ...(replyLine ?? [])], previous: input.previous, player,
+      playerCp: forPlayer(after?.[0] ? -cpForMover(after[0]) : null),
+    }, lang, aud) : null,
+    better: betterLine && !isBest ? tellStory({
+      fen: input.fen, line: betterLine, previous: input.previous, player, playerCp: forPlayer(bestLine ? cpForMover(bestLine) : null),
+    }, lang, aud) : null,
+  };
+
+  // A piece can look unprotected and still cost nothing: a rook that has just
+  // taken a rook and is taken back was traded. The played-out line knows.
+  const costsNothing = !!story.played && story.played.gain[mover] >= 0;
+
   // WHY — concrete consequences of the move on the board.
   const why: string[] = [];
   if (played) {
     if (tone === "correct") {
       if (played.allowsMate) why.push(P.allowsMate(nat(played.allowsMate, fenAfter!)));
-      else if (played.hangs.length) why.push(P.hangs(pieceList(played.hangs.slice(0, 2), lang, aud)));
+      else if (played.hangs.length && !costsNothing) why.push(P.hangs(pieceList(played.hangs.slice(0, 2), lang, aud)));
       // A quiet inaccuracy hangs nothing and allows no mate, and `why` came out
       // empty — but the TASK still asks the model to explain WHY, and a small
       // model fills that gap by inventing an undefended piece from the board
       // inventory. Saying there is nothing concrete is the honest answer.
+      // With the line played out there is something concrete to say: how it ends.
+      else if (story.played) why.push(storyText(lang).after(story.played.result));
       else why.push(input.classification === "miss" ? P.missedChance : P.nothingConcrete);
     } else {
-      const reasons = moveReasons(played, lang, aud);
+      const reasons = takesBack ? [storyText(lang).takesBack(pieceInList(lost!.type, lang, aud))] : moveReasons(played, lang, aud);
       if (reasons.length) why.push(`${nat(input.played_san, input.fen)}: ${reasons.join("; ")}.`);
     }
   }
@@ -706,13 +819,15 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
   }
 
   // Better and alternative moves with what they achieve.
-  const bestSan = input.best_san ?? (before?.[0]?.pv[0] ? uciToSan(input.fen, before[0].pv[0]) : null);
   const describe = (san: string) => {
     const m = moveMotifs(input.fen, san);
+    if (m?.captured && lost?.square === m.captured.square) m.captured = null;
     const reasons = m ? moveReasons(m, lang, aud) : [];
+    // "A quiet move that improves the position" says nothing; how the line
+    // ends says it all.
+    if (!reasons.length && san === bestSan && story.better) return nat(san, input.fen);
     return `${nat(san, input.fen)}: ${reasons.length ? reasons.join("; ") : P.quiet}`;
   };
-  const isBest = !bestSan || bestSan === input.played_san;
   const betterMove = isBest ? null : describe(bestSan);
 
   const others: string[] = [];
@@ -729,7 +844,8 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
 
   // The player's history: the same kind of mistake before, the weak phase,
   // strengths, and the opening trainer.
-  const kind = input.ownMove && played ? mistakeKind({ fen_before: input.fen, san: input.played_san, best_move_san: bestSan, classification: input.classification }) : null;
+  const guess = input.ownMove && played ? mistakeKind({ fen_before: input.fen, san: input.played_san, best_move_san: bestSan, classification: input.classification }) : null;
+  const kind = guess === "hung_piece" && costsNothing ? null : guess;
   const history: string[] = [];
   let memory: PlayerMemory | null = null;
   if (input.ownMove) {
@@ -761,9 +877,13 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
       verdict: verdictPhrase(input.classification, lang),
       why,
       opponent_reply: tone === "correct" ? opponentReply : null,
+      if_played: storyFacts(story.played),
       better_move: betterMove,
+      if_better: storyFacts(story.better),
       other_good_moves: others,
-      takeaway: tone === "correct" ? P.takeaway[kind ?? "positional"] : null,
+      // "Compare your move with the better one" is only for when there is
+      // nothing to show; the two played-out lines are that comparison.
+      takeaway: tone !== "correct" ? null : kind ? P.takeaway[kind] : story.played ? null : P.takeaway.positional,
       player_history: history,
     },
     actions: tone === "correct" ? actionsFor(kind, fenAfter) : [],
@@ -771,7 +891,8 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
     eval_after_cp: evalAfter,
     mistakeKind: kind,
     bestSan,
-    bestLine: before?.find((line) => line.pv[0] && uciToSan(input.fen, line.pv[0]) === bestSan),
+    bestLine,
+    story,
   };
 }
 
@@ -845,6 +966,7 @@ export async function hintCoaching(fen: string, userId: number, lang: Language, 
 // answer is checked before anyone sees it.
 const PRAISE: Record<Language, RegExp> = {
   ar: /(عبقري|رائع|ممتاز|أحسنت|لعب جيد|نقلة جيدة|نقلة قوية|مثالي)/u,
+  fa: /(عالی|درخشان|آفرین|حرکت خوب|حرکت قوی|خوب بازی کرد|فوق[‌ ]?العاده|بی[‌ ]?نقص|هوشمندانه|محکم|کارت خوب بود|بسیار خوب|زیبا بود)/u,
   en: /\b(great|excellent|brilliant|well played|nicely|nice move|good move|strong move|solid|fantastic|superb|perfect|clever|well done)\b/i,
   // Comparatives are not praise: "по-добър ход" is "a better move" — the
   // mistake verdict itself says it.
@@ -859,6 +981,7 @@ const PRAISE: Record<Language, RegExp> = {
 };
 const BLAME: Record<Language, RegExp> = {
   ar: /(خطأ|هفوة|فرصة ضائعة)/u,
+  fa: /(اشتباه|بی[‌ ]?دقتی|خطا)/u,
   en: /\b(blunder|mistake|inaccura)/i,
   bg: /(грешк|блъндер|неточност|гаф)/i,
   es: /(error|imprecisi|fallo grave)/i,
@@ -877,7 +1000,7 @@ export function contradiction(text: string, classification: Classification, lang
     const praise = PRAISE[lang] ?? PRAISE.en;
     // The opening sets the verdict the player hears; later sentences may
     // fairly call the *better* move strong, but not the one that was played.
-    if (praise.test(firstSentence(lang === "ar" ? text.replace(/؟/g, "?") : text))) return "praise_for_mistake";
+    if (praise.test(firstSentence(lang === "ar" || lang === "fa" ? text.replace(/؟/g, "?") : text))) return "praise_for_mistake";
   } else if (BLAME[lang]?.test(text) || BLAME.en.test(text)) {
     return "blame_for_good_move";
   }
@@ -890,12 +1013,19 @@ export function fallbackText(c: ExplainCoaching["facts"], lang: Language, opts: 
   const verdict = String(c.verdict ?? "");
   const parts = opts.verdict === false ? [] : [verdict.charAt(0).toUpperCase() + verdict.slice(1) + "."];
   for (const w of (c.why as string[]) ?? []) parts.push(w);
-  if (c.opponent_reply) parts.push(String(c.opponent_reply));
+  const T = storyText(lang);
+  const ends = (f: unknown) => (f as { result: string } | null | undefined)?.result;
+  if (ends(c.if_played)) {
+    const after = T.after(ends(c.if_played)!);
+    if (!parts.includes(after)) parts.push(after);
+  }
+  else if (c.opponent_reply) parts.push(String(c.opponent_reply));
   if (c.better_move) parts.push(`${betterWord(lang)} ${String(c.better_move)}.`);
+  if (c.better_move && ends(c.if_better)) parts.push(T.then(ends(c.if_better)!));
   if (c.takeaway) parts.push(String(c.takeaway));
   return parts.join(" ");
 }
 
 function betterWord(lang: Language): string {
-  return { en: "Better:", bg: "По-добре:", es: "Mejor:", de: "Besser:", ru: "Лучше:", fr: "Mieux :", uk: "Краще:", ar: "الأفضل:" }[lang] ?? "Better:";
+  return { en: "Better:", bg: "По-добре:", es: "Mejor:", de: "Besser:", ru: "Лучше:", fr: "Mieux :", uk: "Краще:", ar: "الأفضل:", fa: "بهتر:" }[lang] ?? "Better:";
 }

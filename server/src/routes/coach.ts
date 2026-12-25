@@ -87,7 +87,7 @@ const hintFollowupSchema = z.object({
 const adviceFollowupSchema = z.object({
   kind: z.literal('advice'),
   fen: z.string().max(128).refine((fen) => validateFen(fen).ok).transform((fen) => new Chess(fen).fen()),
-  history: z.array(z.string().min(1).max(12)).max(20_000).default([]),
+  history: z.array(z.string().min(1).max(12)).max(1000).default([]),
   opening_advice: z.string().max(2000).trim().min(1),
 });
 
@@ -150,7 +150,7 @@ router.post('/followup', async (c) => {
           ? context.kind === 'hint'
             ? await coachHintFollowup(context.line, messages, user.id, language, audience, controller.signal, context.opening_advice)
             : await coachAdviceFollowup(context, messages, user.id, language, audience, controller.signal)
-          : await coachFollowup(context, messages, user.id, context.language ?? language, context.audience ?? audience);
+          : await coachFollowup(context, messages, user.id, context.language ?? language, context.audience ?? audience, controller.signal);
         traceCoachReply(answer);
         return answer;
       });
@@ -173,6 +173,10 @@ const plainSchema = z.object({
   best_san: z.string().nullable(),
   classification: explainSchema.shape.classification,
   own_move: z.boolean().optional(),
+  player_color: z.enum(['white', 'black']).nullable().optional(),
+  best_pv: z.array(z.string().max(12)).max(20).optional(),
+  reply_pv: z.array(z.string().max(12)).max(20).optional(),
+  previous: z.object({ fen: z.string().max(128), san: z.string().max(12) }).nullable().optional(),
   language: z.enum(LANGUAGES).optional(),
   audience: z.enum(['kid', 'beginner', 'intermediate', 'advanced']).optional(),
 });
@@ -191,11 +195,15 @@ router.post('/plain', async (c) => {
       classification: parsed.data.classification as Classification,
       userId: user.id,
       ownMove: parsed.data.own_move ?? false,
+      playerColor: parsed.data.player_color,
+      best_pv: parsed.data.best_pv,
+      reply_pv: parsed.data.reply_pv,
+      previous: parsed.data.previous,
     }, lang, aud);
     const own = parsed.data.own_move ?? false;
     // The rule of thumb is for the player's own mistakes, not the opponent's.
     const facts = own ? r.facts : { ...r.facts, takeaway: null };
-    return c.json({ text: fallbackText(facts, lang, { verdict: false }), actions: own ? r.actions : [] });
+    return c.json({ text: fallbackText(facts, lang, { verdict: false }), actions: own ? r.actions : [], story: r.story });
   } catch {
     return c.json({ error: 'invalid_move' }, 400);
   }
