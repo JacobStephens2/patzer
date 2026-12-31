@@ -1,4 +1,5 @@
 import { Chess, type Color, type PieceSymbol, type Square } from "chess.js";
+import { staticExchange } from "../chess/classifier.js";
 
 // Deterministic tactics for the coach. Everything the coach says about *why*
 // a move is good or bad comes from here or from the engine, never from the
@@ -40,6 +41,34 @@ export function hangingPieces(chess: Chess, color: Color): PieceRef[] {
     if (defenders.length === 0 || cheapest < VALUE[p.type]) out.push(p);
   }
   return out.sort((a, b) => VALUE[b.type] - VALUE[a.type]);
+}
+
+/** Geometry is a shortlist. A pinned attacker may not be able to take, and
+ *  vacating a square can uncover a defender that wasn't counted before. */
+function canWin(board: Chess, target: PieceRef): boolean {
+  if (staticExchange(board.fen(), target.square) <= 0) return false;
+  const captures = board.moves({ verbose: true }).filter((m) => m.to === target.square && m.captured);
+  return captures.some((move) => {
+    if (VALUE[move.piece] < VALUE[target.type]) return true;
+    const after = new Chess(move.after);
+    if (after.isAttacked(target.square, after.turn())) return false;
+    // A reply can discover a second attack on the capturer, e.g. Rxg5 Bh4
+    // opens the g-file for Rg1. Withhold the claim when the exchange is unclear.
+    return !after.moves({ verbose: true }).some((reply) => {
+      const next = new Chess(reply.after);
+      return next.attackers(target.square, reply.color).length >= 2;
+    });
+  });
+}
+
+// Only verify the short lists a hint will name. Game review computes the
+// cheaper geometric motifs for hundreds of moves per player.
+export function hintTargets(board: Chess, candidates: PieceRef[]): PieceRef[] {
+  const passed = passTurn(board);
+  return candidates.filter((p) => {
+    const attacker = board.get(p.square)?.color === board.turn() ? passed : board;
+    return attacker !== null && canWin(attacker, p);
+  });
 }
 
 /** A mating move for the side to move, in SAN, or null. chess.js already

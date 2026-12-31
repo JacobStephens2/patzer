@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Visitors can request an invite from the login page when signup is invite-only or closed and email delivery is configured. Requests go to `INVITE_REQUEST_EMAIL` or to admins with email addresses. (#13)
 
+### Fixed
+
+- Coach hints check whether a loose piece can be taken safely and describe captures without naming the target in all nine languages. (#19)
+
 ## [7.37.1] — 2026-12-25
 
 ### Security: password-reset links can no longer be poisoned by a spoofed Host header (#178)

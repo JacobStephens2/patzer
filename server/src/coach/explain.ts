@@ -3,7 +3,7 @@ import type { Move } from "chess.js";
 import type { LlmPurpose } from "./usage.js";
 import { systemPrompt } from "./locales.js";
 import { correctionNote, explainMovePrompt, hintPrompt } from "./facts.js";
-import { contradiction, explainRequestCoaching, fallbackText, hintCoaching, type CoachAction } from "./coaching.js";
+import { contradiction, explainRequestCoaching, fallbackText, hintCoaching, phrases, type CoachAction } from "./coaching.js";
 import { exploreHintLine, followupCoaching, followupContradiction, followupFallback, hintFollowupFacts } from "./followup.js";
 import type { Audience, Classification, Language } from "../types.js";
 
@@ -191,8 +191,8 @@ export async function coachExplain(
   return { ...answer, actions: coaching.actions };
 }
 
-/** A hint streams straight through: it names no move and passes no verdict,
- *  so there is nothing for it to contradict. */
+/** Check the entire reply before sending even the first chunk. A model can
+ *  invent a target square or spell out the solution across chunk boundaries. */
 export async function coachHint(
   fen: string,
   history: string[],
@@ -205,10 +205,19 @@ export async function coachHint(
   const coaching = await hintCoaching(fen, userId, lang, aud);
   const sys = systemPrompt(aud, lang);
   const usr = hintPrompt(fen, aud, lang, history, coaching.facts);
-  await chatStream(
+  const answer = clean(await generate(
     [{ role: "system", content: sys }, { role: "user", content: usr }],
-    onChunk,
     { temperature: opts.temperature ?? 0.3, numPredict: opts.numPredict ?? 220, signal: opts.signal, purpose: "hint", userId },
-  );
+  ));
+  const { where_to_look = [], best_move_idea, evaluation_state } = coaching.facts;
+  const clues = best_move_idea ? [best_move_idea, ...where_to_look] : where_to_look;
+  const fallback = clues.slice(0, 2).join(" ") || evaluation_state;
+  const squares = answer.toLowerCase().match(/[a-h][1-8]/g) ?? [];
+  const invented = squares.some((square) => !clues.some((clue) => clue.includes(square)));
+  const P = phrases(lang);
+  const lostCapture = best_move_idea?.includes(P.hint.capture) &&
+    (!answer.includes(P.hint.capture) || answer.toLowerCase().includes(P.quiet.toLowerCase()));
+  const useFacts = !answer || invented || lostCapture;
+  await onChunk(useFacts && fallback ? fallback : answer);
   return { actions: coaching.actions };
 }

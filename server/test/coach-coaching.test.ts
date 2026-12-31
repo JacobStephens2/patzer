@@ -853,6 +853,55 @@ describe('POST /explain (regression #37)', () => {
 });
 
 describe('POST /hint', () => {
+  it.each([
+    ['Rc7', '6k1/8/2R4P/4p3/1p6/8/8/7K w - - 1 39', 'c6c7', 'pawn on b4', 'c7'],
+    ['Ra4', 'r7/5p2/3pk2p/rR2p3/2P1P3/7P/P4PP1/R5K1 b - - 0 26', 'a5a4', 'rook on a1', 'a4'],
+  ])('keeps invented targets and the solution out of the response for %s', async (san, fen, move, target, to) => {
+    ENGINE[fen] = [{ cp: 0, mate: null, pv: [move] }];
+    for (const lang of LANGUAGES) {
+      replies = [`it attacks a loose piece (${target})`];
+      const { text } = await post('/hint', { fen, language: lang });
+      expect(text.length).toBeGreaterThan(0);
+      expect(text).not.toContain(target.slice(-2));
+      expect(text).not.toContain(to);
+      expect(text).not.toContain(san);
+    }
+    replies = [`Play ${san}.`];
+    const { text } = await post('/hint', { fen });
+    expect(text).not.toContain(san);
+    if (san === 'Ra4') expect(text).toContain('pawn on c4');
+  });
+
+  it('does not call g5 loose before d4: after Rxg5, Bh4 uncovers the rook on g1', async () => {
+    const fen = '8/p2pk3/b3p1p1/3pP1P1/6r1/6B1/PPP5/3K2R1 b - - 3 30';
+    ENGINE[fen] = [{ cp: 0, mate: null, pv: ['d5d4'] }];
+    for (const lang of LANGUAGES) {
+      const { facts } = await coaching.hintCoaching(fen, 2, lang, 'beginner');
+      expect(facts.where_to_look).toEqual([]);
+      expect(facts.best_move_idea).not.toContain('g5');
+    }
+    const withoutRook = fen.replace('3K2R1', '3K4');
+    const { facts } = await coaching.hintCoaching(withoutRook, 2, 'en', 'beginner');
+    expect(facts.where_to_look).toEqual([expect.stringContaining('pawn on g5')]);
+  });
+
+  it('describes Kxe5 as a capture without naming the move or target in any language', async () => {
+    const fen = '4k3/p7/3P1K1p/4p3/6p1/8/P5p1/8 w - - 0 38';
+    ENGINE[fen] = [{ cp: 0, mate: null, pv: ['f6e5'] }];
+    for (const lang of LANGUAGES) {
+      const p = coaching.phrases(lang);
+      const { facts } = await coaching.hintCoaching(fen, 2, lang, 'beginner');
+      expect(facts.best_move_idea).not.toContain(p.quiet);
+      expect(facts.best_move_idea).toBeTruthy();
+      expect(JSON.stringify(facts)).not.toMatch(/e5|f6/i);
+      if (lang === 'en') expect(facts.best_move_idea).toContain('capture');
+      replies = [p.hint.topIdea(p.quiet)];
+      const { text } = await post('/hint', { fen, language: lang });
+      expect(text).toContain(facts.best_move_idea);
+      expect(text).not.toMatch(/e5|f6/i);
+    }
+  });
+
   it('points at what matters without naming the move', async () => {
     replies = ['Your king has a problem on f7. What can you do about the checkmate threat?'];
     const r = await post('/hint', { fen: SCHOLAR, history: HISTORY });
