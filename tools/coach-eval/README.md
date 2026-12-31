@@ -13,7 +13,7 @@ Needs Stockfish (`STOCKFISH_PATH`), Python 3 with `python-chess`, and `npm ci` i
    Check that no line has `"source":"error"`. An overloaded local model once timed out on every answer, and the file still looked complete.
 3. **Flag doubtful claims.** `judge/run_judge.sh new.jsonl out/`. The judge was written apart from the coach. Use its flags only: its score for reasons did not agree with human-style reading.
 4. **Blind reading.** `blind.py` makes shuffled files with old and new unlabelled. Give each reader one file from `reading/` and the rubric, never `key/`.
-5. **Count.** `python3 blind.py score cases.json <dir>`.
+5. **Count.** `python3 blind.py score cases.json <dir>`. Quote the estimated rate of false statements, not the share the judge found: it misses some. To show a rate under 10 per 1,000, read about 400 accepted claims; the 70 used so far are too few.
 
 ## Exams
 

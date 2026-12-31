@@ -73,8 +73,14 @@ def score(cases, out):
             for flagged in (True, False):
                 x = [r['grade'] for r in g if by[r['n']]['version'] == v and (by[r['n']]['judge'] != 'TRUE') == flagged]
                 print(v, 'flagged by the judge' if flagged else 'sample of the accepted', dict(C.Counter(x)))
-            wrong = sum(r['grade'] == 'false' and by[r['n']]['version'] == v and by[r['n']]['judge'] != 'TRUE' for r in g)
-            print(v, f"confirmed false {wrong} of {key['total'][v]['claims']} = {1000 * wrong / key['total'][v]['claims']:.1f} per 1,000")
+            own = [(by[r['n']]['judge'] == 'TRUE', r['grade'] == 'false') for r in g if by[r['n']]['version'] == v]
+            wrong, missed, read = sum(f and not ok for ok, f in own), sum(f and ok for ok, f in own), sum(ok for ok, _ in own)
+            n, accepted = key['total'][v]['claims'], key['total'][v]['claims'] - key['total'][v]['flagged']
+            print(v, f"found by the judge {wrong} of {n} = {1000 * wrong / n:.1f} per 1,000: a floor, not the rate")
+            if read:  # most accepted claims go unread, so the misses in the sample stand for the rest
+                draws = sorted(random.betavariate(missed + .5, read - missed + .5) for _ in range(20000))
+                est = [1000 * (wrong + accepted * p) / n for p in (missed / read, draws[500], draws[-500])]
+                print(v, 'estimated rate {:.0f} per 1,000 (95%: {:.0f} to {:.0f})'.format(*est), f'from {missed} missed in {read}')
 
 if __name__ == '__main__':
     random.seed(int(os.environ.get('SEED', '1'))); mode, a = sys.argv[1], sys.argv[2:]
