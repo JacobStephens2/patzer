@@ -401,7 +401,16 @@ export function meritsOfBoth({ fen, san, reply, best, idle, taken = null }: Line
   const a = playLine(fen, [san, ...reply], 14);
   const b = playLine(fen, best, 14);
   // A check protects nothing: it only puts the capture off by one move.
-  const own = new Set(meritsOf(a, taken).filter((m) => !(a[0]!.check && (m.kind === "saves" || m.kind === "guards"))).map(keyOf));
+  const own = new Set<string>();
+  // Moving an attacked piece away and protecting it where it stands both
+  // save that same piece. Compare it at its original square.
+  for (const merit of meritsOf(a, taken)) {
+    if (a[0]!.check && (merit.kind === "saves" || merit.kind === "guards")) continue;
+    own.add(keyOf(merit));
+    if (merit.kind === "flees") {
+      own.add(keyOf({ ...merit, kind: "saves", pieces: [{ type: a[0]!.piece, square: a[0]!.from }] }));
+    }
+  }
   const plans = barred(a, b, idle ? playLine(idle.fen, idle.line, 6) : []);
   const better = whatFalls(a, b, [...meetsAttack(a, b), ...plans, ...meritsOf(b, taken)].filter((m) => !own.has(keyOf(m))));
   // Castling comes next, and after the played move it does not come at all.

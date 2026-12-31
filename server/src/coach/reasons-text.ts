@@ -752,7 +752,8 @@ export function balanceText(b: Balance, mover: Color, lang: Language, aud: Audie
   if (!b.won) return null;
   const sideOf = (c: Color) => (view === "color" ? (c === "w" ? "white" as const : "black" as const) : (c === mover) === (view === "you") ? "you" as const : "opponent" as const);
   const other: Color = b.winner === "w" ? "b" : "w";
-  return (TAILS[lang] ?? TAILS.en).end(winsText(b.won, b.paid ?? [], sideOf(b.winner), sideOf(other), lang, aud));
+  const result = winsText(b.won, b.paid ?? [], sideOf(b.winner), sideOf(other), lang, aud);
+  return b.interim ? storyText(lang).then(result) : (TAILS[lang] ?? TAILS.en).end(result);
 }
 
 /** One more thing the move that was just named does. */

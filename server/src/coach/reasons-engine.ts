@@ -249,7 +249,11 @@ export async function findReasonsWith(input: ReasonInput, evaluate: Evaluate): P
   if (all[0] && leads(all[0])) return all;
   // Nothing big enough yet. The lines may stop one move too early: play both on.
   const more = await longer(input, scene, ask);
-  const further = (more ? reasonsFromLines(more) : []).filter(apart);
+  // An extension can finish a trade. Mate from its starting position does
+  // not prove mate was forced from the original position. The original
+  // lines and scores above already cover mates proven there.
+  const further = (more ? reasonsFromLines(more) : [])
+    .filter((r) => r.code !== "mate" && r.code !== "back_rank").filter(apart);
   const easy = reasonsFromLines(input, true).filter(apart);
   // Better a small true cause than none, as long as it carries a fair share.
   for (const set of [further, easy, ranked(0.14)]) {

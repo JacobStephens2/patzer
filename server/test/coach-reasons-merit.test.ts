@@ -173,6 +173,30 @@ describe('a pawn that falls a few moves on', () => {
 });
 
 describe('reasons that were not true', () => {
+  it('does not claim forced mate from a shallow extension of a non-mating evaluation', async () => {
+    const input = {
+      fen: '1r6/1pp5/p1n2qk1/5rb1/3PQ3/1P4P1/PB3PK1/7R w - - 1 29', san: 'f4', bestSan: 'g4',
+      replyPv: moves('Kf7 Rh7+ Kg8 Rh5 Rd8 b4 Ne7 Qe2 Qc6+ d5 Qxd5+ Kf2 Bf6 Bxf6 Rxh5 Qxe7'),
+      bestPv: moves('g4 Ne7 f4 Bh4 Ba3 Kf7'), cpBefore: -460, cpAfter: -530,
+    };
+    const c = new Chess(input.fen);
+    for (const m of [input.san, ...input.replyPv]) c.move(m);
+    let continued = false;
+    const extended = await findReasons(input, async (queries) => queries.map(({ fen }) => {
+      if (fen !== c.fen()) return null;
+      continued = true;
+      return [{ cp: null, mate: 2, pv: ['h5h2', 'f2e3', 'd5d3'] }];
+    }));
+    expect(continued).toBe(true);
+    expect(extended.map((r) => r.code)).not.toContain('mate');
+  });
+
+  it('does not call a different recapture a rescue when either move removes the attacker', () => {
+    const fen = 'r3kb1r/2p4p/p2pP3/1p2p1q1/1Pn1P1pP/P1N2pP1/2PB1P2/R3K2R w KQkq - 0 21';
+    const { better } = both(fen, 'Bxg5', 'c6 a4 d5', 'hxg5 c6 a4 bxa4 Rxa4 Be7');
+    expect(kinds(better)).not.toContain('saves');
+  });
+
   it('does not credit an absolutely pinned bishop with a defense it cannot make', () => {
     const fen = 'k3r3/8/8/6p1/3B1P2/8/8/4K3 w - - 0 1';
     const { better } = both(fen, 'Kd1', 'gxf4', 'Be3 Kb7 Kd2');

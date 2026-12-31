@@ -56,8 +56,18 @@ async function told(c: Case, lang: Language = 'en'): Promise<string> {
 }
 
 describe('what the two lines really differ by', () => {
+  it('does not call a temporary pawn gain final when the line recovers it', () => {
+    const result = balance({
+      fen: 'r3r1k1/1pb2ppp/p1n1qn2/3pp3/P7/BPNP2P1/2P2PBP/R2QR1K1 b - - 4 17',
+      san: 'Qf5', cls: 'miss', cp: [154, -117],
+      reply: 'Nxd5 Nxd5 Bxd5 Qd7 c4 Bd6 Bxd6 Qxd6 Qf3 Qc7 Bxc6 bxc6 b4 Rad8 Reb1 h6 b5 cxb5 axb5',
+      best: 'Ba5 b4 Nxb4 Ne2 Nc6 c3 d4 Bb2 Rad8 Rf1 dxc3 Bxc3 Bxc3 Nxc3 Nb4 Ne4 Nxe4 Bxe4 f5 Bxb7 e4 Rb1',
+    });
+    expect(result).toMatchObject({ role: 'allowed', victim: { square: 'd5' } });
+  });
+
   it('finds the queen that falls after the played move, and what is given for it', () => {
-    expect(balance(FORCED)).toMatchObject({ role: 'allowed', winner: 'b', by: { type: 'b', square: 'g4' }, victim: { type: 'q', square: 'f3' }, won: ['q'] });
+    expect(balance(FORCED)).toMatchObject({ role: 'allowed', winner: 'b', by: { type: 'b', square: 'g4' }, victim: { type: 'q', square: 'f3' }, won: ['q'], interim: true });
     expect(balance(FORCED)!.paid!.sort()).toEqual(['b', 'r']);
   });
 
