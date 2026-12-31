@@ -853,6 +853,97 @@ describe('POST /explain (regression #37)', () => {
 });
 
 describe('POST /hint', () => {
+  it.each([
+    ['a discovered attack with check after Rxg5 Ne2+', '8/8/8/6P1/4P1r1/2k3N1/8/6RK b - - 0 30', 'g4h4', /g5/],
+    ['a pinned knight after Ne2', '4r2k/8/8/8/3q4/2r5/3P1P2/2N1K3 w - - 0 1', 'c1e2', /c3|d4/],
+  ] as const)('withholds unsupported targets for %s', async (_, fen, move, targets) => {
+    ENGINE[fen] = [{ cp: 0, mate: null, pv: [move] }];
+    const { facts } = await coaching.hintCoaching(fen, 2, 'en', 'beginner');
+    expect(JSON.stringify(facts)).not.toMatch(targets);
+  });
+
+  it('keeps the solution hidden even in words or when the engine is unavailable', async () => {
+    const fen = '6k1/8/2R4P/4p3/1p6/8/8/7K w - - 1 39';
+    ENGINE[fen] = [{ cp: 0, mate: null, pv: ['c6c7'] }];
+    replies = ['Move the rook to the seventh rank.'];
+    expect((await post('/hint', { fen })).text).not.toContain('seventh rank');
+    delete ENGINE[fen];
+    replies = ['Play Rc7.'];
+    expect((await post('/hint', { fen })).text).not.toContain('Rc7');
+    replies = ['Capture the queen on e5.'];
+    const generic = await post('/hint', { fen: '4k3/8/8/8/8/8/PP6/4K3 w - - 0 26' });
+    expect(generic.text).toBeTruthy();
+    expect(generic.text).not.toContain('e5');
+  });
+
+  it.each(['The best move captures the pawn on c4.', 'The rook on c4 is loose.'])(
+    'rejects false claims even on a real target: %s', async (claim) => {
+      const fen = 'r7/5p2/3pk2p/rR2p3/2P1P3/7P/P4PP1/R5K1 b - - 0 26';
+      ENGINE[fen] = [{ cp: 0, mate: null, pv: ['a5a4'] }];
+      replies = [claim];
+      const { text } = await post('/hint', { fen });
+      expect(text).not.toContain(claim);
+      expect(text).toContain('pawn on c4');
+    },
+  );
+
+  it.each([
+    ['Rc7', '6k1/8/2R4P/4p3/1p6/8/8/7K w - - 1 39', 'c6c7', 'pawn on b4', 'c7'],
+    ['Ra4', 'r7/5p2/3pk2p/rR2p3/2P1P3/7P/P4PP1/R5K1 b - - 0 26', 'a5a4', 'rook on a1', 'a4'],
+  ])('keeps invented targets and the solution out of the response for %s', async (san, fen, move, target, to) => {
+    ENGINE[fen] = [{ cp: 0, mate: null, pv: [move] }];
+    for (const lang of LANGUAGES) {
+      replies = [`it attacks a loose piece (${target})`];
+      const { text } = await post('/hint', { fen, language: lang });
+      expect(text.length).toBeGreaterThan(0);
+      expect(text).not.toContain(target.slice(-2));
+      expect(text).not.toContain(to);
+      expect(text).not.toContain(san);
+    }
+    replies = [`Play ${san}.`];
+    const { text } = await post('/hint', { fen });
+    expect(text).not.toContain(san);
+    if (san === 'Ra4') expect(text).toContain('pawn on c4');
+  });
+
+  it('does not call g5 loose before d4: after Rxg5, Bh4 uncovers the rook on g1', async () => {
+    const fen = '8/p2pk3/b3p1p1/3pP1P1/6r1/6B1/PPP5/3K2R1 b - - 3 30';
+    ENGINE[fen] = [{ cp: 0, mate: null, pv: ['d5d4'] }];
+    for (const lang of LANGUAGES) {
+      const { facts } = await coaching.hintCoaching(fen, 2, lang, 'beginner');
+      expect(facts.where_to_look).toEqual([]);
+      expect(JSON.stringify(facts)).not.toContain('g5');
+    }
+    const withoutRook = fen.replace('3K2R1', '3K4');
+    const { facts } = await coaching.hintCoaching(withoutRook, 2, 'en', 'beginner');
+    expect(facts.where_to_look).toEqual([expect.stringContaining('pawn on g5')]);
+  });
+
+  it('describes Kxe5 as a capture without naming the move or target in any language', async () => {
+    const fen = '4k3/p7/3P1K1p/4p3/6p1/8/P5p1/8 w - - 0 38';
+    ENGINE[fen] = [{ cp: 0, mate: null, pv: ['f6e5'] }];
+    for (const lang of LANGUAGES) {
+      const p = coaching.phrases(lang);
+      const { facts } = await coaching.hintCoaching(fen, 2, lang, 'beginner');
+      expect(facts.best_move_idea).not.toContain(p.quiet);
+      expect(facts.best_move_idea).toBeTruthy();
+      expect(JSON.stringify(facts)).not.toMatch(/e5|f6/i);
+      if (lang === 'en') expect(facts.best_move_idea).toContain('capture');
+      replies = [lang === 'en' ? 'Even though it involves a capture, this is a quiet move.' : p.hint.topIdea(p.quiet)];
+      const { text } = await post('/hint', { fen, language: lang });
+      expect(text).toContain(facts.best_move_idea);
+      expect(text).not.toMatch(/e5|f6/i);
+    }
+  });
+
+  it('uses the selected clue without letting the model rewrite the board', async () => {
+    const clue = coaching.phrases('en').hint.undeveloped('knight on g8, bishop on c8, bishop on f8');
+    replies = [`${clue} Play g6.`];
+    const { text } = await post('/hint', { fen: SCHOLAR, history: HISTORY });
+    expect(text).toContain(clue);
+    expect(text).not.toContain('g6');
+  });
+
   it('points at what matters without naming the move', async () => {
     replies = ['Your king has a problem on f7. What can you do about the checkmate threat?'];
     const r = await post('/hint', { fen: SCHOLAR, history: HISTORY });

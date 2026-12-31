@@ -3,7 +3,7 @@ import type { Move } from "chess.js";
 import type { LlmPurpose } from "./usage.js";
 import { systemPrompt } from "./locales.js";
 import { correctionNote, explainMovePrompt, hintPrompt } from "./facts.js";
-import { contradiction, explainRequestCoaching, fallbackText, hintCoaching, type CoachAction } from "./coaching.js";
+import { contradiction, explainRequestCoaching, fallbackText, hintCoaching, phrases, type CoachAction } from "./coaching.js";
 import { exploreHintLine, followupCoaching, followupContradiction, followupFallback, hintFollowupFacts } from "./followup.js";
 import type { Audience, Classification, Language } from "../types.js";
 
@@ -191,8 +191,9 @@ export async function coachExplain(
   return { ...answer, actions: coaching.actions };
 }
 
-/** A hint streams straight through: it names no move and passes no verdict,
- *  so there is nothing for it to contradict. */
+/** Let the model choose the most relevant clue from the player's history
+ *  and position. Only server-authored sentences reach the player: even a
+ *  correct square can be attached to the wrong piece or a made-up capture. */
 export async function coachHint(
   fen: string,
   history: string[],
@@ -203,12 +204,21 @@ export async function coachHint(
   opts: RunOpts = {},
 ): Promise<{ actions: CoachAction[] }> {
   const coaching = await hintCoaching(fen, userId, lang, aud);
-  const sys = systemPrompt(aud, lang);
-  const usr = hintPrompt(fen, aud, lang, history, coaching.facts);
-  await chatStream(
-    [{ role: "system", content: sys }, { role: "user", content: usr }],
-    onChunk,
-    { temperature: opts.temperature ?? 0.3, numPredict: opts.numPredict ?? 220, signal: opts.signal, purpose: "hint", userId },
-  );
+  const { where_to_look = [], best_move_idea, takeaway } = coaching.facts;
+  const clues = takeaway ? [...where_to_look, takeaway] : where_to_look;
+  let focus = clues[0];
+  if (clues.length) {
+    const sys = `${systemPrompt(aud, lang)}
+
+The server supplies the best-move idea and closing question. Select one supporting clue from FACTS.where_to_look or FACTS.takeaway that best suits the player. Copy it verbatim.`;
+    const usr = hintPrompt(fen, aud, lang, history, coaching.facts);
+    const answer = clean(await generate(
+      [{ role: "system", content: sys }, { role: "user", content: usr }],
+      { temperature: opts.temperature ?? 0.3, numPredict: opts.numPredict ?? 220, signal: opts.signal, purpose: "hint", userId },
+    ));
+    focus = clues.find((clue) => answer.includes(clue)) ?? focus;
+  }
+  const hint = aud === "kid" ? [best_move_idea || focus] : [focus, best_move_idea];
+  await onChunk([...hint, phrases(lang).hint.question].filter(Boolean).join(" "));
   return { actions: coaching.actions };
 }
