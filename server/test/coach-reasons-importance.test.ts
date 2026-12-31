@@ -228,6 +228,21 @@ describe('the explanation around it', () => {
     expect(text).not.toContain('bishop on d4 threatens to take the rook on a1');
   });
 
+  it('counts the bishop taken later in the same line when giving the final balance', async () => {
+    const g = game('r1bq2k1/2p2ppp/p7/1p1nr3/1P1N4/P2P4/B1P2PPP/R2Q1RK1 b - - 0 15', 'c6',
+      'Bb7 Qd2 Qf6 Bxd5 Bxd5 c3 Rg5 f3 h6 Rae1 a5 Nxb5 axb4 cxb4',
+      'Nxc6 Be6 Nxd8 Rxd8 Qd2 Nf6 c4 Re4 c5 Rdd4 c6 Bxa2', 0, -490);
+    const c = await coach(g, 'blunder');
+    expect(JSON.stringify(c.why)).not.toContain('a queen and a pawn, and in return you win a knight');
+  });
+
+  it('does not teach a trade of equal pieces when a queen and two rooks are taken on d4', async () => {
+    const g = game('3r1bk1/p4ppp/1p2q3/8/1P3R1P/P1Q1P1P1/3r1P2/4R1K1 w - - 1 31', 'Rd4',
+      'Rc1 g6 Kg2 Qd5+ e4 Qe6 Qc7 Bh6', 'R8xd4 Qxd4 Rxd4 exd4 Qxe1+ Kg2 Qe4+ Kg1 Qxd4 Kf1', -700, -750);
+    const c = await coach(g, 'inaccuracy');
+    expect(JSON.stringify(c.why)).not.toContain('pieces of equal value');
+  });
+
   it('says that a lost position was already lost', async () => {
     for (const lang of LANGUAGES) expect((await coach(SKEWER, 'inaccuracy', lang)).why).toContain(coaching.phrases(lang).alreadyLost);
     expect((await coach(LOOSE_QUEEN, 'blunder')).why).not.toContain(coaching.phrases('en').alreadyLost);

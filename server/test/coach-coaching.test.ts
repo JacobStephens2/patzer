@@ -576,6 +576,21 @@ describe('the move that starts a forced mate', () => {
 });
 
 describe('explaining the difference between quiet moves', () => {
+  it('says what the queen attacks before offering a queen trade', async () => {
+    const prev = coaching.setCoachEngine(async () => null);
+    try {
+      const c = await coaching.explainCoaching({
+        fen: 'rnbqk2r/1p2ppb1/p4n1p/3p2p1/3N4/P1P1P1B1/1P3PPP/RN1QKB1R b KQkq - 0 9',
+        played_san: 'e6', best_san: 'Qb6', classification: 'inaccuracy', userId: 2, ownMove: true,
+        reply_pv: ['Nd2', 'O-O', 'Be2', 'Qb6', 'h4', 'g4', 'Rb1', 'h5', 'c4', 'Re8'],
+        best_pv: ['Qb6', 'Qb3', 'Qxb3', 'Nxb3', 'Bf5', 'N1d2', 'h5', 'Be2'],
+      }, 'en', 'beginner');
+      expect(coaching.fallbackText(c.facts, 'en')).toContain('pawn on b2');
+    } finally {
+      coaching.setCoachEngine(prev);
+    }
+  });
+
   it('explains what the rook does to the king in addition to getting to the seventh rank', async () => {
     const prev = coaching.setCoachEngine(async () => null);
     try {

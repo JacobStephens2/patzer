@@ -285,6 +285,28 @@ const keyOf = (m: Merit): string => {
   return [kind, target?.type, target?.square, ...m.squares].join(":");
 };
 
+/** Defenses that matter one move later. A pawn or piece can come under
+ *  attack in the played line and step away before it is actually taken. */
+function meetsAttack(played: Ply[], better: Ply[]): Merit[] {
+  const reply = played[1];
+  const best = better[0];
+  if (!best || !reply || reply.check || best.check || best.mate) return [];
+  const before = new Board(best.before);
+  const after = new Board(best.after);
+  const attacked = new Board(reply.after);
+  const out: Merit[] = [];
+  for (const target of before.pieces(best.color)) {
+    const s = target.square;
+    if (target.type === "k" || played[0]?.from === s || best.from === s || target.type === "p") continue;
+    if (before.attacks(best.from).includes(s) || !after.attacks(best.to).includes(s) || !after.legal(best.to, s)) continue;
+    if (!attacked.attacks(reply.to).includes(s) || !attacked.legal(reply.to, s) || before.bestExchange(s, reply.color) > 0) continue;
+    if (attacked.exchange(reply.to, s) <= 0 && played[2]?.from !== s) continue;
+    if (after.bestExchange(s, reply.color) > 0 || better.some((p) => p.capturedOn === s)) continue;
+    out.push({ kind: "guards", weight: 73, pieces: [target], squares: [] });
+  }
+  return out;
+}
+
 /** What the better move keeps the opponent from doing, out of what the
  *  opponent does after the played one. `idle` is the opponent's line when the
  *  mover passes: a move that is in it was a real threat. */
@@ -380,7 +402,8 @@ export function meritsOfBoth({ fen, san, reply, best, idle, taken = null }: Line
   const b = playLine(fen, best, 14);
   // A check protects nothing: it only puts the capture off by one move.
   const own = new Set(meritsOf(a, taken).filter((m) => !(a[0]!.check && (m.kind === "saves" || m.kind === "guards"))).map(keyOf));
-  const better = whatFalls(a, b, [...barred(a, b, idle ? playLine(idle.fen, idle.line, 6) : []), ...meritsOf(b, taken)].filter((m) => !own.has(keyOf(m))));
+  const plans = barred(a, b, idle ? playLine(idle.fen, idle.line, 6) : []);
+  const better = whatFalls(a, b, [...meetsAttack(a, b), ...plans, ...meritsOf(b, taken)].filter((m) => !own.has(keyOf(m))));
   // Castling comes next, and after the played move it does not come at all.
   const me = b[0]?.color;
   const castleIn = (l: Ply[]) => l.findIndex((p) => p.color === me && castlesNow(p));

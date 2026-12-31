@@ -67,6 +67,7 @@ function tally(plies: Ply[], start: number, side: Color, from: number, cp: numbe
   const net = gains(plies, start, side);
   const k = plies.findIndex((p, i) => i >= from && i <= from + 8 && atRest(p) && counts(plies, i) && net.every((n, j) => j <= i || !counts(plies, j) || n >= net[i]!));
   if (k < 0 || !believable(cp, start * (side === "w" ? 1 : -1), net[k]!)) return {};
+  if (net.at(-1)! < net[k]! || (plies.at(-1)?.captured && !plies.at(-1)?.settled)) return {};
   const taken = (c: Color) => plies.slice(0, k + 1).filter((p) => p.color === c && p.captured).map((p) => p.captured!);
   const [won, paid] = netCaptures(taken(side), taken(side === "w" ? "b" : "w"));
   return plies.slice(0, k + 1).some((p) => p.promotion) || !won.length || won.length + paid.length > 4 ? {} : { won, paid };

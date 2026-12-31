@@ -998,9 +998,9 @@ async function explainWith(session: CoachSession, input: ExplainCoachingInput, l
   // A general description ("active king", "rook on the seventh") needs the
   // actual target beside it. A tactical result needs a stronger second fact.
   const extraThreshold = (reason: Reason): number => {
-    if (["king_activity", "seventh_rank"].includes(reason.code)) return 48;
+    if (["king_activity", "seventh_rank", "missed_trade", "driven_back"].includes(reason.code) || FAINT.has(reason.code)) return 44;
     if ((reason.at ?? 0) >= 2) return 50;
-    return reason.code === "driven_back" || FAINT.has(reason.code) ? 48 : 70;
+    return 70;
   };
   const reply = replyLine?.[0];
   // One piece that falls is better shown falling than counted.

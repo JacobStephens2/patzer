@@ -15,6 +15,12 @@ const kinds = (l: Merit[]) => l.map((m) => m.kind);
 const find = (l: Merit[], kind: Merit['kind']) => l.find((m) => m.kind === kind);
 
 describe('what makes an attack work', () => {
+  it('shows the second target behind a quiet queen move even when a queen trade follows', () => {
+    const fen = 'rnbqk2r/1p2ppb1/p4n1p/3p2p1/3N4/P1P1P1B1/1P3PPP/RN1QKB1R b KQkq - 0 9';
+    const { better } = both(fen, 'e6', 'Nd2 O-O Be2 Qb6', 'Qb6 Qb3 Qxb3 Nxb3');
+    expect(better[0]).toMatchObject({ kind: 'hits', pieces: [{ type: 'p', square: 'b2' }] });
+  });
+
   it('does not credit the bishop for a discovered rook check', () => {
     const fen = '4k3/8/8/8/8/5B2/7P/3R3K w - - 0 30';
     const { better } = both(fen, 'h3', 'Kf7', 'Bd5 Kd8 Be6+');
@@ -67,6 +73,12 @@ describe('active endgame pieces', () => {
 });
 
 describe('what the better move stops', () => {
+  it('names the bishop the queen would defend against the knight jump', () => {
+    const fen = 'r3r1k1/pppq1pbp/4bnp1/8/2P5/2NPB3/PP2BPPP/R2Q1RK1 w - - 2 13';
+    const { better } = both(fen, 'Rb1', 'Ng4 Bf4 Rad8 Qd2 h6 h3', 'Qd2 a6 d4 Rad8 Rad1');
+    expect(better[0]).toMatchObject({ kind: 'guards', pieces: [{ type: 'b', square: 'e3' }] });
+  });
+
   const GAME = 'r2q1rk1/1b2bppp/p1p2n2/3ppP2/4P3/2NB2R1/PPP3PP/R1BQ3K b - - 1 14';
 
   it('names the move that no longer works', () => {

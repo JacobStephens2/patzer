@@ -341,7 +341,12 @@ function materialReason(
     if (sum(big(won)) - sum(big(paid)) >= 2) [won, paid] = [big(won), big(paid)];
     else settled = -1;
   }
-  const common: { role: Reason["role"]; line: string[]; gain: number; proof: "line"; mover: Color; won?: PieceSymbol[]; paid?: PieceSymbol[] } = { role, line: line.map((p) => p.san), gain, proof: "line" as const, mover, ...(settled >= 0 ? { won, paid } : {}) };
+  // The first quiet point proves the tactic. It need not be the final
+  // balance if the supplied line goes on to another exchange.
+  const supplied = role === "allowed" ? 1 + (input.replyPv?.length ?? 0) : input.bestPv?.length ?? 0;
+  const finish = all[Math.min(supplied, all.length) - 1];
+  if (finish && supplied > end + 1 && ((finish.lead - plies[end]!.lead) * sign < 0 || (finish.captured && !finish.settled))) settled = -1;
+  const common = { role, line: line.map((p) => p.san), gain, proof: "line" as const, mover, ...(settled >= 0 ? { won, paid } : {}) };
 
   // What falls at once leads, even when a pawn queens ten moves later.
   const now = line[0]!;
