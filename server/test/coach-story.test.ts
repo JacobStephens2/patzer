@@ -16,7 +16,9 @@ describe('tellStory', () => {
 
   it('does not stop in the middle of a trade', () => {
     // Cut off after the first capture, nothing certain can be said.
-    expect(tellStory({ fen: TRADE, line: ['Rxe8+'], player: 'w' }, 'en', 'beginner')).toBeNull();
+    const cut = tellStory({ fen: TRADE, line: ['Rxe8+'], player: 'w' }, 'en', 'beginner')!;
+    expect(cut.result).toBe('');
+    expect(cut.gain).toEqual({ w: 0, b: 0 });
     const s = tellStory({ fen: TRADE, line: ['Rxe8+', 'Rxe8', 'Qh7', 'Bxf3'], player: 'w' }, 'en', 'beginner')!;
     expect(s.moves).toHaveLength(3);
   });
@@ -32,9 +34,10 @@ describe('tellStory', () => {
   it('knows a move that takes back is the second half of a trade', () => {
     const before = '8/kpq3p1/p6p/2Q2Nb1/2pP4/P1P2P2/1P3P1P/4R1K1 b - - 0 30';
     const fen = '8/kp4p1/p6p/2q2Nb1/2pP4/P1P2P2/1P3P1P/4R1K1 w - - 0 31';
-    const line = ['dxc5', 'Kb8'];
-    expect(tellStory({ fen, line, player: 'w' }, 'en', 'beginner')!.result).toBe('you win a queen');
-    expect(tellStory({ fen, line, player: 'w', previous: { fen: before, san: 'Qxc5' } }, 'en', 'beginner')!.result).toBe('the pieces are traded evenly');
+    // Nxg7 takes the last loose pawn: only then is it certain who has what.
+    const line = ['dxc5', 'Kb8', 'Nxg7'];
+    expect(tellStory({ fen, line, player: 'w' }, 'en', 'beginner')!.result).toBe('you win a queen and a pawn');
+    expect(tellStory({ fen, line, player: 'w', previous: { fen: before, san: 'Qxc5' } }, 'en', 'beginner')!.result).toBe('you win a pawn');
   });
 
   it('ends with the checkmate when there is one', () => {
@@ -42,6 +45,14 @@ describe('tellStory', () => {
     const s = tellStory({ fen, line: ['Qxf7#'], player: 'b' }, 'en', 'beginner')!;
     expect(s.result).toBe('the opponent gives checkmate');
     expect(s.gain.b).toBeLessThan(0);
+  });
+
+  it('counts a fresh queen that is taken as the pawn it was', () => {
+    // The pawn takes the rook on h1, turns into a queen and is taken back.
+    const fen = 'rn2k2r/pbpp3p/1p2p3/1P3p2/P1PP1P2/2N1PN2/3KBqp1/R6R w kq - 0 16';
+    const s = tellStory({ fen, line: ['d5', 'gxh1=Q', 'Rxh1', 'a5', 'Rh6'], player: 'w' }, 'en', 'beginner')!;
+    expect(s.result).toBe('the opponent wins a rook, and in return you win a pawn');
+    expect(s.gain.w).toBe(-4);
   });
 
   it('has words for every language, and says where it leaves the player', () => {

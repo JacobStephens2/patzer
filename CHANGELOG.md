@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The coach compares the played move with the better line in all nine languages. It can now show which pawn break a move contests, why attacking a pinned piece works, and where a rook cuts off the king. (#20)
+
 ### Added
 
 - Visitors can request an invite from the login page when signup is invite-only or closed and email delivery is configured. Requests go to `INVITE_REQUEST_EMAIL` or to admins with email addresses. (#13)

@@ -1,9 +1,10 @@
-import { Chess, type Color, type PieceSymbol } from "chess.js";
+import { Chess, type Color, type PieceSymbol, type Square } from "chess.js";
 import { cpToWinPct } from "../chess/classifier.js";
 import type { Audience, Language } from "../types.js";
 import { evaluationStateNatural } from "./facts-utils.js";
 import { deForm, frForm, pieceNames, ruForm, ruPlural, ukForm, ukPlural } from "./locales.js";
 import { sanToNatural } from "./moves.js";
+import { Board, atRest, believable, playLine } from "./reasons-board.js";
 import { VALUE } from "./tactics.js";
 
 // What actually happens after a move. The coach used to look one ply ahead, so
@@ -15,6 +16,8 @@ import { VALUE } from "./tactics.js";
 
 /** The longest line worth showing to a player, in plies. */
 const MAX_PLIES = 6;
+/** How far to read on when nothing is certain yet by then. */
+const FAR_PLIES = 12;
 
 export interface StoryMove {
   san: string;
@@ -32,13 +35,20 @@ export interface Story {
   /** Position the line starts from. */
   fen: string;
   moves: StoryMove[];
-  /** How it ends, as a clause without a full stop. */
+  /** How it ends, as a clause without a full stop. Empty when the line stops
+   *  in the middle of an exchange and nothing certain can be said. */
   result: string;
+  /** Where that leaves the player, on its own; absent without a player or a score. */
+  state?: string;
+  /** What the side that moved first is behind by at the end, when it won nothing itself. */
+  lost?: PieceSymbol[];
+  /** The end is a trade of unlike pieces: a rook and a pawn for two knights. */
+  uneven?: true;
   /** What each colour is ahead by at the end, in pawns; mate counts as a king. */
   gain: Record<Color, number>;
 }
 
-type Side = "you" | "opponent" | "white" | "black";
+export type Side = "you" | "opponent" | "white" | "black";
 
 interface StoryText {
   side: Record<Side, string>;
@@ -47,6 +57,8 @@ interface StoryText {
   mates: Record<Side, string>;
   but: string;
   and: string;
+  /** Unlike pieces of about the same worth: "a queen for a rook and a knight". */
+  swap: (a: string, b: string) => string;
   even: string;
   nothing: string;
   /** Where that leaves the player, from evaluationStateNatural. */
@@ -67,6 +79,7 @@ const TEXT: Record<Language, StoryText> = {
     },
     mates: { you: "you give checkmate", opponent: "the opponent gives checkmate", white: "White gives checkmate", black: "Black gives checkmate" },
     but: ", and in return ", and: " and ",
+    swap: (a, b) => `it is a trade: ${a} for ${b}`,
     even: "the pieces are traded evenly", nothing: "nobody loses a piece right away",
     state: (s) => `your position is then: ${s}`,
     after: (r) => `What happens next: ${r}.`, then: (r) => `Then ${r}.`,
@@ -80,6 +93,7 @@ const TEXT: Record<Language, StoryText> = {
     },
     mates: { you: "ти даваш мат", opponent: "противникът дава мат", white: "белите дават мат", black: "черните дават мат" },
     but: ", а в замяна ", and: " и ",
+    swap: (a, b) => `това е размяна: ${a} за ${b}`,
     even: "фигурите се разменят поравно", nothing: "никой не губи фигура веднага",
     state: (s) => `положението за теб е ${s}`,
     after: (r) => `Ето какво става нататък: ${r}.`, then: (r) => `Тогава ${r}.`,
@@ -93,6 +107,7 @@ const TEXT: Record<Language, StoryText> = {
     },
     mates: { you: "das jaque mate", opponent: "el rival da jaque mate", white: "las blancas dan jaque mate", black: "las negras dan jaque mate" },
     but: ", y a cambio ", and: " y ",
+    swap: (a, b) => `es un cambio: ${a} por ${b}`,
     even: "las piezas se cambian por igual", nothing: "nadie pierde una pieza enseguida",
     state: (s) => `tu posición queda: ${s}`,
     after: (r) => `Lo que pasa después: ${r}.`, then: (r) => `Entonces ${r}.`,
@@ -106,6 +121,7 @@ const TEXT: Record<Language, StoryText> = {
     },
     mates: { you: "du setzt matt", opponent: "der Gegner setzt matt", white: "Weiß setzt matt", black: "Schwarz setzt matt" },
     but: ", und im Gegenzug: ", and: " und ",
+    swap: (a, b) => `das ist ein Tausch: ${a} gegen ${b}`,
     even: "die Figuren werden gleichwertig getauscht", nothing: "niemand verliert sofort eine Figur",
     state: (s) => `deine Stellung ist dann ${s}`,
     after: (r) => `So geht es weiter: ${r}.`, then: (r) => `Danach: ${r}.`,
@@ -119,6 +135,7 @@ const TEXT: Record<Language, StoryText> = {
     },
     mates: { you: "ты ставишь мат", opponent: "соперник ставит мат", white: "белые ставят мат", black: "чёрные ставят мат" },
     but: ", а взамен ", and: " и ",
+    swap: (a, b) => `это размен: ${a} на ${b}`,
     even: "фигуры размениваются поровну", nothing: "никто сразу не теряет фигуру",
     state: (s) => `итог для тебя: ${s}`,
     after: (r) => `Вот что будет дальше: ${r}.`, then: (r) => `Тогда ${r}.`,
@@ -132,6 +149,7 @@ const TEXT: Record<Language, StoryText> = {
     },
     mates: { you: "vous faites échec et mat", opponent: "l'adversaire fait échec et mat", white: "les Blancs font échec et mat", black: "les Noirs font échec et mat" },
     but: ", et en échange ", and: " et ",
+    swap: (a, b) => `c'est un échange : ${a} contre ${b}`,
     even: "les pièces s'échangent à égalité", nothing: "personne ne perd de pièce tout de suite",
     state: (s) => `bilan pour vous : ${s}`,
     after: (r) => `Voici la suite : ${r}.`, then: (r) => `Ensuite, ${r}.`,
@@ -145,6 +163,7 @@ const TEXT: Record<Language, StoryText> = {
     },
     mates: { you: "ти ставиш мат", opponent: "суперник ставить мат", white: "білі ставлять мат", black: "чорні ставлять мат" },
     but: ", а натомість ", and: " і ",
+    swap: (a, b) => `це розмін: ${a} на ${b}`,
     even: "фігури розмінюються порівну", nothing: "ніхто одразу не втрачає фігуру",
     state: (s) => `підсумок для тебе: ${s}`,
     after: (r) => `Ось що буде далі: ${r}.`, then: (r) => `Тоді ${r}.`,
@@ -158,6 +177,7 @@ const TEXT: Record<Language, StoryText> = {
     },
     mates: { you: "تنفذ أنت كش مات", opponent: "ينفذ الخصم كش مات", white: "ينفذ الأبيض كش مات", black: "ينفذ الأسود كش مات" },
     but: "، وفي المقابل ", and: " و",
+    swap: (a, b) => `هذا تبادل: ${a} مقابل ${b}`,
     even: "يتم تبادل القطع بالتساوي", nothing: "لا يخسر أحد قطعة فورًا",
     state: (s) => `وضعك بعدها: ${s}`,
     after: (r) => `هذا ما يحدث بعد ذلك: ${r}.`, then: (r) => `عندها ${r}.`,
@@ -171,6 +191,7 @@ const TEXT: Record<Language, StoryText> = {
     },
     mates: { you: "تو مات می‌کنی", opponent: "حریف مات می‌کند", white: "سفید مات می‌کند", black: "سیاه مات می‌کند" },
     but: "، و در عوض ", and: " و ",
+    swap: (a, b) => `این یک معاوضه است: ${a} در برابر ${b}`,
     even: "مهره‌ها برابر تعویض می‌شوند", nothing: "هیچ‌کس فوراً مهره‌ای از دست نمی‌دهد",
     state: (s) => `وضعیت تو بعد از آن: ${s}`,
     after: (r) => `ادامه‌اش این می‌شود: ${r}.`, then: (r) => `آن وقت ${r}.`,
@@ -191,7 +212,8 @@ export function pieceInList(type: PieceSymbol, lang: Language, aud: Audience): s
   return name;
 }
 
-function pieceList(types: PieceSymbol[], lang: Language, aud: Audience): string {
+/** "a rook and 2 pawns", as the object of a sentence. */
+export function pieceList(types: PieceSymbol[], lang: Language, aud: Audience): string {
   const counts = new Map<PieceSymbol, number>();
   for (const type of [...types].sort((a, b) => VALUE[b] - VALUE[a])) counts.set(type, (counts.get(type) ?? 0) + 1);
   const parts = [...counts].map(([type, n]) => (
@@ -230,39 +252,47 @@ export interface StoryInput {
   player: Color | null;
   /** Engine score of the line for the player, in centipawns. */
   playerCp?: number | null;
+  /** The same score for White, whoever plays. */
+  whiteCp?: number | null;
 }
+
+/** Who has won what, as a clause. Pieces of about the same worth are a trade,
+ *  however different they look. The bigger gain comes first. */
+export function winsText(won: PieceSymbol[], paid: PieceSymbol[], winner: Side, loser: Side, lang: Language, aud: Audience): string {
+  const T = storyText(lang);
+  const sum = (types: PieceSymbol[]) => types.reduce((n, t) => n + VALUE[t], 0);
+  if (sum(paid) >= 3 && Math.abs(sum(won) - sum(paid)) < 2) return T.swap(pieceList(won, lang, aud), pieceList(paid, lang, aud));
+  return [won.length ? T.takes[winner](pieceList(won, lang, aud)) : "", paid.length ? T.takes[loser](pieceList(paid, lang, aud)) : ""].filter(Boolean).join(T.but);
+}
+
+const materialLead = (fen: string): number => {
+  const b = new Board(fen);
+  return b.material("w") - b.material("b");
+};
 
 /** Play the line out and say how it ends. Null when nothing in it can be played. */
 export function tellStory(input: StoryInput, lang: Language, aud: Audience): Story | null {
   const T = storyText(lang);
-  let board: Chess;
-  try {
-    board = new Chess(input.fen);
-  } catch {
-    return null;
-  }
   const sideOf = (c: Color): Side => (input.player === null ? (c === "w" ? "white" : "black") : c === input.player ? "you" : "opponent");
 
-  const moves: (StoryMove & { color: Color; captured?: PieceSymbol; settled: boolean })[] = [];
-  for (const san of input.line.slice(0, MAX_PLIES)) {
-    const before = board.fen();
-    try {
-      const m = board.move(san, { strict: false });
-      moves.push({
-        san: m.san, from: m.from, to: m.to, fen: board.fen(), who: T.side[sideOf(m.color)], text: sanToNatural(m.san, before, lang, aud),
-        color: m.color, ...(m.captured ? { captured: m.captured } : {}),
-        // Counting right after a capture that can be taken back would call the
-        // first half of a trade a win. A check has to be answered first, too.
-        settled: board.isCheckmate() || (!board.inCheck() && !(m.captured && board.attackers(m.to, board.turn()).length > 0)),
-      });
-    } catch {
-      break;
-    }
-  }
-  // Stop at the last settled position. A line with none ends in the middle of
-  // something, and then nothing certain can be said about it.
-  while (moves.length && !moves[moves.length - 1]!.settled) moves.pop();
-  if (!moves.length) return null;
+  const plies = playLine(input.fen, input.line, FAR_PLIES).slice(0, input.line.length);
+  if (!plies.length) return null;
+  const quiet = plies.map(atRest);
+  // Stop where nothing is left to take, for either side, and nothing that was
+  // counted is given back further down the line. Six plies are enough to
+  // follow; read on only when nothing is certain by then.
+  const sure = plies.map((p, i) => quiet[i]! && plies.every((q, j) => j <= i || !(quiet[j] || q.settled) || q.mate || Math.abs(q.lead - p.lead) < 1));
+  // The move alone proves nothing while the line still has an answer to it.
+  const least = plies.at(-1)!.mate ? 0 : Math.min(2, plies.length - 1);
+  const early = sure.lastIndexOf(true, MAX_PLIES - 1);
+  const end = early >= least ? early : sure.findIndex((ok, i) => ok && i >= least);
+  // A line that never comes to rest is still worth playing on the board, but
+  // nothing is said about who wins what.
+  const shown = end >= 0 ? end : Math.min(plies.length, MAX_PLIES) - 1;
+  const moves = plies.slice(0, shown + 1).map((p) => ({
+    san: p.san, from: p.from as string, to: p.to as string, fen: p.after, who: T.side[sideOf(p.color)], text: sanToNatural(p.san, p.before, lang, aud),
+    color: p.color, ...(p.captured ? { captured: p.captured } : {}),
+  }));
 
   const taken: Record<Color, PieceSymbol[]> = { w: [], b: [] };
   if (input.previous) {
@@ -271,27 +301,57 @@ export function tellStory(input: StoryInput, lang: Language, aud: Audience): Sto
       if (m.captured && m.to === moves[0]!.to && moves[0]!.captured) taken[m.color].push(m.captured);
     } catch { /* not a legal move there: ignore it */ }
   }
-  for (const m of moves) if (m.captured) taken[m.color].push(m.captured);
+  // A queen that was a pawn a moment ago and is taken cost its side a pawn.
+  const promoted = new Set<string>();
+  for (const m of moves) {
+    if (m.captured) taken[m.color].push(promoted.has(m.to) ? "p" : m.captured);
+    promoted.delete(m.to);
+    if (promoted.delete(m.from) || m.san.includes("=")) promoted.add(m.to);
+  }
+
+  // A pawn that became a queen and stays one makes up for a queen that was
+  // taken; without one to make up for, there is no plain word for the balance.
+  let extra = false;
+  for (const square of promoted) {
+    const c = new Chess(plies[shown]!.after).get(square as Square)?.color;
+    const theirs = c && taken[c === "w" ? "b" : "w"];
+    const i = theirs ? theirs.indexOf("q") : -1;
+    if (theirs && i >= 0) theirs.splice(i, 1, "p"); else extra = true;
+  }
 
   const last = moves[moves.length - 1]!;
   const first: Color = input.player ?? "w";
   const second: Color = first === "w" ? "b" : "w";
   const sum = (types: PieceSymbol[]) => types.reduce((n, t) => n + VALUE[t], 0);
+  const leadNow = materialLead(input.fen);
   const lead = sum(taken.w) - sum(taken.b);
   const gain: Record<Color, number> = { w: lead, b: lead === 0 ? 0 : -lead };
-  let result: string;
+  let result = "";
+  let state: string | undefined;
+  let uneven = false;
+  let lost: PieceSymbol[] | undefined;
   if (last.san.endsWith("#")) {
     result = T.mates[sideOf(last.color)];
     gain[last.color] = VALUE.k;
     gain[last.color === "w" ? "b" : "w"] = -VALUE.k;
   } else {
+    const certain = end >= 0 && !extra && believable(input.whiteCp, leadNow, plies[end]!.lead - leadNow);
     const [a, b] = netCaptures(taken[first], taken[second]);
-    const clause = (c: Color, types: PieceSymbol[]) => (types.length ? T.takes[sideOf(c)](pieceList(types, lang, aud)) : null);
-    // The bigger gain first: it is what the line is about.
-    const clauses = (sum(a) >= sum(b) ? [clause(first, a), clause(second, b)] : [clause(second, b), clause(first, a)]).filter(Boolean);
-    result = clauses.length ? clauses.join(T.but) : taken.w.length ? T.even : T.nothing;
+    // Unlike pieces of the same worth are a bargain for one of the two, so the
+    // score may lie further from the count.
+    const swap = end >= 0 && !extra && sum(a) >= 3 && Math.abs(sum(a) - sum(b)) < 2 && moves.slice(0, 3).some((m) => m.captured);
+    if (certain || (swap && input.whiteCp != null && Math.abs(input.whiteCp / 100 - leadNow) < 4)) {
+      uneven = swap;
+      const [own, theirs] = plies[0]!.color === first ? [a, b] : [b, a];
+      if (theirs.length && !own.length) lost = theirs;
+      result = !a.length && !b.length ? (taken.w.length ? T.even : T.nothing)
+        : sum(a) >= sum(b) ? winsText(a, b, sideOf(first), sideOf(second), lang, aud) : winsText(b, a, sideOf(second), sideOf(first), lang, aud);
+    } else {
+      gain.w = gain.b = 0;
+    }
     if (input.player !== null && input.playerCp != null) {
-      result += `; ${T.state(evaluationStateNatural(cpToWinPct(input.playerCp), lang))}`;
+      state = T.state(evaluationStateNatural(cpToWinPct(input.playerCp), lang));
+      result += result ? `; ${state}` : state;
     }
   }
   return {
@@ -299,6 +359,9 @@ export function tellStory(input: StoryInput, lang: Language, aud: Audience): Sto
     moves: moves.map(({ san, from, to, fen, who, text }) => ({ san, from, to, fen, who, text })),
     result,
     gain,
+    ...(lost ? { lost } : {}),
+    ...(uneven ? { uneven: true as const } : {}),
+    ...(state ? { state } : {}),
   };
 }
 
