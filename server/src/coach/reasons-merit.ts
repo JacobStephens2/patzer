@@ -1,6 +1,6 @@
 import { Chess, type Color, type Square } from "chess.js";
 import { Board, PIECE, distance, fileOf, opposite, passFen, playLine, rankFor, squareAt, type Ply } from "./reasons-board.js";
-import { atHome, isPassed, scope, shield } from "./reasons-position.js";
+import { atHome, isPassed, openFile, scope, shield } from "./reasons-position.js";
 import { mateInOne, type PieceRef } from "./tactics.js";
 
 // What a move does on the board: what it attacks, saves, stops, opens. Said of
@@ -133,7 +133,8 @@ export function meritsOf(line: Ply[], taken: Square | null = null): Merit[] {
       if (j > 0 && !(line[j + 1]?.capturedOn === line[j]!.to && PIECE[line[j]!.piece] >= PIECE[p.type])) continue;
       const w = p.type === "p" ? (endgame && move.piece === "k" ? 65 : 50) : 70 + PIECE[p.type];
       if (p.square === move.from) add("flees", w, [{ ...p, square: move.to }]); else add("saves", w, [p]);
-    } else if (now !== move.to && b1.attacks(move.to).includes(now) && !b0.attacks(move.from).includes(now) && b1.attackers(now, foe).length && is <= 0) {
+    } else if (now !== move.to && b1.attacks(move.to).includes(now) && b1.legal(move.to, now)
+      && !b0.attacks(move.from).includes(now) && b1.attackers(now, foe).length && is <= 0) {
       add("guards", 34, [p]);
     }
   }
@@ -142,7 +143,7 @@ export function meritsOf(line: Ply[], taken: Square | null = null): Merit[] {
   if (!endgame && next) {
     const cover = shield(b0, foe);
     if (next.piece === "k" && rankFor(next.to, foe) >= 2 && b1.pieces(c).some((p) => p.type === "q" || p.type === "r")) add("pulls", 74, [{ type: "k", square: next.from }], [next.to]);
-    else if (cover.length && fits(kingAt)) {
+    else if (cover.length && kingOnWing(kingAt)) {
       if (move.capturedOn && cover.includes(move.capturedOn)) add("strips", 58, [{ type: "k", square: kingAt }]);
       else if (move.captured && next.capturedOn === move.to && next.piece === "p" && cover.includes(next.from)) add("strips", 60, [{ type: "k", square: kingAt }]);
     }
@@ -171,7 +172,7 @@ export function meritsOf(line: Ply[], taken: Square | null = null): Merit[] {
       const there = new Board(stop.after);
       const good = there.bestExchange(stop.to, foe) <= 0 && rankFor(stop.to, c) >= rankFor(move.to, c);
       if (!chased && good) {
-        if (stop.check && i === 2) add("checkNext", 65, [], [stop.to]);
+        if (stop.check && i === 2 && there.attacks(stop.to).includes(there.king(foe)!)) add("checkNext", 65, [], [stop.to]);
         else add("heads", rankFor(stop.to, c) >= 3 ? 47 : 36, [], [stop.to]);
       }
     }
@@ -185,8 +186,7 @@ export function meritsOf(line: Ply[], taken: Square | null = null): Merit[] {
           && b1.pieces(c).some((p) => p.type === "p" && distance(s, p.square) < distance(kingAt, p.square)));
         if (barredStep) add("cuts", 62, [{ type: "k", square: kingAt }], [barredStep]);
       }
-      const free = !(["w", "b"] as const).some((x) => b1.pieces(x).some((p) => p.type === "p" && fileOf(p.square) === f));
-      if (free && (f !== fileOf(move.from) || !fileFree(b0, f))) add("file", 48);
+      if (openFile(b1, f) && (f !== fileOf(move.from) || !openFile(b0, f))) add("file", 48);
       if (rankFor(move.to, c) === 6 && rankFor(move.from, c) !== 6 && b1.bestExchange(move.to, foe) <= 0) add("seventh", 54);
     }
     if (minor && !move.captured && !endgame) {
@@ -205,7 +205,7 @@ export function meritsOf(line: Ply[], taken: Square | null = null): Merit[] {
     const f = fileOf(kingAt);
     const beside = Math.abs(fileOf(move.to) - f) <= 1;
     // A pawn that walks up to the other king, with queens on the board.
-    if (beside && fits(kingAt) && !endgame && rankFor(kingAt, foe) <= 1 && rankFor(move.to, c) >= 3 && !fits2(b0, c, move.to) && b1.pieces(c).some((p) => p.type === "q")) add("storms", rankFor(move.to, c) >= 4 ? 56 : 48, [{ type: "k", square: kingAt }]);
+    if (beside && kingOnWing(kingAt) && !endgame && rankFor(kingAt, foe) <= 1 && rankFor(move.to, c) >= 3 && !onOwnKingFileOrAdjacent(b0, c, move.to) && b1.pieces(c).some((p) => p.type === "q")) add("storms", rankFor(move.to, c) >= 4 ? 56 : 48, [{ type: "k", square: kingAt }]);
     // One step more and it hits a piece.
     const up = squareAt(fileOf(move.to), Number(move.to[1]) - 1 + (c === "w" ? 1 : -1));
     if (up && !b1.get(up) && b1.bestExchange(move.to, foe) <= 0) {
@@ -246,7 +246,7 @@ export function meritsOf(line: Ply[], taken: Square | null = null): Merit[] {
 
   // Taking back opens the file their own king still stands on.
   const home = fileOf(kingAt);
-  if (move.captured && next?.capturedOn === move.to && next.piece === "p" && fileOf(next.from) === home && home >= 3 && home <= 4 && fileFree(new Board(next.after), home)
+  if (move.captured && next?.capturedOn === move.to && next.piece === "p" && fileOf(next.from) === home && home >= 3 && home <= 4 && openFile(new Board(next.after), home)
     && line.slice(2, 11).some((p) => p.color === c && (p.piece === "r" || p.piece === "q") && fileOf(p.to) === home)) add("clears", 59, [], [squareAt(home, 0)!]);
   // A pawn that takes lets its own bishop out.
   if (move.piece === "p" && move.captured && !gone) {
@@ -270,15 +270,14 @@ export function meritsOf(line: Ply[], taken: Square | null = null): Merit[] {
   return out.sort((x, y) => y.weight - x.weight);
 }
 
-const fileFree = (b: Board, f: number): boolean => !(["w", "b"] as const).some((x) => b.pieces(x).some((p) => p.type === "p" && fileOf(p.square) === f));
 const castlesNow = (p: Ply): boolean => p.san.startsWith("O-O");
 /** The pawn covers its own king: pushing it is no attack. */
-const fits2 = (b: Board, c: Color, s: Square): boolean => { const k = b.king(c); return !!k && Math.abs(fileOf(k) - fileOf(s)) <= 1; };
+const onOwnKingFileOrAdjacent = (b: Board, c: Color, s: Square): boolean => { const k = b.king(c); return !!k && Math.abs(fileOf(k) - fileOf(s)) <= 1; };
 const minorOrMore = (t: string): boolean => t !== "p" && t !== "k";
 const rights = (fen: string, c: Color): boolean => (c === "w" ? /[KQ]/ : /[kq]/).test(fen.split(" ")[2] ?? "");
 
 /** A king behind its own pawns, not one that is walking about. */
-const fits = (s: Square): boolean => fileOf(s) >= 5 || fileOf(s) <= 2;
+const kingOnWing = (s: Square): boolean => fileOf(s) >= 5 || fileOf(s) <= 2;
 
 const keyOf = (m: Merit): string => {
   const kind = m.kind === "kicks" ? "hits" : m.kind;
@@ -362,7 +361,11 @@ function whatFalls(a: Ply[], b: Ply[], better: Merit[]): Merit[] {
   });
   for (const s of gone) {
     if (s === b[0]!.to || out.some((m) => m.pieces[0]?.square === s)) continue;
-    if (b1.attacks(b[0]!.to).includes(s) && b1.attackers(s, me === "w" ? "b" : "w").length) out.push({ kind: "guards", weight: 66, pieces: [{ type: b0.get(s)!.type, square: s }], squares: [] });
+    const guard = b[0]!.to;
+    if (b1.attacks(guard).includes(s) && b1.legal(guard, s) && b1.attackers(s, opposite(me)).length
+      && b1.bestExchange(s, opposite(me)) <= 0) {
+      out.push({ kind: "guards", weight: 66, pieces: [{ type: b0.get(s)!.type, square: s }], squares: [] });
+    }
   }
   // "Protects f2" and "saves the pawn on f2" are one thing.
   return out.filter((m, i) => !((m.kind === "saves" || m.kind === "guards") && out.some((n, j) => j !== i && (n.kind === "saves" || n.kind === "guards") && n.pieces[0]!.square === m.pieces[0]!.square && (n.weight > m.weight || (n.weight === m.weight && j < i)))));
@@ -394,7 +397,7 @@ export function meritsOfBoth({ fen, san, reply, best, idle, taken = null }: Line
   // The reply can force a concession without playing out the mate. Compare
   // the opponent's own turns, including the position before the reply.
   const replyMove = a[1];
-  if (replyMove && !replyMove.check && b[0]) {
+  if (replyMove && !replyMove.check && b[0] && replyMove.san !== b[1]?.san) {
     const pass = passFen(replyMove.after);
     if (pass && mateInOne(new Chess(pass)) && !mateInOne(new Chess(replyMove.before)) && !mateInOne(new Chess(b[0].after))) {
       answer.push({ kind: "threatMate", weight: 96, pieces: [], squares: [] });

@@ -2,7 +2,7 @@ import type { Color, PieceSymbol, Square } from "chess.js";
 import type { Audience, Language } from "../types.js";
 import { deForm, pieceNames, ruForm, ruPlural, ukForm, ukPlural } from "./locales.js";
 import type { Balance, Fall } from "./reasons-balance.js";
-import { Board, playLine } from "./reasons-board.js";
+import { Board, playLine, type Ply } from "./reasons-board.js";
 import type { Merit } from "./reasons-merit.js";
 import { TAILS, type TailCtx } from "./reasons-tails.js";
 import type { Reason, ReasonCode } from "./reasons-types.js";
@@ -46,7 +46,7 @@ interface Words {
   after: string; afterLater: string; better: string; betterLater: string;
   mate: Say; mateNow: Say; mateUnseen: Say; betterMates: string;
   backRank: Say; promotion: Say;
-  canTake: Say; takes: Say; takesBack: Say; threatened: Say; guardGone: Say; lineOpen: Say; costly: Say;
+  canTake: Say; takes: (x: Pick<Ctx, "by" | "n" | "a">) => string; takesBack: Say; threatened: Say; guardGone: Say; lineOpen: Say; costly: Say;
   fork: Say; pin: Say; pinnedGuard: Say; skewer: Say; discovered: Say; guardTaken: Say; twoJobs: Say; trapped: Say;
   threat: Say; threatOn: Say; threatMate: string; comes: Say; comesMate: Say;
   coverPawn: Say; coverKing: Say; coverLost: Say; dragged: Say; escape: Say; noCastle: Say; noCastleLater: Say; castleNow: Say;
@@ -679,6 +679,19 @@ export function stormText(s: { pawn: PieceRef; to: Square; king: PieceRef }, lan
   return `${V.later}${V.goes(lang === "de" ? cap(pawn) : pawn, s.to)}${joined(true, meritTail({ kind: "storms", pieces: [s.king], squares: [], weight: 0 }, lang, aud), lang)}.`;
 }
 
+function lineCapture(p: Ply, index: number, lang: Language, aud: Audience): string | null {
+  if (!p.captured || !p.capturedOn) return null;
+  const body = takenBody({
+    by: { type: p.piece, square: p.from },
+    victim: { type: p.captured, square: p.capturedOn },
+  }, lang, aud);
+  return index < 2 ? storyText(lang).after(body) : laterCapture(body, lang);
+}
+
+function laterCapture(body: string, lang: Language): string {
+  return `${(TAILS[lang] ?? TAILS.en).later}${lang === "de" ? cap(body) : body}.`;
+}
+
 /** The capture in `line` that takes a `type` from the side to move second, when
  *  both pieces already stand there: "A few moves later, the rook on f8 takes the pawn on f3." */
 export function fallText(fen: string, line: string[], type: PieceSymbol, lang: Language, aud: Audience): string | null {
@@ -691,12 +704,7 @@ export function fallText(fen: string, line: string[], type: PieceSymbol, lang: L
       && !plies.slice(0, j).some((q) => q.from === p.from || q.to === p.from || q.to === p.capturedOn || q.from === p.capturedOn);
   });
   if (i < 0) return null;
-  const p = plies[i]!;
-  const W = WORDS[lang] ?? WORDS.en;
-  const say = (t: PieceSymbol, s: Square, o: boolean) => W.piece(t, s, o, lang, aud);
-  const x = { by: say(p.piece, p.from, false), n: () => say(type, p.capturedOn!, false), a: () => say(type, p.capturedOn!, true) } as unknown as Ctx;
-  const body = W.takes(x);
-  return i < 2 ? storyText(lang).after(body) : `${(TAILS[lang] ?? TAILS.en).later}${lang === "de" ? cap(body) : body}.`;
+  return lineCapture(plies[i]!, i, lang, aud);
 }
 
 /** The capture that sets two lines from the same position apart: `line` ends
@@ -716,18 +724,13 @@ export function soonText(fen: string, line: string[], other: string[], by: 0 | 1
     return mine.length > 1 && Math.min(...mine) - most >= 1;
   });
   if (i < 0) return null;
-  const p = plies[i]!;
-  const W = WORDS[lang] ?? WORDS.en;
-  const say = (t: PieceSymbol, s: Square, o: boolean) => W.piece(t, s, o, lang, aud);
-  const x = { by: say(p.piece, p.from, false), n: () => say(p.captured!, p.capturedOn!, false), a: () => say(p.captured!, p.capturedOn!, true) } as unknown as Ctx;
-  const body = W.takes(x);
-  return i < 2 ? storyText(lang).after(body) : `${(TAILS[lang] ?? TAILS.en).later}${lang === "de" ? cap(body) : body}.`;
+  return lineCapture(plies[i]!, i, lang, aud);
 }
 
-export function takenBody(f: Fall, lang: Language, aud: Audience): string {
+export function takenBody(f: Pick<Fall, "by" | "victim">, lang: Language, aud: Audience): string {
   const W = WORDS[lang] ?? WORDS.en;
   const say = (p: PieceRef, o: boolean) => W.piece(p.type, p.square, o, lang, aud);
-  return W.takes({ by: say(f.by, false), n: () => say(f.victim, false), a: () => say(f.victim, true) } as unknown as Ctx);
+  return W.takes({ by: say(f.by, false), n: () => say(f.victim, false), a: () => say(f.victim, true) });
 }
 
 /** How a reason ends, when it says who has won what. */
@@ -741,7 +744,7 @@ export function countOf(r: Reason, lang: Language, aud: Audience, view: ReasonVi
 export function takenText(f: Fall, soon: boolean, lang: Language, aud: Audience, first = false): string {
   const body = takenBody(f, lang, aud);
   if (first) return `${(WORDS[lang] ?? WORDS.en).afterLater}${lang === "de" ? cap(body) : body}.`;
-  return soon ? storyText(lang).then(body) : `${(TAILS[lang] ?? TAILS.en).later}${lang === "de" ? cap(body) : body}.`;
+  return soon ? storyText(lang).then(body) : laterCapture(body, lang);
 }
 
 /** "In the end you win a rook, and in return the opponent wins a knight." */

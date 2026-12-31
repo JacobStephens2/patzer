@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { AnalysisEngine } from '../src/chess/engine.js';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -142,6 +143,61 @@ describe('what sounds like a cause and is none', () => {
   it('a rook and a knight more with a score of three pawns', () => {
     expect(believable(300, 0, 8)).toBe(false);
     expect(believable(300, 0, 3)).toBe(true);
+  });
+});
+
+describe('the engine budget for an explanation', () => {
+  const input = {
+    fen: new Chess().fen(), played_san: 'a3', best_san: 'e4', classification: 'inaccuracy' as const, userId: 2, ownMove: false,
+  };
+  const session = async () => {
+    const factory = await import('../src/chess/engine.js');
+    const search = vi.fn<AnalysisEngine['evaluateMulti']>(async () => ({
+      cp: 20, mate: null, depth: 12, pv: [], bestMoveUci: null, candidates: [{ cp: 20, mate: null, pv: [], multipv: 1 }],
+    }));
+    const quit = vi.fn(async () => {});
+    const create = vi.spyOn(factory, 'createAnalysisEngine').mockReturnValue({
+      kind: 'local', start: async () => {}, setOption: async () => {}, newGame: async () => {}, evaluateMulti: search, quit,
+    });
+    return { create, search, quit };
+  };
+  const explain = () => coaching.explainCoaching(input, 'en', 'beginner');
+
+  it('reuses positions across batches and closes the engine once', async () => {
+    const { create, search, quit } = await session();
+    try {
+      const c = await explain();
+      const queries = search.mock.calls.map(([fen, , n]) => [fen, n].join(' '));
+      expect(queries.length).toBeGreaterThan(2);
+      expect(new Set(queries).size).toBe(queries.length);
+      expect(create).toHaveBeenCalledOnce();
+      expect(quit).toHaveBeenCalledOnce();
+      expect(c.eval_before_cp).toBe(20);
+    } finally {
+      create.mockRestore();
+    }
+  });
+
+  it.each(['expiry', 'rejection'])('keeps completed evaluations and closes the engine on %s', async (end) => {
+    const { create, search, quit } = await session();
+    vi.useFakeTimers();
+    try {
+      search.mockImplementationOnce(async () => {
+        await new Promise<void>((resolve) => setTimeout(resolve, 5000));
+        return { cp: 50, mate: null, depth: 12, pv: [], bestMoveUci: null, candidates: [{ cp: 50, mate: null, pv: [], multipv: 1 }] };
+      }).mockImplementationOnce(async () => {
+        if (end === 'rejection') throw new Error('engine stopped');
+        return new Promise<never>(() => {});
+      });
+      const pending = explain();
+      await vi.advanceTimersByTimeAsync(6000);
+      expect(await pending).toMatchObject({ eval_before_cp: 50, eval_after_cp: null });
+      expect(search).toHaveBeenCalledTimes(2);
+      expect(quit).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+      create.mockRestore();
+    }
   });
 });
 

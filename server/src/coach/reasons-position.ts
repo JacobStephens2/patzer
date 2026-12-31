@@ -88,7 +88,7 @@ export function shield(b: Board, c: Color): Square[] {
   return pawns(b, c).filter((s) => Math.abs(fileOf(s) - fileOf(k)) <= 1 && rankFor(s, c) - rankFor(k, c) >= 1 && rankFor(s, c) - rankFor(k, c) <= 2);
 }
 
-const openFile = (b: Board, f: number): boolean => ![...pawns(b, "w"), ...pawns(b, "b")].some((s) => fileOf(s) === f);
+export const openFile = (b: Board, f: number): boolean => ![...pawns(b, "w"), ...pawns(b, "b")].some((s) => fileOf(s) === f);
 const halfOpen = (b: Board, f: number, c: Color): boolean => !pawns(b, c).some((s) => fileOf(s) === f);
 
 const HOME: Record<Color, Partial<Record<Square, PieceSymbol>>> = {

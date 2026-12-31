@@ -7,6 +7,13 @@ import type { Language } from '../src/types.js';
 const TRADE = 'r3rk2/1pq2pp1/p1n2b1p/3p4/2pP2b1/P1P2NN1/1PQ2PPP/RB2R1K1 w - - 7 19';
 
 describe('tellStory', () => {
+  it('does not count a knight promotion as a replacement for a lost queen', () => {
+    const fen = '7k/1P6/8/8/8/5r2/Q7/6K1 w - - 0 30';
+    const story = tellStory({ fen, line: ['b8=N', 'Ra3', 'Nc6', 'Rxa2', 'Kf1'], player: 'w' }, 'en', 'beginner')!;
+    expect(story.result).toBe('the opponent wins a queen and a pawn, and in return you win a knight');
+    expect(story.gain).toEqual({ w: -7, b: 7 });
+  });
+
   it('calls a rook trade a trade', () => {
     const s = tellStory({ fen: TRADE, line: ['Rxe8+', 'Rxe8', 'Qh7'], player: 'w' }, 'en', 'beginner')!;
     expect(s.result).toBe('the pieces are traded evenly');

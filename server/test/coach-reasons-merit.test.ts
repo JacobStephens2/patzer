@@ -15,6 +15,18 @@ const kinds = (l: Merit[]) => l.map((m) => m.kind);
 const find = (l: Merit[], kind: Merit['kind']) => l.find((m) => m.kind === kind);
 
 describe('what makes an attack work', () => {
+  it('does not credit the bishop for a discovered rook check', () => {
+    const fen = '4k3/8/8/8/8/5B2/7P/3R3K w - - 0 30';
+    const { better } = both(fen, 'h3', 'Kf7', 'Bd5 Kd8 Be6+');
+    expect(kinds(better)).not.toContain('checkNext');
+  });
+
+  it('excludes a mating threat the same reply creates in both lines', () => {
+    const fen = 'r1bqk1nr/pppp1ppp/2n5/2b1p3/4P3/2N5/PPPP1PPP/R1BQKBNR w KQkq - 4 4';
+    const { answer } = both(fen, 'a3', 'Qh4 g3', 'h3 Qh4 g3');
+    expect(kinds(answer)).not.toContain('threatMate');
+  });
+
   it('shows the checking square the queen reaches after a quiet move', () => {
     const fen = 'r1b1k2r/pppp1ppp/2n5/4q1B1/2PN1Pn1/2P5/P3P1PP/R2QKB1R b KQkq - 0 11';
     const { better } = both(fen, 'Qa5', 'Qd2 Nxd4 Qxd4', 'Qe3 Qd3 Qf2+ Kd2');
@@ -149,6 +161,16 @@ describe('a pawn that falls a few moves on', () => {
 });
 
 describe('reasons that were not true', () => {
+  it('does not credit an absolutely pinned bishop with a defense it cannot make', () => {
+    const fen = 'k3r3/8/8/6p1/3B1P2/8/8/4K3 w - - 0 1';
+    const { better } = both(fen, 'Kd1', 'gxf4', 'Be3 Kb7 Kd2');
+    const board = new Chess(fen);
+    board.move('Be3');
+    board.move('gxf4');
+    expect(board.moves()).not.toContain('Bxf4');
+    expect(kinds(better)).not.toContain('guards');
+  });
+
   it('accounts for a countercapture on a different square before calling a bishop free', () => {
     const fen = '8/p2kp2Q/2p1bp1n/8/1q1PP3/8/1B1P1PPP/4KB1R b K - 0 18';
     const { better } = both(fen, 'Bg8', 'Qxh6 Qxb2', 'Qxb2 Qxh6 Qb1+ Ke2 Bc4+ Kf3 Bxf1 Qe3 f5 h3 Be2+ Kxe2 Qxh1 d5');
