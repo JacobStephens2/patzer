@@ -93,7 +93,9 @@ export default function ReviewTeacher(p: Props) {
         {t(demo.kind === 'played' ? 'review.teacher.demo.played' : 'review.teacher.demo.better')}
       </div>
     );
-    body = done ? sentence(demo.story.result) : shown ? sentence(`${shown.who}: ${shown.text}`) : '…';
+    // A line that stops before the pieces settle has no result to tell; its
+    // last move stays in the bubble rather than an empty one.
+    body = done && demo.story.result ? sentence(demo.story.result) : shown ? sentence(`${shown.who}: ${shown.text}`) : '…';
   } else if (p.moment) {
     const m = p.moment.move;
     const s = CLASS_STYLE[m.classification];

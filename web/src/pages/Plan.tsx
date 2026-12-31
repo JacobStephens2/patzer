@@ -1,4 +1,5 @@
-// Plan — weekly improvement goals derived from the user's recent play.
+// Plan — the habit you are working on (components/HabitCard.tsx), then weekly
+// improvement goals derived from the user's recent play.
 // The backend curates 3-5 goals each week (puzzles to solve, openings to
 // rep, etc.). The user can regenerate to refresh the active set.
 
@@ -31,6 +32,7 @@ interface PlanGoal {
 }
 
 import { api } from '../api';
+import HabitCard from '../components/HabitCard';
 
 const CTA_HREF: Record<GoalKind, { href: string; label: string }> = {
   puzzles_solve: { href: '/train', label: 'Train' },
@@ -71,27 +73,17 @@ export default function Plan() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="page-h1 flex items-center gap-2">
-            <ListChecks className="h-6 w-6 text-board-dark" />
-            {t('plan.title', { defaultValue: 'Improvement plan' })}
-          </h1>
-          <p className="page-sub">
-            {t('plan.subtitle', { defaultValue: 'A focused set of weekly goals based on your recent play.' })}
-          </p>
-        </div>
-        <button
-          onClick={() => regen.mutate()}
-          disabled={regen.isPending}
-          className="btn-secondary text-sm"
-        >
-          <RefreshCw className={`h-4 w-4 ${regen.isPending ? 'animate-spin' : ''}`} />
-          {regen.isPending
-            ? t('plan.regenerating', { defaultValue: 'Regenerating…' })
-            : t('plan.regenerate', { defaultValue: 'Regenerate' })}
-        </button>
+      <header>
+        <h1 className="page-h1 flex items-center gap-2">
+          <ListChecks className="h-6 w-6 text-board-dark" />
+          {t('plan.title', { defaultValue: 'Improvement plan' })}
+        </h1>
+        <p className="page-sub">
+          {t('plan.subtitle', { defaultValue: 'A focused set of weekly goals based on your recent play.' })}
+        </p>
       </header>
+
+      <HabitCard />
 
       {total === 0 ? (
         <div className="card flex flex-col items-center gap-3 p-10 text-center">
@@ -109,6 +101,19 @@ export default function Plan() {
         </div>
       ) : (
         <>
+          {/* Next to the goals it makes anew; the habit above is not up for a re-roll. */}
+          <div className="flex justify-end">
+            <button
+              onClick={() => regen.mutate()}
+              disabled={regen.isPending}
+              className="btn-secondary text-sm"
+            >
+              <RefreshCw className={`h-4 w-4 ${regen.isPending ? 'animate-spin' : ''}`} />
+              {regen.isPending
+                ? t('plan.regenerating', { defaultValue: 'Regenerating…' })
+                : t('plan.regenerate', { defaultValue: 'Regenerate' })}
+            </button>
+          </div>
           {groups.active.length > 0 && (
             <section className="space-y-3">
               <SectionHeader

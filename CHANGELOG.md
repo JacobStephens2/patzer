@@ -6,6 +6,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: the Coach checks what it says, and says why
+
+- **A real reason for quiet mistakes.** "The pieces are traded evenly, your position is then slightly worse" told nobody anything. The Coach now looks for the cause: the fork two moves later, the piece that had two jobs, the defender that left, the capture that was missed, the move the better one would have stopped. When it cannot prove one, it says so instead of guessing.
+- **Every sentence is checked against the board.** What the AI model writes in explanations, hints, follow-ups and Game Reviews is compared with the position and the engine's lines before you see it. A sentence that does not hold is replaced by one that does, in all nine languages, with any model, including a small local one. Hints now appear in one piece instead of word by word, because they are checked first.
+- **Wins and losses are counted once the pieces settle**, so a queen traded for a rook and a knight is no longer called winning a queen, and a chance that was only slightly better is no longer called a missed win.
+- Saved Game Reviews are rewritten the next time you open them.
+
+### Added: one habit to work on
+
+- **Improvement plan** picks one of your costliest mistakes lately, shows a position from your own game, and gives a short daily drill made from your own positions first. After more games it shows how often the mistake happened before and since. It works without an AI model.
+- It only says a habit is fixed when the games really show it; otherwise you see the plain counts.
+- For admins: the first visit after the update reads each player's analyzed games once. `server/scripts/habit-report.ts` and `habit-levels.ts` show how the habits and the usual rates were measured.
+
+### Fixed: paying for Coach answers nobody saw
+
+- In Play, the server asked the AI model for a comment after every mistake and sent it in a message the browser never read. That call is gone.
+- The opponent's reply no longer throws away the explanation being written and asks for it again, and moving on from an explanation now stops the model.
+- An explanation you have already seen is shown again without a new call.
+- A slow answer no longer fails behind a reverse proxy that closes quiet connections.
+
 ## [7.37.1] — 2026-12-25
 
 ### Security: password-reset links can no longer be poisoned by a spoofed Host header (#178)

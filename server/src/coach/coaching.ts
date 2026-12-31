@@ -1,4 +1,4 @@
-import { Chess } from "chess.js";
+import { Chess, type Square } from "chess.js";
 import { cpToWinPct } from "../chess/classifier.js";
 import { createAnalysisEngine } from "../chess/engine.js";
 import { hasBackRankSignature } from "../chess/phases.js";
@@ -7,8 +7,12 @@ import { pieceNames, ruPlural, ukPlural, verdictPhrase } from "./locales.js";
 import { sanToNatural } from "./moves.js";
 import { evaluationStateNatural } from "./facts-utils.js";
 import { mistakeKind, missedInTrainer, playerMemory, weakestPhase, type MistakeKind, type PlayerMemory } from "./memory.js";
-import { moveMotifs, positionFeatures, type MoveMotifs, type PieceRef } from "./tactics.js";
+import { VALUE, moveMotifs, positionFeatures, type MoveMotifs, type PieceRef } from "./tactics.js";
 import { startCoachSpan } from "./traces.js";
+import { habitLine, habitTip } from "./habits-text.js";
+import { SMALL, lossOf } from "./reasons-share.js";
+import { TELLING, alsoText, answerText, balanceOf, balanceText, betterText, harvest, countOf, takenBody, takenText, fallText, soonText, findReasons, habitOf, meritsOfBoth, moveWithMerit, moveWithMerits, plainReasons, reasonText, runnerTip, stormText, type Merit, type Reason, type ReasonInput } from "./reasons.js";
+import { passFen } from "./reasons-board.js";
 import { pieceInList, storyFacts, storyText, tellStory, type Story } from "./story.js";
 
 // What turns the coach from a narrator into a coach. For the move being
@@ -37,50 +41,79 @@ export type CoachEngineBatch = (reqs: { fen: string; n: number }[]) => Promise<(
 const COACH_DEPTH = 12;
 const COACH_ENGINE_TIMEOUT_MS = 6000;
 
+/** One engine for everything one explanation asks. */
+interface CoachSession {
+  evaluate: CoachEngineBatch;
+  close: () => void;
+}
+
 /**
- * Evaluate every requested position on ONE engine process.
+ * One engine process for a whole explanation.
  *
  * Spawning the bundled Stockfish costs ~250 ms of UCI handshake and a 76 MB
- * image before it searches anything. explainCoaching wants two positions (the
- * one before the move and the one after), and asking for them as two separate
- * calls meant two concurrent children per explained move — twelve engine
- * startups for a game review with six key moments.
+ * image before it searches anything. explainCoaching wants the position before
+ * the move, the one after, and then a few more whose choice depends on those
+ * two (what if the king stood elsewhere?), so the process stays open between
+ * the questions instead of starting anew. One process and one core is what the
+ * small boxes this project targets can spare: the long-lived analysis engine
+ * runs there too.
  *
- * Measured, this is not about latency: the two spawns did overlap, so one
- * explainCoaching takes about as long either way (~340 ms vs ~356 ms here). It
- * halves what the coach costs while it runs — one process and one core instead
- * of two — which is what matters on the small boxes this project targets, where
- * those children also competed with the long-lived analysis engine.
- *
- * The timeout is the budget for the whole batch. On expiry the positions that
- * did finish are returned and the rest come back null — partial facts still
- * coach better than none.
+ * The timeout is the budget for the whole session. When it is used up, the
+ * positions that did finish are returned and the rest come back null: partial
+ * facts still coach better than none.
  */
-const stockfishLinesBatch: CoachEngineBatch = async (reqs) => {
-  if (!reqs.length) return [];
-  const engine = createAnalysisEngine();
-  const out: (EngineLine[] | null)[] = reqs.map(() => null);
+function stockfishSession(): CoachSession {
+  let engine: ReturnType<typeof createAnalysisEngine> | null = null;
+  let started: Promise<void> | null = null;
+  let over = false;
   let timer: NodeJS.Timeout | undefined;
-  try {
-    const run = (async () => {
-      await engine.start();
-      await engine.setOption("Threads", "1");
-      await engine.setOption("Hash", "16");
-      for (const [i, req] of reqs.entries()) {
-        const r = await engine.evaluateMulti(req.fen, COACH_DEPTH, req.n);
-        out[i] = r.candidates.map((c) => ({ cp: c.cp, mate: c.mate, pv: c.pv }));
+  let expire = () => {};
+  const timeout = new Promise<void>((res) => { expire = res; });
+  const start = async () => {
+    engine = createAnalysisEngine();
+    await engine.start();
+    await engine.setOption("Threads", "1");
+    await engine.setOption("Hash", "16");
+  };
+  return {
+    evaluate: async (reqs) => {
+      const out: (EngineLine[] | null)[] = reqs.map(() => null);
+      if (!reqs.length || over) return out;
+      timer ??= setTimeout(() => { over = true; expire(); }, COACH_ENGINE_TIMEOUT_MS);
+      const run = (async () => {
+        await (started ??= start());
+        for (const [i, req] of reqs.entries()) {
+          if (over) return;
+          const r = await engine!.evaluateMulti(req.fen, COACH_DEPTH, req.n);
+          out[i] = r.candidates.map((c) => ({ cp: c.cp, mate: c.mate, pv: c.pv }));
+        }
+      })();
+      try {
+        await Promise.race([run, timeout]);
+      } catch {
+        // No engine (no Stockfish binary, hosted engine down): coach from
+        // chess.js alone rather than not at all.
+        over = true;
       }
-    })();
-    const timeout = new Promise<void>((res) => { timer = setTimeout(res, COACH_ENGINE_TIMEOUT_MS); });
-    await Promise.race([run, timeout]);
-    return out;
-  } catch {
-    // No engine (no Stockfish binary, hosted engine down): coach from
-    // chess.js alone rather than not at all.
-    return out;
+      // A search still running when the time is up fails once the engine quits.
+      run.catch(() => {});
+      return [...out];
+    },
+    close: () => {
+      over = true;
+      clearTimeout(timer);
+      expire();
+      engine?.quit().catch(() => {});
+    },
+  };
+}
+
+const stockfishLinesBatch: CoachEngineBatch = async (reqs) => {
+  const session = stockfishSession();
+  try {
+    return await session.evaluate(reqs);
   } finally {
-    clearTimeout(timer);
-    engine.quit().catch(() => {});
+    session.close();
   }
 };
 
@@ -89,7 +122,11 @@ const stockfishLines: CoachEngine = async (fen, n) => (await stockfishLinesBatch
 let coachEngine: CoachEngine = stockfishLines;
 let coachEngineBatch: CoachEngineBatch = stockfishLinesBatch;
 
-export async function evaluateCoachPositions(positions: Parameters<CoachEngineBatch>[0]) {
+const openSession = (): CoachSession => (
+  coachEngine === stockfishLines ? stockfishSession() : { evaluate: coachEngineBatch, close: () => {} }
+);
+
+export async function evaluateCoachPositions(positions: Parameters<CoachEngineBatch>[0], session?: CoachSession) {
   if (!positions.length) return [];
   const finishTrace = startCoachSpan("execute_tool stockfish", 1, () => ({
     "gen_ai.operation.name": "execute_tool",
@@ -97,7 +134,7 @@ export async function evaluateCoachPositions(positions: Parameters<CoachEngineBa
     "gen_ai.tool.call.arguments": JSON.stringify({ positions, depth: COACH_DEPTH, timeout_ms: COACH_ENGINE_TIMEOUT_MS }),
   }));
   try {
-    const lines = await coachEngineBatch(positions);
+    const lines = await (session ? session.evaluate : coachEngineBatch)(positions);
     finishTrace?.({ "gen_ai.tool.call.result": JSON.stringify(lines) }, lines.every((line) => !line?.length));
     return lines;
   } catch (error) {
@@ -187,8 +224,16 @@ interface Phrases {
   allowsMate: (m: string) => string;
   hangs: (p: string) => string;
   opponentReply: (m: string) => string;
-  /** No concrete loss to point at — see the `why` block in explainCoaching. */
-  nothingConcrete: string;
+  /** No cause could be proved — see the `why` block in explainCoaching. */
+  smallSlip: string;
+  noOneCause: string;
+  /** In front of a cause that explains less than half of the loss. */
+  partOnly: string;
+  alreadyLost: string;
+  /** The verdict on a missed mate or piece when the game is won all the same. */
+  stillWinning: string;
+  /** The verdict on a missed chance that was not a win yet. */
+  goodChance: string;
   /** A missed chance: the move was safe, the better one won something. */
   missedChance: string;
   /** How to name whose move each ply of an engine line is. */
@@ -218,7 +263,12 @@ const PHRASES: Record<Language, Phrases> = {
     allowsMate: (m) => `This move lets the opponent checkmate at once: ${m}.`,
     hangs: (p) => `Left unprotected after this move: ${p}. The opponent can win material.`,
     opponentReply: (m) => `The opponent's best answer and what follows: ${m}.`,
-    nothingConcrete: "This move gives nothing away and allows no checkmate — it is simply weaker than the best move.",
+    smallSlip: "This is a small positional slip: no single thing goes wrong, the better move just leaves a somewhat better position.",
+    noOneCause: "No single capture or threat explains why this move is worse: the reason only shows several moves later.",
+    partOnly: "The full reason only shows several moves later, but one part of it is clear.",
+    alreadyLost: "The position was already losing before this move, and this makes it harder still.",
+    stillWinning: "a missed chance to win faster — the position is still winning",
+    goodChance: "a missed chance — a much stronger move was available",
     missedChance: "What matters here is not what this move did but what it missed: the better move below wins something.",
     side: { you: "you", opponent: "the opponent", white: "White", black: "Black" },
     reasons: {
@@ -262,7 +312,12 @@ const PHRASES: Record<Language, Phrases> = {
     allowsMate: (m) => `تسمح هذه النقلة للخصم بتنفيذ كش مات فورًا: ${m}.`,
     hangs: (p) => `قطع بقيت دون حماية بعد هذه النقلة: ${p}. يستطيع الخصم كسب قطع.`,
     opponentReply: (m) => `أفضل رد للخصم وما يليه: ${m}.`,
-    nothingConcrete: "لا تخسر هذه النقلة قطعًا ولا تسمح بكش مات؛ لكنها أضعف من أفضل نقلة.",
+    smallSlip: "هذه هفوة صغيرة في الوضعية: لا يوجد سبب واحد واضح، لكن النقلة الأفضل تترك وضعية أفضل قليلًا.",
+    noOneCause: "لا يوجد أخذ واحد أو تهديد واحد يفسر لماذا هذه النقلة أسوأ: السبب يظهر فقط بعد عدة نقلات.",
+    partOnly: "السبب الكامل يظهر فقط بعد عدة نقلات، لكن جزءًا منه واضح.",
+    alreadyLost: "كانت الوضعية خاسرة قبل هذه النقلة، وهي الآن أصعب.",
+    stillWinning: "فاتت فرصة للفوز بسرعة أكبر — ما زالت الوضعية رابحة",
+    goodChance: "فرصة ضائعة — كانت هناك نقلة أقوى بكثير",
     missedChance: "المهم هنا ما فوّتته النقلة: النقلة الأفضل أدناه تحقق مكسبًا.",
     side: { you: "أنت", opponent: "الخصم", white: "الأبيض", black: "الأسود" },
     reasons: {
@@ -270,7 +325,7 @@ const PHRASES: Record<Language, Phrases> = {
       check: "تهدد الملك بكش", castles: "تنقل الملك إلى الأمان", develops: "تطور قطعة",
       wins: (p) => `تكسب قطعًا (${p})`, fork: (ps) => `تهاجم قطعتين في وقت واحد (${ps})`,
       trades: (p) => `تبادل للقطع — يسترد الخصم القطعة (${p})`,
-      saves: (p) => `تنقذ قطعة مهددة (${p})`, threatens: (p) => `تهاجم قطعة غير محمية (${p})`,
+      saves: (p) => `تنقذ قطعة مهددة (${p})`, threatens: (p) => `تهاجم قطعة ضعيفة الحماية (${p})`,
     },
     quiet: "نقلة هادئة تحسن الوضعية",
     takeaway: {
@@ -307,7 +362,12 @@ const PHRASES: Record<Language, Phrases> = {
     allowsMate: (m) => `این حرکت به حریف اجازه می‌دهد فوراً مات کند: ${m}.`,
     hangs: (p) => `بعد از این حرکت بی‌دفاع ماند: ${p}. حریف می‌تواند مهره ببرد.`,
     opponentReply: (m) => `بهترین پاسخ حریف و ادامه‌اش: ${m}.`,
-    nothingConcrete: "این حرکت چیزی از دست نمی‌دهد و اجازهٔ مات هم نمی‌دهد — فقط از بهترین حرکت ضعیف‌تر است.",
+    smallSlip: "این یک لغزش کوچک موقعیتی است: یک اشکال مشخص وجود ندارد، فقط حرکت بهتر موقعیت کمی بهتری می‌دهد.",
+    noOneCause: "هیچ زدن یا تهدید تکی توضیح نمی‌دهد چرا این حرکت بدتر است: دلیلش چند حرکت بعد معلوم می‌شود.",
+    partOnly: "دلیل کامل چند حرکت بعد معلوم می‌شود، اما یک بخش آن روشن است.",
+    alreadyLost: "موقعیت پیش از این حرکت هم بازنده بود و حالا سخت‌تر هم شده است.",
+    stillWinning: "راه سریع‌تری برای برد از دست رفت — موقعیت هنوز برنده است",
+    goodChance: "یک فرصت از دست رفته — حرکت بسیار قوی‌تری وجود داشت",
     missedChance: "مهم اینجا کاری نیست که این حرکت کرد، بلکه چیزی است که از دست داد: حرکت بهتر پایین چیزی می‌برد.",
     side: { you: "تو", opponent: "حریف", white: "سفید", black: "سیاه" },
     reasons: {
@@ -351,7 +411,12 @@ const PHRASES: Record<Language, Phrases> = {
     allowsMate: (m) => `След този ход противникът дава мат веднага: ${m}.`,
     hangs: (p) => `Остава без защита след хода: ${p}. Противникът може да спечели материал.`,
     opponentReply: (m) => `Най-силният отговор на противника и продължението: ${m}.`,
-    nothingConcrete: "Този ход не подарява нищо и не допуска мат — той просто е по-слаб от най-добрия.",
+    smallSlip: "Това е малка позиционна неточност: няма едно конкретно нещо, просто по-добрият ход оставя малко по-добра позиция.",
+    noOneCause: "Няма една заплаха или едно вземане, които да обясняват защо този ход е по-слаб: причината се вижда чак след няколко хода.",
+    partOnly: "Цялата причина се вижда чак след няколко хода, но една част е ясна.",
+    alreadyLost: "Позицията беше губеща още преди този ход, а с него става още по-трудна.",
+    stillWinning: "пропуснат по-бърз път към победата — позицията все още е печеливша",
+    goodChance: "пропуснат шанс — имаше много по-силен ход",
     missedChance: "Важното тук не е какво направи ходът, а какво пропусна: по-добрият ход по-долу печели нещо.",
     side: { you: "ти", opponent: "противникът", white: "белите", black: "черните" },
     reasons: {
@@ -395,7 +460,12 @@ const PHRASES: Record<Language, Phrases> = {
     allowsMate: (m) => `Esta jugada permite al rival dar mate de inmediato: ${m}.`,
     hangs: (p) => `Queda sin protección tras esta jugada: ${p}. El rival puede ganar material.`,
     opponentReply: (m) => `La mejor respuesta del rival y la continuación: ${m}.`,
-    nothingConcrete: "Esta jugada no regala nada ni permite mate: simplemente es más débil que la mejor.",
+    smallSlip: "Es un pequeño desliz posicional: no falla nada concreto, solo que la jugada mejor deja una posición algo mejor.",
+    noOneCause: "Ninguna captura ni amenaza explica por sí sola por qué esta jugada es peor: el motivo solo se ve varias jugadas después.",
+    partOnly: "El motivo completo solo se ve varias jugadas después, pero una parte está clara.",
+    alreadyLost: "La posición ya era perdedora antes de esta jugada, y así se vuelve aún más difícil.",
+    stillWinning: "una victoria más rápida perdida — la posición sigue siendo ganadora",
+    goodChance: "una oportunidad perdida: había una jugada mucho más fuerte disponible",
     missedChance: "Lo importante aquí no es lo que hizo esta jugada, sino lo que se perdió: la jugada mejor de abajo gana algo.",
     side: { you: "tú", opponent: "el rival", white: "las blancas", black: "las negras" },
     reasons: {
@@ -439,7 +509,12 @@ const PHRASES: Record<Language, Phrases> = {
     allowsMate: (m) => `Nach diesem Zug kann der Gegner sofort mattsetzen: ${m}.`,
     hangs: (p) => `Nach diesem Zug ungedeckt: ${p}. Der Gegner kann Material gewinnen.`,
     opponentReply: (m) => `Die beste Antwort des Gegners und die Fortsetzung: ${m}.`,
-    nothingConcrete: "Dieser Zug verschenkt nichts und erlaubt kein Matt — er ist einfach schwächer als der beste Zug.",
+    smallSlip: "Das ist eine kleine positionelle Ungenauigkeit: Es gibt nicht den einen Fehler, der bessere Zug führt nur zu einer etwas besseren Stellung.",
+    noOneCause: "Kein einzelnes Schlagen und keine einzelne Drohung erklärt, warum dieser Zug schlechter ist: Der Grund zeigt sich erst einige Züge später.",
+    partOnly: "Der ganze Grund zeigt sich erst einige Züge später, aber ein Teil ist klar.",
+    alreadyLost: "Die Stellung war schon vor diesem Zug verloren, und jetzt wird es noch schwerer.",
+    stillWinning: "ein schnellerer Gewinn verpasst — die Stellung ist weiterhin gewonnen",
+    goodChance: "eine verpasste Chance — es gab einen viel stärkeren Zug",
     missedChance: "Wichtig ist hier nicht, was dieser Zug getan hat, sondern was er verpasst hat: Der bessere Zug unten gewinnt etwas.",
     side: { you: "du", opponent: "der Gegner", white: "Weiß", black: "Schwarz" },
     reasons: {
@@ -483,7 +558,12 @@ const PHRASES: Record<Language, Phrases> = {
     allowsMate: (m) => `После этого хода соперник сразу ставит мат: ${m}.`,
     hangs: (p) => `После этого хода без защиты остаётся: ${p}. Соперник может выиграть материал.`,
     opponentReply: (m) => `Лучший ответ соперника и продолжение: ${m}.`,
-    nothingConcrete: "Этот ход ничего не отдаёт и не допускает мата — он просто слабее лучшего.",
+    smallSlip: "Это небольшая позиционная неточность: одной ясной причины нет, просто лучший ход даёт чуть лучшую позицию.",
+    noOneCause: "Одним взятием или одной угрозой не объяснить, почему этот ход хуже: причина видна только через несколько ходов.",
+    partOnly: "Вся причина видна только через несколько ходов, но одна часть ясна.",
+    alreadyLost: "Позиция была проиграна ещё до этого хода, а теперь стало ещё труднее.",
+    stillWinning: "упущен более быстрый выигрыш — позиция всё ещё выигрышная",
+    goodChance: "упущенная возможность — был гораздо более сильный ход",
     missedChance: "Здесь важно не то, что сделал этот ход, а то, что он упустил: лучший ход ниже что-то выигрывает.",
     side: { you: "ты", opponent: "соперник", white: "белые", black: "чёрные" },
     reasons: {
@@ -527,7 +607,12 @@ const PHRASES: Record<Language, Phrases> = {
     allowsMate: (m) => `Ce coup permet à l'adversaire de mater tout de suite : ${m}.`,
     hangs: (p) => `Sans protection après ce coup : ${p}. L'adversaire peut gagner du matériel.`,
     opponentReply: (m) => `La meilleure réponse de l'adversaire et la suite : ${m}.`,
-    nothingConcrete: "Ce coup ne donne rien et ne permet aucun mat : il est simplement moins bon que le meilleur coup.",
+    smallSlip: "C'est une petite imprécision de position : il n'y a pas une cause unique, le meilleur coup laisse simplement une position un peu meilleure.",
+    noOneCause: "Aucune prise ni menace n'explique à elle seule pourquoi ce coup est moins bon : la raison n'apparaît que plusieurs coups plus tard.",
+    partOnly: "La raison complète n'apparaît que plusieurs coups plus tard, mais une partie est claire.",
+    alreadyLost: "La position était déjà perdante avant ce coup, et elle devient encore plus difficile.",
+    stillWinning: "un gain plus rapide manqué — la position reste gagnante",
+    goodChance: "une occasion manquée — un coup bien plus fort était possible",
     missedChance: "L'important ici n'est pas ce que ce coup a fait, mais ce qu'il a manqué : le meilleur coup ci-dessous gagne quelque chose.",
     side: { you: "vous", opponent: "l'adversaire", white: "les Blancs", black: "les Noirs" },
     reasons: {
@@ -571,7 +656,12 @@ const PHRASES: Record<Language, Phrases> = {
     allowsMate: (m) => `Після цього ходу суперник одразу ставить мат: ${m}.`,
     hangs: (p) => `Після цього ходу без захисту залишається: ${p}. Суперник може виграти матеріал.`,
     opponentReply: (m) => `Найкраща відповідь суперника й продовження: ${m}.`,
-    nothingConcrete: "Цей хід нічого не віддає й не допускає мату — він просто слабший за найкращий.",
+    smallSlip: "Це невелика позиційна неточність: однієї ясної причини немає, просто кращий хід дає трохи кращу позицію.",
+    noOneCause: "Одним взяттям чи однією загрозою не пояснити, чому цей хід гірший: причину видно лише через кілька ходів.",
+    partOnly: "Усю причину видно лише через кілька ходів, але одна частина зрозуміла.",
+    alreadyLost: "Позиція була програшною ще до цього ходу, а тепер стало ще важче.",
+    stillWinning: "упущено швидший виграш — позиція все ще виграшна",
+    goodChance: "втрачена нагода — був значно сильніший хід",
     missedChance: "Тут важливо не те, що зробив цей хід, а те, що він пропустив: кращий хід нижче щось виграє.",
     side: { you: "ти", opponent: "суперник", white: "білі", black: "чорні" },
     reasons: {
@@ -619,28 +709,31 @@ function pieceLabel(p: PieceRef, lang: Language, audience: Audience): string {
 }
 const pieceList = (ps: PieceRef[], lang: Language, aud: Audience) => ps.map((p) => pieceLabel(p, lang, aud)).join(", ");
 
-/** What a move achieves, most important first. Empty for a plain quiet move. */
-export function moveReasons(m: MoveMotifs, lang: Language, aud: Audience): string[] {
+/** What a move achieves, most important first. Empty for a plain quiet move.
+ *  A list of merits reads like a report, so a coach names only the first few. */
+export function moveReasons(m: MoveMotifs, lang: Language, aud: Audience, most = 1): string[] {
   const r = phrases(lang).reasons;
   const out: string[] = [];
   if (m.mate) return [r.mate];
   if (m.stopsMate) out.push(r.stopsMate);
-  if (m.fork.length) out.push(r.fork(pieceList(m.fork, lang, aud)));
+  let trade: string | null = null;
   if (m.captured) {
     // Only an unpaid-for capture wins material. A trade is said to be a trade,
     // and a capture that loses material is no reason the move is good at all —
     // the engine's evaluation already covers that.
     const net = m.captureNet ?? 0;
     if (net > 0) out.push(r.wins(pieceLabel(m.captured, lang, aud)));
-    else if (net === 0) out.push(r.trades(pieceLabel(m.captured, lang, aud)));
+    else if (net === 0) trade = r.trades(pieceLabel(m.captured, lang, aud));
   }
+  if (m.fork.length) out.push(r.fork(pieceList(m.fork, lang, aud)));
   if (m.threatensMate) out.push(r.threatensMate);
   if (m.saves.length) out.push(r.saves(pieceLabel(m.saves[0]!, lang, aud)));
   if (!m.fork.length && m.threatens.length) out.push(r.threatens(pieceLabel(m.threatens[0]!, lang, aud)));
   if (m.castles) out.push(r.castles);
+  if (trade) out.push(trade);
   if (m.develops) out.push(r.develops);
   if (m.check && !m.fork.length) out.push(r.check);
-  return out.slice(0, 3);
+  return out.slice(0, most);
 }
 
 // ─── Verdict tone ───────────────────────────────────────────────────────────
@@ -669,7 +762,19 @@ const LESSON_FOR: Record<MistakeKind, string> = {
   missed_tactic: "fork",
 };
 
-function actionsFor(kind: MistakeKind | null, fenAfter: string | null): CoachAction[] {
+/** The lesson about the very thing that went wrong. */
+const LESSON_BY_REASON: Partial<Record<Reason["code"], string>> = {
+  back_rank: "back-rank", escape_square: "back-rank", mate: "mate-in-one", fork: "fork", pin: "pin", pinned_defender: "pin",
+  skewer: "skewer", discovered_attack: "discovered", trapped_piece: "trapped", overloaded_defender: "deflection",
+  hanging_piece: "hanging", ignored_threat: "hanging", removes_defender: "defender", defender_taken: "defender",
+  king_exposed: "king-safety", lost_castling: "king-safety", king_in_center: "king-safety", king_dragged_out: "exposed-king",
+  undeveloped: "develop", lost_tempo: "develop", center: "center", promotion: "advanced-pawn", passed_pawn: "advanced-pawn",
+  opposition: "opposition", rook_behind_pawn: "rook-endings",
+};
+
+function actionsFor(kind: MistakeKind | null, fenAfter: string | null, reason: Reason | null): CoachAction[] {
+  const byReason = kind !== "allowed_mate" && reason ? LESSON_BY_REASON[reason.code] : undefined;
+  if (byReason) return [{ kind: "learn", lesson: byReason }, { kind: "train" }];
   if (!kind) return [];
   let lesson = LESSON_FOR[kind];
   // A mate against a king boxed in on its back rank is the back-rank pattern.
@@ -721,6 +826,9 @@ export interface ExplainCoaching {
   bestLine: EngineLine | undefined;
   /** What follows the move, and what would have followed the better one. */
   story: { played: Story | null; better: Story | null };
+  /** What went wrong, proved, most important first. Empty for good moves and
+   *  when nothing could be proved. */
+  reasons: Reason[];
 }
 
 /** How to name the two sides in an engine line. "You" only for the player's
@@ -736,6 +844,38 @@ function sideLabels(input: ExplainCoachingInput, P: Phrases): { us: string; them
 }
 
 export async function explainCoaching(input: ExplainCoachingInput, lang: Language, aud: Audience): Promise<ExplainCoaching> {
+  const session = openSession();
+  try {
+    return await explainWith(remember(session), input, lang, aud);
+  } finally {
+    session.close();
+  }
+}
+
+/** From here on, in centipawns, a game counts as lost or won whatever the move. */
+const LOST = -400;
+/** Reasons that only say where a piece stands. */
+const FAINT = new Set<Reason["code"]>(["passive_piece", "undeveloped", "center", "bishop_pair", "open_file", "outpost"]);
+const WON = 500;
+/** Below this the better move was good, and not yet a win. */
+const WINNING = 300;
+
+/** The same question is asked by the reasons and by what comes after them. */
+function remember(session: CoachSession): CoachSession {
+  const known = new Map<string, EngineLine[] | null>();
+  const key = (q: { fen: string; n: number }) => `${q.n} ${q.fen}`;
+  return {
+    ...session,
+    evaluate: async (reqs) => {
+      const fresh = reqs.filter((q) => !known.has(key(q)));
+      const got = fresh.length ? await session.evaluate(fresh) : [];
+      fresh.forEach((q, i) => { if (got[i]) known.set(key(q), got[i]!); });
+      return reqs.map((q) => known.get(key(q)) ?? null);
+    },
+  };
+}
+
+async function explainWith(session: CoachSession, input: ExplainCoachingInput, lang: Language, aud: Audience): Promise<ExplainCoaching> {
   const P = phrases(lang);
   const nat = (san: string, fen: string) => sanToNatural(san, fen, lang, aud);
   const tone = toneFor(input.classification);
@@ -752,13 +892,13 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
     fenAfter = c.fen();
   } catch { /* leave null */ }
 
-  // Both positions on one engine process — see stockfishLinesBatch. Asking for
+  // Both positions on one engine process — see stockfishSession. Asking for
   // them separately spawned a second Stockfish for a depth-12 single-line
   // search, which costs more to start than to run.
   const wantAfter = fenAfter !== null && !new Chess(fenAfter).isGameOver();
   const reqs = [{ fen: input.fen, n: 3 }];
   if (wantAfter) reqs.push({ fen: fenAfter!, n: 1 });
-  const lines = await evaluateCoachPositions(reqs);
+  const lines = await evaluateCoachPositions(reqs, session);
   const before = lines[0] ?? null;
   const after = wantAfter ? lines[1] ?? null : null;
 
@@ -776,10 +916,10 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
   const story = {
     played: replyLine || mates ? tellStory({
       fen: input.fen, line: [input.played_san, ...(replyLine ?? [])], previous: input.previous, player,
-      playerCp: forPlayer(after?.[0] ? -cpForMover(after[0]) : null),
+      playerCp: forPlayer(after?.[0] ? -cpForMover(after[0]) : null), whiteCp: after?.[0] && fenAfter ? whiteCp(after[0], fenAfter) : null,
     }, lang, aud) : null,
     better: betterLine && !isBest ? tellStory({
-      fen: input.fen, line: betterLine, previous: input.previous, player, playerCp: forPlayer(bestLine ? cpForMover(bestLine) : null),
+      fen: input.fen, line: betterLine, previous: input.previous, player, playerCp: forPlayer(bestLine ? cpForMover(bestLine) : null), whiteCp: bestLine ? whiteCp(bestLine, input.fen) : null,
     }, lang, aud) : null,
   };
 
@@ -787,22 +927,171 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
   // taken a rook and is taken back was traded. The played-out line knows.
   const costsNothing = !!story.played && story.played.gain[mover] >= 0;
 
+  const cpBefore = bestLine ? cpForMover(bestLine) : before?.[0] ? cpForMover(before[0]) : null;
+  const cpAfter = after?.[0] ? -cpForMover(after[0]) : null;
+  // What went wrong, from both lines and a few more questions to the engine.
+  const question: ReasonInput = {
+    fen: input.fen, san: input.played_san, bestSan, previous: input.previous,
+    ...(betterLine ? { bestPv: betterLine } : {}), ...(replyLine ? { replyPv: replyLine } : played?.allowsMate ? { replyPv: [played.allowsMate] } : {}),
+    cpBefore,
+    cpAfter,
+    ...(input.classification === "blunder" ? { atLeast: 200 } : input.classification === "mistake" || input.classification === "miss" ? { atLeast: 110 } : {}),
+  };
+  const reasons = tone === "correct" && fenAfter && !isBest ? await findReasons(question, (positions) => evaluateCoachPositions(positions, session)) : [];
+  const mainReason = reasons[0] ?? null;
+  const view = input.ownMove ? "you" : input.playerColor ? "opponent" : "color";
+  // These two sentences say "the opponent" for the side that profits; when the
+  // move was the opponent's own, that side is the reader.
+  const theirMove = view === "opponent";
+  const allowsMate = tone === "correct" && !theirMove && !!played?.allowsMate;
+  // What the better move does that this one does not, and what the answer does.
+  const merits = tone === "correct" && !isBest && fenAfter && !allowsMate
+    ? await sidesOf(session, { fen: input.fen, san: input.played_san, reply: replyLine ?? [], best: betterLine ?? [bestSan], taken: lost?.square }) : { better: [], answer: [], storm: null };
+  // What went wrong first, then what was missed. A second one only when the
+  // other side of the choice is just as concrete.
+  const second = mainReason && mainReason.gain > 0 ? reasons.find((r) => r.role !== mainReason.role && r.gain >= mainReason.gain / 2 && r.gain > 0 && r.proof === "line") ?? null : null;
+  const pick = (role: Reason["role"]) => (allowsMate ? null : [mainReason, second].find((r) => r?.role === role) ?? null);
+  const [allowed, lead] = [pick("allowed"), pick("missed")];
+  // "It reaches more squares" is no lead next to a move that stops something.
+  const missed = lead && FAINT.has(lead.code) && (merits.better[0]?.weight ?? 0) >= 44 ? null : lead;
+  // The reason already says how the line goes. Its played-out end is a fact of
+  // its own only when it adds a loss (or a win) the reason does not mention.
+  const adds = (s: Story | null, told: Reason | null, loss: boolean) =>
+    (!s || (tone === "correct" && s.gain[mover] === 0) ? null : tone !== "correct" ? s : !told?.won?.length && (loss ? s.gain[mover] < 0 : s.gain[mover] > 0) ? s : null);
+  // What is lost after the best move too is not what this move cost.
+  // Nor is a piece that was gone before it and is only taken back here.
+  const gone = takesBack && lost ? VALUE[lost.type] : 0;
+  const [bare, other] = [(story.played?.gain[mover] ?? 0) + gone, story.better?.gain[mover] ?? 0];
+  const costs = !!story.played && bare < Math.min(0, other);
+  const wins = !!story.better && other > Math.max(0, bare);
+  // A rook and a pawn for two knights leaves the count even and is still news.
+  const bargain = (s: Story | null, other: Story | null) => (tone === "correct" && s?.uneven && s.result !== other?.result ? s : null);
+  const ends = mainReason?.mateIn !== undefined || mainReason?.code === "promotion";
+  const deal = allowed?.won?.length || (allowed && !costs) ? null : bargain(story.played, story.better);
+  const ifPlayed = allowsMate || (missed && !allowed) || (tone === "correct" && ends) ? null
+    : (tone === "correct" && !costs ? null : adds(story.played, allowed, true)) ?? deal;
+  const ifBetter = missed ? null : (tone === "correct" && !wins ? null : adds(story.better, null, false)) ?? bargain(story.better, story.played);
+  if (mainReason) for (const s of [story.played, story.better]) if (s && s.gain[mover] === 0 && s.state) s.result = s.state;
+
+  // Next to a cause, "your position is then: clearly worse" is only noise.
+  const plain = (s: Story | null): Story | null => (s?.state && tone === "correct" ? { ...s, result: s.result.replace(`; ${s.state}`, "") } : s);
+
+  const small = tone === "correct" && !mainReason && !allowsMate && !isBest ? plainReasons(question) : [];
+  const inPlace = tone === "correct" && !!ifPlayed && !!mainReason && !!missed && !!bestSan;
+
+  const withMerit = (fen: string, san: string) => {
+    const m = moveMotifs(fen, san);
+    // No news when the played move stopped that mate as well.
+    if (m && played?.stopsMate) m.stopsMate = false;
+    if (m?.captured && lost?.square === m.captured.square) m.captured = null;
+    return moveWithMerit(nat(san, fen), m, reach(fen, san), lang, aud);
+  };
+
+  const named = (fen: string, san: string, list: Merit[]) => moveWithMerits(nat(san, fen), san.includes("x"), list, lang, aud);
+  /** At most two merits, and only strong ones next to the first. */
+  const choose = (list: Merit[], least: number, most = 2) => list.filter((m, i) => m.weight >= (i ? Math.max(least, 58) : least) && !(i && m.kind === "flees")).slice(0, most);
+  /** A piece the reason has named already is not news. */
+  const news = (list: Merit[], r: Reason | null) => {
+    const said = new Set([...(r?.pieces ?? []), ...(r?.how ? [r.how.takes, r.how.hit?.target, r.how.falls?.target] : [])].map((p) => p?.square));
+    return list.filter((m) => !(m.pieces[0] ? said.has(m.pieces[0].square) : m.squares[0] && r?.squares.includes(m.squares[0])));
+  };
+  const reply = replyLine?.[0];
+  // One piece that falls is better shown falling than counted.
+  const [gone1, ...more] = story.played?.lost ?? [];
+  const lostText = tone === "correct" && gone1 && !more.length && replyLine && fenAfter ? fallText(fenAfter, replyLine, gone1, lang, aud) : null;
+  // Two lines that part by one capture a few moves on.
+  const [ours, ideal] = [[input.played_san, ...(replyLine ?? [])], betterLine ?? []];
+  const apart = tone === "correct" && !isBest && !allowsMate && ours.length > 1 && ideal.length > 1;
+  const soonLost0 = apart && !reply?.includes("x") ? soonText(input.fen, ours, ideal, 1, lang, aud) : null;
+  const soonWon = apart && !missed && !wins ? soonText(input.fen, ideal, ours, 0, lang, aud) : null;
+  // What really tells the two lines apart, and through which capture.
+  const level = apart && !takesBack && mainReason?.mateIn === undefined && mainReason?.code !== "promotion" && mainReason?.code !== "mate"
+    ? balanceOf({ fen: input.fen, played: ours, best: ideal, cpBefore, cpAfter }) : null;
+  const counted = level ? balanceText(level, mover, lang, aud, view) : null;
+  const forcing = (san: string | undefined | null) => !!san && /[x+]/.test(san);
+  const lostBy = level?.role !== "allowed" || allowed ? null : level.arrives ? counted
+    : [level.at === 1 ? fallText(fenAfter!, replyLine!, level.victim.type, lang, aud) : takenText(level, false, lang, aud, !merits.answer.length && !forcing(reply)),
+      level.won?.length === 1 && !level.paid?.length && level.won[0] === level.victim.type ? null : counted].filter(Boolean).join(" ");
+  const soonLost = lostBy || soonLost0;
+  /** `text`, with the capture and the result added when it leaves them out. */
+  const withResult = (text: string, role: Reason["role"], told: Reason | null): string => {
+    const fall = level?.role === role ? level : role === "missed" && apart && level?.role !== "allowed" && !allowed?.won?.length ? harvest(input.fen, ideal, (s) => text.includes(s)) : null;
+    if (!fall) return text;
+    const hit = told?.how?.hit?.target;
+    // Named already: as a capture, or as what is attacked and then won.
+    const known = text.toLowerCase().includes(takenBody(fall, lang, aud).toLowerCase())
+      || ((fall.at === (role === "missed" ? 0 : 1) || !!told?.how?.falls) && text.includes(fall.victim.square))
+      || (!!told?.won?.includes(fall.victim.type) && [hit, ...(told.how ? [] : told.pieces)].some((p) => p?.type === fall.victim.type));
+    const step = known || (level === fall && level.arrives) ? null : takenText(fall, fall.at <= (role === "missed" ? 2 : 1), lang, aud);
+    const alone = !level?.arrives && level?.won?.length === 1 && !level.paid?.length && level.won[0] === level.victim.type;
+    const count = level?.role === role && !told?.won?.length && !alone ? counted : null;
+    // The count comes last, also when the reason brought its own.
+    const own = told ? countOf(told, lang, aud, view).find((t) => text.endsWith(t)) : undefined;
+    const body = own && step ? text.slice(0, -own.length).trim() : text;
+    return [step || count ? body.replace(/([^.。])$/, "$1.") : body, step, own && step ? own : null, count].filter(Boolean).join(" ");
+  };
+  /** The opponent's answer, unless the reason starts with it. */
+  const answerFor = (): string | null => {
+    if (!reply || !fenAfter || allowsMate || mainReason?.mateIn !== undefined) return null;
+    if (allowed && allowed.line[0] === reply && (allowed.how || (allowed.at ?? 0) < 2)) return null;
+    const strong = choose(news(merits.answer, allowed), missed && !allowed ? 55 : allowed && ["bad_trade", "bishop_pair"].includes(allowed.code) ? 30 : TELLING);
+    if (strong.length) return answerText(named(fenAfter, reply, strong), lang);
+    if (mainReason) return null;
+    // Nothing proved: a capture or a check still shows where it begins, and a
+    // quiet answer is worth naming with whatever it does.
+    // What the better move allows as well explains nothing.
+    if (forcing(reply) && merits.better.length && ideal.slice(1, 4).includes(reply)) return null;
+    if (forcing(reply)) return answerText(named(fenAfter, reply, merits.answer.slice(0, 1)), lang);
+    return !merits.better.length || input.classification !== "inaccuracy" ? answerText(named(fenAfter, reply, merits.answer.slice(0, 1)), lang) : null;
+  };
+
   // WHY — concrete consequences of the move on the board.
   const why: string[] = [];
   if (played) {
     if (tone === "correct") {
-      if (played.allowsMate) why.push(P.allowsMate(nat(played.allowsMate, fenAfter!)));
-      else if (played.hangs.length && !costsNothing) why.push(P.hangs(pieceList(played.hangs.slice(0, 2), lang, aud)));
-      // A quiet inaccuracy hangs nothing and allows no mate, and `why` came out
-      // empty — but the TASK still asks the model to explain WHY, and a small
-      // model fills that gap by inventing an undefended piece from the board
-      // inventory. Saying there is nothing concrete is the honest answer.
-      // With the line played out there is something concrete to say: how it ends.
-      else if (story.played) why.push(storyText(lang).after(story.played.result));
-      else why.push(input.classification === "miss" ? P.missedChance : P.nothingConcrete);
+      const answer = answerFor();
+      if (cpBefore !== null && cpBefore <= LOST) why.push(P.alreadyLost);
+      else if (mainReason?.part && !allowsMate && !answer) why.push(P.partOnly);
+      if (allowsMate) why.push(P.allowsMate(nat(played.allowsMate!, fenAfter!)));
+      else if (mainReason) {
+        if (answer) why.push(answer);
+        if (allowed) why.push(withResult(reasonText(allowed, lang, aud, view), "allowed", allowed));
+        // A piece that goes is the story, not a pawn the other move would win.
+        else if (lostBy && missed && level!.gap >= 2 && level!.gap > missed.gain) why.push(lostBy);
+        else if (costs && lostText) why.push(lostText);
+        else if (!missed && !costs && soonLost) why.push(soonLost);
+        // After the better move, "what happens next" would read as its result.
+        if (inPlace) why.push(storyText(lang).after(plain(ifPlayed)!.result));
+        // The better move and its reason are one thought, so one sentence.
+        if (missed && bestSan) {
+          const idea = withResult(betterText(missed.code === "hanging_piece" && ideal.length > missed.line.length ? { ...missed, line: ideal } : missed, nat(bestSan, input.fen), lang, aud, view), "missed", missed);
+          why.push(idea);
+          const more = choose(news(merits.better, missed), (missed.at ?? 0) < 2 ? (missed.code === "driven_back" || FAINT.has(missed.code) ? 48 : 70) : 50, 1)[0];
+          if (more && !(more.pieces.length && more.pieces.every((p) => p.type === "k" || idea.includes(p.square)))) why.push(alsoText(more, lang, aud));
+        }
+      }
+      // A loose pawn is not the story when the line wins a bishop.
+      else if (!theirMove && played.hangs.length && !costsNothing && 2 * Math.max(...played.hangs.map((h) => VALUE[h.type])) >= -bare) why.push(P.hangs(pieceList(played.hangs.slice(0, 2), lang, aud)));
+      else {
+        // Nothing proved. Say what the answer does, and how the line ends.
+        if (answer) why.push(answer);
+        const flaw = small.find((r) => r.role === "allowed");
+        if (!merits.answer.some((m) => m.weight >= TELLING) && !costs) {
+          if (merits.storm) why.push(stormText(merits.storm, lang, aud));
+          else if (flaw) why.push(reasonText(flaw, lang, aud, view));
+        }
+        if (story.played && costs) why.push(lostText ?? soonLost ?? storyText(lang).after(plain(story.played)!.result));
+        else if (soonLost && !theirMove) why.push(soonLost);
+        // "No single thing" is only honest when neither move does anything one
+        // could point at. An empty `why` would make a small model invent an
+        // undefended piece from the board inventory.
+        if (!why.length && !merits.better.length && !forcing(bestSan)) {
+          why.push(wins ? P.missedChance : input.classification === "inaccuracy" && (lossOf({ cpBefore, cpAfter }) ?? 0) < SMALL ? P.smallSlip : P.noOneCause);
+        }
+      }
     } else {
-      const reasons = takesBack ? [storyText(lang).takesBack(pieceInList(lost!.type, lang, aud))] : moveReasons(played, lang, aud);
-      if (reasons.length) why.push(`${nat(input.played_san, input.fen)}: ${reasons.join("; ")}.`);
+      const good = takesBack ? [storyText(lang).takesBack(pieceInList(lost!.type, lang, aud))] : moveReasons(played, lang, aud, 2);
+      if (good.length) why.push(`${nat(input.played_san, input.fen)}: ${good.join("; ")}.`);
     }
   }
 
@@ -819,16 +1108,16 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
   }
 
   // Better and alternative moves with what they achieve.
-  const describe = (san: string) => {
-    const m = moveMotifs(input.fen, san);
-    if (m?.captured && lost?.square === m.captured.square) m.captured = null;
-    const reasons = m ? moveReasons(m, lang, aud) : [];
-    // "A quiet move that improves the position" says nothing; how the line
-    // ends says it all.
-    if (!reasons.length && san === bestSan && story.better) return nat(san, input.fen);
-    return `${nat(san, input.fen)}: ${reasons.length ? reasons.join("; ") : P.quiet}`;
-  };
-  const betterMove = isBest ? null : describe(bestSan);
+  const describe = (san: string) => withMerit(input.fen, san);
+  // Named in `why` already, with its reason attached.
+  const mateIdea = !isBest && !missed && bestSan ? moveMotifs(input.fen, bestSan) : null;
+  const betterSays = isBest || missed ? null
+    : tone !== "correct" || mateIdea?.stopsMate || mateIdea?.threatensMate ? describe(bestSan)
+      : named(input.fen, bestSan, choose(news(merits.better, allowed), 40).length ? choose(news(merits.better, allowed), 40) : merits.better.slice(0, 1));
+
+  const bare2 = (t: string) => t.replace(/[.。]$/, "");
+  const shown = betterSays && tone === "correct" ? withResult(betterSays, "missed", null) : betterSays;
+  const betterMove = shown && soonWon && shown === betterSays ? `${betterSays}. ${bare2(soonWon)}` : shown && bare2(shown);
 
   const others: string[] = [];
   if (before && before.length > 1) {
@@ -848,9 +1137,13 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
   const kind = guess === "hung_piece" && costsNothing ? null : guess;
   const history: string[] = [];
   let memory: PlayerMemory | null = null;
+  let sameHabit = false;
   if (input.ownMove) {
     memory = playerMemory(input.userId);
-    if (kind && memory.gamesReviewed >= 3 && memory.mistakeGames[kind] >= 2) {
+    sameHabit = memory.habit !== null && mainReason !== null && habitOf(mainReason) === memory.habit.kind;
+    // One name for one habit: the coach says what the Plan page's card says.
+    if (sameHabit) history.push(habitLine(memory.habit!, lang));
+    else if (!memory.habit && kind && memory.gamesReviewed >= 3 && memory.mistakeGames[kind] >= 2) {
       history.push(P.pattern(memory.mistakeGames[kind], memory.gamesReviewed, P.kind[kind]));
     }
     const wp = weakestPhase(memory);
@@ -871,29 +1164,60 @@ export async function explainCoaching(input: ExplainCoachingInput, lang: Languag
   const evalBefore = before?.[0] ? whiteCp(before[0], input.fen) : null;
   const evalAfter = after?.[0] && fenAfter ? whiteCp(after[0], fenAfter) : null;
 
+  // The rule of thumb belongs to the reason that was given, not to a guess.
+  const rule = (): string | null => {
+    if (played?.allowsMate && !sameHabit) return aud === "kid" ? habitTip("allowed_mate", lang, aud) : P.takeaway.allowed_mate;
+    if (mainReason && !sameHabit && aud !== "kid" && mainReason.code === "mate") return P.takeaway[mainReason.role === "allowed" ? "allowed_mate" : "missed_mate"];
+    if ((mainReason?.code === "passed_pawn" || mainReason?.code === "promotion") && !sameHabit && positionFeatures(input.fen)?.phase !== "endgame") return runnerTip(lang);
+    if (mainReason?.code === "undeveloped" && !sameHabit && positionFeatures(input.fen)?.phase !== "opening") return P.takeaway.positional;
+    if (mainReason) return habitTip(habitOf(mainReason), lang, aud);
+    return kind ? P.takeaway[kind] : P.takeaway.positional;
+  };
+
   return {
     facts: {
       tone,
-      verdict: verdictPhrase(input.classification, lang),
+      verdict: input.classification !== "miss" ? verdictPhrase(input.classification, lang)
+        : cpAfter !== null && cpAfter >= WON ? P.stillWinning : cpBefore !== null && cpBefore < WINNING ? P.goodChance : verdictPhrase(input.classification, lang),
       why,
-      opponent_reply: tone === "correct" ? opponentReply : null,
-      if_played: storyFacts(story.played),
+      // A bare list of moves teaches nothing next to a reason; it stays in the
+      // story, for the board.
+      opponent_reply: tone === "correct" && !mainReason && !allowsMate && (costs || !story.played) ? opponentReply : null,
+      if_played: inPlace || [lostText, soonLost].some((t) => t && why.includes(t)) || (counted && level!.role === "allowed" && why.some((t) => t.includes(counted))) ? null : storyFacts(plain(ifPlayed)),
       better_move: betterMove,
-      if_better: storyFacts(story.better),
+      if_better: counted && betterMove?.includes(bare2(counted)) ? null : storyFacts(plain(ifBetter)),
       other_good_moves: others,
-      // "Compare your move with the better one" is only for when there is
-      // nothing to show; the two played-out lines are that comparison.
-      takeaway: tone !== "correct" ? null : kind ? P.takeaway[kind] : story.played ? null : P.takeaway.positional,
+      takeaway: tone === "correct" ? rule() : null,
       player_history: history,
     },
-    actions: tone === "correct" ? actionsFor(kind, fenAfter) : [],
+    actions: tone === "correct" ? actionsFor(kind, fenAfter, mainReason) : [],
     eval_before_cp: evalBefore,
     eval_after_cp: evalAfter,
     mistakeKind: kind,
     bestSan,
     bestLine,
     story,
+    reasons,
   };
+}
+
+/** The merits of both moves. Asks once what the opponent would do if nothing
+ *  had been played: only what was a threat can be prevented. */
+async function sidesOf(session: CoachSession, lines: Parameters<typeof meritsOfBoth>[0]): Promise<ReturnType<typeof meritsOfBoth>> {
+  const pass = passFen(lines.fen);
+  const idle = pass ? (await evaluateCoachPositions([{ fen: pass, n: 1 }], session).catch(() => []))[0]?.[0] : undefined;
+  return meritsOfBoth({ ...lines, ...(pass && idle ? { idle: { fen: pass, line: uciLineToSan(pass, idle.pv) } } : {}) });
+}
+
+/** Where a move starts, and what the moved piece attacks once it has arrived. */
+function reach(fen: string, san: string): { from: string; hits: (s: Square) => boolean } | null {
+  try {
+    const c = new Chess(fen);
+    const m = c.move(san, { strict: false });
+    return { from: m.from, hits: (s) => c.attackers(s, m.color).includes(m.to) };
+  } catch {
+    return null;
+  }
 }
 
 function whiteCp(line: EngineLine, fen: string): number {
@@ -937,10 +1261,13 @@ export async function hintCoaching(fen: string, userId: number, lang: Language, 
   const history: string[] = [];
   let topKind: MistakeKind | null = null;
   if (memory.gamesReviewed >= 3) {
-    const [k, n] = (Object.entries(memory.mistakeGames) as [MistakeKind, number][]).sort((a, b) => b[1] - a[1])[0]!;
-    if (n >= 2) {
-      topKind = k;
-      history.push(P.pattern(n, memory.gamesReviewed, P.kind[k]));
+    if (memory.habit) history.push(habitLine(memory.habit, lang));
+    else {
+      const [k, n] = (Object.entries(memory.mistakeGames) as [MistakeKind, number][]).sort((a, b) => b[1] - a[1])[0]!;
+      if (n >= 2) {
+        topKind = k;
+        history.push(P.pattern(n, memory.gamesReviewed, P.kind[k]));
+      }
     }
     const wp = weakestPhase(memory);
     if (wp && wp.weak === f.phase) history.push(P.weakPhase(P.phase[wp.weak], wp.weakAcc, P.phase[wp.best], wp.bestAcc));
@@ -953,7 +1280,7 @@ export async function hintCoaching(fen: string, userId: number, lang: Language, 
       where_to_look: look,
       best_move_idea: idea,
       player_history: history,
-      takeaway: topKind ? P.takeaway[topKind] : null,
+      takeaway: memory.habit ? habitTip(memory.habit.kind, lang, aud) : topKind ? P.takeaway[topKind] : null,
     },
     actions: [],
   };

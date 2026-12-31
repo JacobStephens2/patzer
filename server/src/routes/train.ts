@@ -3,6 +3,8 @@
 // strong best move; the user retries it and we record solved/failed. When the
 // engine's line goes on with forcing moves, so does the puzzle, and one you
 // don't solve at the first try comes back the next day (chess/gamePuzzles.ts).
+// The habit drill (routes/habits.ts) serves the same puzzles in its own order;
+// tries and checks come here for both.
 //
 // This is the killer differentiator over chess.com (whose Tactic Trainer is a
 // generic puzzle dump): your puzzles are *your mistakes*. Every solve is
@@ -16,7 +18,8 @@ import { requireAuth } from '../auth/middleware.js';
 import { SCORING_VERSION, cpToWinPct, normalizeEval } from '../chess/classifier.js';
 import { createAnalysisEngine, engineResources } from '../chess/engine.js';
 import { dayOf } from '../chess/openingTrainer.js';
-import { afterTry, isDue, isPuzzleMove, positionAfter, puzzleLine, type QueueState } from '../chess/gamePuzzles.js';
+import { afterTry, isDue, isPuzzleMove, positionAfter, puzzleLine, toPuzzle, type QueueState } from '../chess/gamePuzzles.js';
+import { isHabitSpot } from '../coach/habits.js';
 import type { AnalyzedMove } from '../types.js';
 
 const router = new Hono();
@@ -41,35 +44,6 @@ const GAME_SQL = `
   FROM analyses a JOIN games g ON g.id = a.game_id
   WHERE g.user_id = ? AND a.scoring_version >= ?`;
 
-function toPuzzle(r: PuzzleCandidate, m: AnalyzedMove, review: boolean) {
-  const line = puzzleLine(m.fen_before, m.best_move_uci!, m.best_pv ?? []);
-  if (line.uci.length === 0) return null;
-  return {
-    game_id: r.game_id,
-    ply: m.ply,
-    fen: m.fen_before,
-    side_to_move: m.ply % 2 === 1 ? 'white' : 'black',
-    played_san: m.san,
-    played_uci: m.uci,
-    best_san: m.best_move_san,
-    best_uci: m.best_move_uci,
-    best_pv: m.best_pv,
-    // The whole solution: yours, theirs, yours … (UCI and SAN).
-    line: line.uci,
-    line_san: line.san,
-    classification: m.classification,
-    centipawn_loss: m.centipawn_loss,
-    eval_before_cp: m.eval_before_cp,
-    // For the coach's "why the engine's move beats yours" (as in Game Review).
-    eval_after_cp: m.eval_after_cp,
-    end_time: r.end_time,
-    white: r.white,
-    black: r.black,
-    // A puzzle you got wrong before, back for review.
-    review,
-  };
-}
-
 /** The user's puzzle move at `ply` of `gameId`, if it still is one. */
 function loadPuzzleMove(userId: number, gameId: number, ply: number): { game: PuzzleCandidate; move: AnalyzedMove } | null {
   const game = db.prepare(`${GAME_SQL} AND g.id = ?`).get(userId, SCORING_VERSION, gameId) as PuzzleCandidate | undefined;
@@ -82,7 +56,7 @@ function loadPuzzleMove(userId: number, gameId: number, ply: number): { game: Pu
 function dueCount(userId: number, today: string): number {
   const r = db.prepare(`
     SELECT COUNT(*) AS n FROM puzzle_attempts
-    WHERE user_id = ? AND solved = 0
+    WHERE user_id = ? AND (solved = 0 OR due_on IS NOT NULL)
       AND (due_on IS NULL OR due_on <= ?) AND (last_day IS NULL OR last_day < ?)
   `).get(userId, today, today) as { n: number };
   return r.n;
@@ -102,7 +76,7 @@ router.get('/next', (c) => {
   const due = dueCount(me.id, today);
 
   const tried = new Map<string, AttemptRow>();
-  for (const r of db.prepare(`SELECT game_id, ply, solved, due_on, last_day FROM puzzle_attempts WHERE user_id = ?`).all(me.id) as AttemptRow[]) {
+  for (const r of db.prepare(`SELECT game_id, ply, solved, due_on, last_day, streak FROM puzzle_attempts WHERE user_id = ?`).all(me.id) as AttemptRow[]) {
     tried.set(`${r.game_id}:${r.ply}`, r);
   }
 
@@ -134,7 +108,7 @@ router.get('/next', (c) => {
       if (!isPuzzleMove(m, userColor)) continue;
       const before = tried.get(`${r.game_id}:${m.ply}`);
       if (excludeSolved && before && !isDue(before, today)) continue;
-      const puzzle = toPuzzle(r, m, !!before && before.solved === 0);
+      const puzzle = toPuzzle(r, m, !!before && (before.solved === 0 || before.due_on !== null));
       if (puzzle) return c.json({ puzzle, due });
     }
   }
@@ -166,23 +140,23 @@ router.post('/attempt', async (c) => {
   const { move } = found;
 
   const before = db.prepare(`
-    SELECT game_id, ply, solved, due_on, last_day FROM puzzle_attempts WHERE user_id = ? AND game_id = ? AND ply = ?
+    SELECT game_id, ply, solved, due_on, last_day, streak FROM puzzle_attempts WHERE user_id = ? AND game_id = ? AND ply = ?
   `).get(me.id, game_id, ply) as AttemptRow | undefined;
-  const next = afterTry(before ?? null, solved, today);
+  const next = afterTry(before ?? null, solved, today, isHabitSpot(me.id, game_id, ply));
 
   if (!before) {
     db.prepare(`
-      INSERT INTO puzzle_attempts (user_id, game_id, ply, fen, solution_uci, attempted_uci, solved, due_on, last_day)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(me.id, game_id, ply, move.fen_before, move.best_move_uci!.toLowerCase(), attempted_uci?.toLowerCase() ?? null, next.solved, next.due_on, next.last_day);
+      INSERT INTO puzzle_attempts (user_id, game_id, ply, fen, solution_uci, attempted_uci, solved, due_on, last_day, streak)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(me.id, game_id, ply, move.fen_before, move.best_move_uci!.toLowerCase(), attempted_uci?.toLowerCase() ?? null, next.solved, next.due_on, next.last_day, next.streak ?? 0);
   } else if (next.counts) {
     db.prepare(`
-      UPDATE puzzle_attempts SET solved = ?, due_on = ?, last_day = ?, attempted_uci = ?, created_at = datetime('now')
+      UPDATE puzzle_attempts SET solved = ?, due_on = ?, last_day = ?, streak = ?, attempted_uci = ?, created_at = datetime('now')
       WHERE user_id = ? AND game_id = ? AND ply = ?
-    `).run(next.solved, next.due_on, next.last_day, attempted_uci?.toLowerCase() ?? null, me.id, game_id, ply);
+    `).run(next.solved, next.due_on, next.last_day, next.streak ?? 0, attempted_uci?.toLowerCase() ?? null, me.id, game_id, ply);
   }
 
-  return c.json({ counted: next.counts, done: next.solved === 1, due_on: next.due_on });
+  return c.json({ counted: next.counts, done: next.solved === 1 && next.due_on === null, due_on: next.due_on });
 });
 
 // POST /api/train/check — is a move that isn't the line's just as good? The

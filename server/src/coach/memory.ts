@@ -1,9 +1,9 @@
 import { db } from "../db.js";
-import { SCORING_VERSION } from "../chess/classifier.js";
-import { phaseFor } from "../chess/phases.js";
 import { fenToEpd } from "../chess/openings.js";
-import type { AnalyzedMove, Color, GamePhase, PhaseSplit } from "../types.js";
-import { moveMotifs } from "./tactics.js";
+import type { GamePhase, PhaseSplit } from "../types.js";
+import { glance, habitState, newestGames, readGames } from "./habits.js";
+import type { MistakeKind } from "./habits-kinds.js";
+import type { HabitKind } from "./reasons-types.js";
 
 // The coach's memory of a player: what keeps going wrong, what goes right,
 // and where. Built from the same analysed games the Insights page reads, so
@@ -14,7 +14,7 @@ import { moveMotifs } from "./tactics.js";
 // can say "this is the 4th game in a row you've left a piece hanging" about
 // exactly the kind of mistake on the board right now.
 
-export type MistakeKind = "allowed_mate" | "hung_piece" | "missed_mate" | "missed_win" | "missed_tactic";
+export { mistakeKind, type MistakeKind } from "./habits-kinds.js";
 
 export interface PlayerMemory {
   gamesReviewed: number;
@@ -24,77 +24,63 @@ export interface PlayerMemory {
   phaseAccuracy: Partial<Record<GamePhase, number>>;
   /** Great or brilliant moves the player found. */
   greatFinds: number;
+  /** The habit the player is working on, the one on the Plan page's card, and
+   *  how often it really happened in the games reviewed here. Null while there
+   *  is none: then nothing should be called a habit. */
+  habit: { kind: HabitKind; games: number; times: number; total: number } | null;
 }
 
 export const MEMORY_GAMES = 30;
-const CACHE_MS = 5 * 60_000;
+// Short, because the counts are shown next to the Plan page's: one game
+// explained move by move asks for this many times in a row.
+const CACHE_MS = 60_000;
+/** Longest wait for games nobody has read yet. */
+const READ_BUDGET_MS = 400;
 const cache = new Map<number, { at: number; memory: PlayerMemory }>();
-
-/** Why a user's mistake was a mistake, from the position — or null when
- *  nothing concrete stands out (a slow positional slip). */
-export function mistakeKind(m: Pick<AnalyzedMove, "fen_before" | "san" | "best_move_san" | "classification">): MistakeKind | null {
-  if (!["inaccuracy", "mistake", "blunder", "miss"].includes(m.classification)) return null;
-  const played = moveMotifs(m.fen_before, m.san);
-  if (played?.allowsMate) return "allowed_mate";
-  if (played && played.hangs.length > 0 && m.classification !== "inaccuracy") return "hung_piece";
-  const best = m.best_move_san ? moveMotifs(m.fen_before, m.best_move_san) : null;
-  if (best?.mate) return "missed_mate";
-  if (m.classification === "miss") return "missed_win";
-  if (best && (best.fork.length > 0 || best.threatensMate)) return "missed_tactic";
-  return null;
-}
-
-interface Row { user_color: Color | null; moves_json: string; phase_split_json: string | null }
 
 export function playerMemory(userId: number): PlayerMemory {
   const hit = cache.get(userId);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.memory;
 
-  const rows = db.prepare(`
-    SELECT g.user_color, a.moves_json, a.phase_split_json
-    FROM analyses a JOIN games g ON g.id = a.game_id
-    WHERE g.user_id = ? AND a.scoring_version >= ?
-    ORDER BY g.end_time DESC, g.id DESC
-    LIMIT ?
-  `).all(userId, SCORING_VERSION, MEMORY_GAMES) as Row[];
-
-  const mistakeGames: Record<MistakeKind, number> = { allowed_mate: 0, hung_piece: 0, missed_mate: 0, missed_win: 0, missed_tactic: 0 };
+  // Each game is read once and kept (habits.ts), so this is 30 short rows and
+  // not 30 full analyses. The first time, somebody is waiting for an answer
+  // about one move: what is not read in time gets a quick look instead.
+  const newest = newestGames(userId, MEMORY_GAMES, false);
+  const unread = readGames(userId, newest, READ_BUDGET_MS);
   const phase: Record<GamePhase, { sum: number; n: number }> = {
     opening: { sum: 0, n: 0 }, middlegame: { sum: 0, n: 0 }, endgame: { sum: 0, n: 0 },
   };
+  const mistakeGames: Record<MistakeKind, number> = { allowed_mate: 0, hung_piece: 0, missed_mate: 0, missed_win: 0, missed_tactic: 0 };
   let greatFinds = 0;
-
-  for (const r of rows) {
-    const color: Color = r.user_color ?? "white";
-    let moves: AnalyzedMove[];
-    try {
-      moves = JSON.parse(r.moves_json) as AnalyzedMove[];
-    } catch {
-      continue;
-    }
-    const split = r.phase_split_json ? (JSON.parse(r.phase_split_json) as PhaseSplit) : null;
+  const splitOf = db.prepare("SELECT phase_split_json AS json FROM analyses WHERE game_id = ?");
+  for (const g of newest) {
+    const row = splitOf.get(g.id) as { json: string | null } | undefined;
+    const split = row?.json ? (JSON.parse(row.json) as PhaseSplit) : null;
     for (const p of ["opening", "middlegame", "endgame"] as const) {
       const s = split?.[p];
       if (!s) continue;
-      phase[p].sum += color === "white" ? s.accuracy_white : s.accuracy_black;
+      phase[p].sum += g.color === "white" ? s.accuracy_white : s.accuracy_black;
       phase[p].n++;
     }
-    const seen = new Set<MistakeKind>();
-    for (const m of moves) {
-      if ((m.ply % 2 === 1 ? "white" : "black") !== color) continue;
-      if (m.classification === "great" || m.classification === "brilliant") greatFinds++;
-      const kind = mistakeKind(m);
-      if (kind) seen.add(kind);
-    }
-    for (const k of seen) mistakeGames[k]++;
+    const { great, kinds } = g.habits ?? glance(g);
+    greatFinds += great;
+    for (const k of kinds) mistakeGames[k]++;
   }
 
   const phaseAccuracy: Partial<Record<GamePhase, number>> = {};
   for (const p of ["opening", "middlegame", "endgame"] as const) {
     if (phase[p].n > 0) phaseAccuracy[p] = Math.round(phase[p].sum / phase[p].n);
   }
-  const memory = { gamesReviewed: rows.length, mistakeGames, phaseAccuracy, greatFinds };
-  cache.set(userId, { at: Date.now(), memory });
+
+  // Half the counts would be wrong counts, so no habit until all are read.
+  const kind = unread === 0 ? habitState(userId, READ_BUDGET_MS).season?.habit ?? null : null;
+  let habit: PlayerMemory["habit"] = null;
+  if (kind) {
+    const times = newest.map((g) => g.habits?.mistakes.filter((m) => m.habit === kind).length ?? 0);
+    habit = { kind, games: times.filter((n) => n > 0).length, times: times.reduce((a, b) => a + b, 0), total: newest.length };
+  }
+  const memory = { gamesReviewed: newest.length, mistakeGames, phaseAccuracy, greatFinds, habit };
+  if (unread === 0) cache.set(userId, { at: Date.now(), memory });
   return memory;
 }
 

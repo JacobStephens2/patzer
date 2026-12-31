@@ -16,6 +16,7 @@ import { useAuth } from '../state/auth';
 import { soundForMove, inferMoveFlagsFromSan } from '../lib/sounds';
 import { isRightMove, playerOf, positionAt, sanAt, type TacticsPuzzle } from '../lib/tactics';
 import { localDay } from '../lib/openingTrainer';
+import { HABIT_KEY } from '../lib/habit';
 
 interface Stats {
   rating: number;
@@ -126,7 +127,9 @@ function ThemeChip({ active, onClick, label }: { active: boolean; onClick: () =>
   );
 }
 
-function Puzzle({ puzzle, stats, daily, onNext }: { puzzle: TacticsPuzzle; stats: Stats | null; daily?: string; onNext: () => void }) {
+/** One puzzle on the board. `drill` (a calendar day) makes it a step of the
+ *  habit drill (pages/Train.tsx). */
+export function Puzzle({ puzzle, stats, daily, drill, onNext }: { puzzle: TacticsPuzzle; stats: Stats | null; daily?: string; drill?: string; onNext: () => void }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -146,11 +149,12 @@ function Puzzle({ puzzle, stats, daily, onNext }: { puzzle: TacticsPuzzle; stats
   const yourTurn = !done && n % 2 === 1 && (status === 'play' || status === 'wrong');
 
   function send(solved: boolean) {
-    api.post<Attempt>('/api/tactics/attempt', { id: puzzle.id, solved, ...(daily ? { daily } : {}) })
+    api.post<Attempt>('/api/tactics/attempt', { id: puzzle.id, solved, ...(daily ? { daily } : {}), ...(drill ? { drill } : {}) })
       .then((r) => {
         setResult(r);
         void qc.invalidateQueries({ queryKey: STATS_KEY });
         if (daily) void qc.invalidateQueries({ queryKey: DAILY_KEY });
+        if (drill) void qc.invalidateQueries({ queryKey: HABIT_KEY });
       })
       .catch(() => { /* the puzzle goes on; the rating just didn't change */ });
   }

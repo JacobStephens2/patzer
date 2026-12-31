@@ -65,7 +65,9 @@ function sse(text: string): string {
 }
 
 beforeAll(async () => {
-  llm = createServer((req, res) => {
+  // Node drops idle connections after five seconds, and on a busy machine the
+  // next request may pick up one that is just being closed ("fetch failed").
+  llm = createServer({ keepAliveTimeout: 60_000 }, (req, res) => {
     let raw = '';
     req.on('data', (c) => { raw += c; });
     req.on('end', () => {
@@ -475,15 +477,18 @@ describe('explainCoaching — the facts behind a blunder', () => {
     const c = await coaching.explainCoaching(blunderInput, 'en', 'beginner');
     expect(c.facts.tone).toBe('correct');
     expect((c.facts.why as string[]).join(' ')).toMatch(/checkmate at once: the queen takes the pawn on f7/);
-    expect(c.facts.opponent_reply).toMatch(/queen takes the pawn on f7/);
+    // Said once: the reply is the reason, so it is not listed again.
+    expect(c.facts.opponent_reply).toBeNull();
+    expect(c.facts.if_played).toBeNull();
+    expect(coaching.fallbackText(c.facts, 'en').match(/pawn on f7/g)).toHaveLength(1);
   });
 
   it('shows the better move and the alternatives, each with what it achieves', async () => {
     const c = await coaching.explainCoaching(blunderInput, 'en', 'beginner');
-    expect(c.facts.better_move).toBe('the pawn to g6: it stops the checkmate threat; it attacks a loose piece (queen on h5)');
+    expect(c.facts.better_move).toBe('the pawn to g6, which stops the checkmate threat');
     expect(c.facts.other_good_moves).toEqual([
-      'the queen from d8 to e7: it stops the checkmate threat',
-      'the queen from d8 to f6: it stops the checkmate threat',
+      'the queen from d8 to e7, which stops the checkmate threat',
+      'the queen from d8 to f6, which stops the checkmate threat',
     ]);
     expect(c.facts.takeaway).toMatch(/every check the opponent could give/);
   });
@@ -510,6 +515,9 @@ describe('explainCoaching — the facts behind a blunder', () => {
   it('keeps the opponent\'s moves and other players out of "your history"', async () => {
     const theirs = await coaching.explainCoaching({ ...blunderInput, ownMove: false }, 'en', 'beginner');
     expect(theirs.facts.player_history).toEqual([]);
+    // Black blundered and White reads: "lets the opponent checkmate" would name the wrong side.
+    const read = await coaching.explainCoaching({ ...blunderInput, ownMove: false, playerColor: 'white' }, 'en', 'beginner');
+    expect(JSON.stringify(read.facts.why)).not.toContain('lets the opponent');
     const newbie = await coaching.explainCoaching({ ...blunderInput, userId: 2 }, 'en', 'beginner');
     expect(newbie.facts.player_history).toEqual([]);
   });
@@ -563,36 +571,82 @@ describe('explainCoaching — a quiet inaccuracy with nothing hanging', () => {
     : [{ cp: 95, mate: null, pv: ['c5d4', 'e1g1', 'g8e7'] }]);
   const input = { fen: FRENCH, played_san: 'Be2', best_san: 'Bxc6+', classification: 'inaccuracy' as const, userId: 2, ownMove: true };
 
-  it('says how the line ends instead of "simply weaker than the best move"', async () => {
+  it('names the pawn that falls instead of "simply weaker than the best move"', async () => {
     const prev = coaching.setCoachEngine(scripted);
     try {
       const c = await coaching.explainCoaching(input, 'en', 'beginner');
-      expect(c.facts.why).toEqual(['What happens next: the opponent wins a pawn; your position is then: slightly worse.']);
-      expect(coaching.fallbackText(c.facts, 'en').match(/What happens next/g)).toHaveLength(1);
+      // c5, Nc6 and Qb6 all hit d4, and only Nf3 and Qd1 guard it.
+      expect(c.facts.why).toEqual(['After this move, the pawn on c5 can take the pawn on d4.']);
+      expect(c.reasons[0]).toMatchObject({ role: 'allowed', pieces: [{ type: 'p', square: 'd4' }], by: { type: 'p', square: 'c5' } });
+      // The reason already says it, so the played-out line is not told again.
+      expect(c.facts.if_played).toBeNull();
+      expect(coaching.fallbackText(c.facts, 'en')).toBe(
+        `A small inaccuracy. After this move, the pawn on c5 can take the pawn on d4. Better: the bishop takes the knight on c6 (check). ${c.facts.takeaway as string}`,
+      );
     } finally {
       coaching.setCoachEngine(prev);
     }
   });
 
-  it('says there is nothing concrete rather than leaving "why" empty when there is no line to play out', async () => {
-    const prev = coaching.setCoachEngine(async (fen: string) => (fen === FRENCH ? scripted(fen) : null));
+  it('says honestly that there is no one cause rather than leaving "why" empty when nothing can be proved', async () => {
+    const prev = coaching.setCoachEngine(async () => null);
+    const quiet = { fen: at([]), played_san: 'a3', best_san: 'h3', userId: 2, ownMove: true };
+    try {
+      const slip = await coaching.explainCoaching({ ...quiet, classification: 'inaccuracy' }, 'en', 'beginner');
+      expect(slip.reasons).toEqual([]);
+      expect(slip.facts.why).toEqual([coaching.phrases('en').smallSlip]);
+      // A real mistake is never called small.
+      const mistake = await coaching.explainCoaching({ ...quiet, classification: 'mistake' }, 'en', 'beginner');
+      expect(mistake.facts.why).toEqual([coaching.phrases('en').noOneCause]);
+    } finally {
+      coaching.setCoachEngine(prev);
+    }
+  });
+
+  it('leads with the reason, and the rule of thumb fits it', async () => {
+    const { habitOf } = await import('../src/coach/reasons.js');
+    const { habitTip } = await import('../src/coach/habits-text.js');
+    const prev = coaching.setCoachEngine(scripted);
+    try {
+      for (const lang of LANGUAGES) {
+        const c = await coaching.explainCoaching(input, lang, 'beginner');
+        const [reason] = c.facts.why as string[];
+        expect(reason).toMatch(/c5.*d4|d4.*c5/);
+        expect(c.facts.takeaway).toBe(habitTip(habitOf(c.reasons[0]!), lang, 'beginner'));
+        const said = coaching.fallbackText(c.facts, lang);
+        expect(said).toContain(reason);
+        expect(said).not.toContain(coaching.phrases(lang).smallSlip);
+      }
+    } finally {
+      coaching.setCoachEngine(prev);
+    }
+  });
+
+  it('asks the engine only a few more questions, and does without them when time is up', async () => {
+    const asked: string[] = [];
+    const known = [FRENCH, AFTER_BE2].map((f) => f.split(' ')[0]);
+    const prev = coaching.setCoachEngine(async (fen: string) => {
+      asked.push(fen);
+      return known.includes(fen.split(' ')[0]) ? scripted(fen) : null;
+    });
     try {
       const c = await coaching.explainCoaching(input, 'en', 'beginner');
-      expect(c.facts.why).toEqual(['This move gives nothing away and allows no checkmate — it is simply weaker than the best move.']);
+      expect(c.reasons.length).toBeGreaterThan(0);
+      expect(asked.length).toBeLessThanOrEqual(8);
     } finally {
       coaching.setCoachEngine(prev);
     }
   });
 
-  it('calls a recaptured capture a trade, not a material win', async () => {
+  it('does not sell a recaptured capture as a material win', async () => {
     const prev = coaching.setCoachEngine(scripted);
     try {
       const c = await coaching.explainCoaching(input, 'en', 'beginner');
       // Bxc6+ bxc6 is bishop for knight, and dxc5 Qxc5 is pawn for pawn.
-      expect(c.facts.better_move).toBe('the bishop takes the knight on c6 (check): it is a trade — the opponent takes back (knight on c6); it gives check');
+      expect(c.facts.better_move).toBe('the bishop takes the knight on c6 (check)');
       expect(c.facts.other_good_moves).toEqual([
-        'the pawn takes the pawn on c5: it is a trade — the opponent takes back (pawn on c5); it attacks a loose piece (queen on b6)',
-        'the bishop from b5 to d3: it rescues a threatened piece (bishop on b5)',
+        'the pawn takes the pawn on c5 and attacks the queen on b6',
+        'the bishop from b5 to d3, which gets it out of danger',
       ]);
       expect(JSON.stringify(c.facts)).not.toContain('wins material');
     } finally {
@@ -601,9 +655,13 @@ describe('explainCoaching — a quiet inaccuracy with nothing hanging', () => {
   });
 
   it('does not hand the player\'s own castling to the opponent', async () => {
-    const prev = coaching.setCoachEngine(scripted);
+    // The pawn falls after the better move too, so it is no reason, and the
+    // opponent's reply is still told.
+    const prev = coaching.setCoachEngine(async (fen: string) => (fen === FRENCH
+      ? [{ cp: -17, mate: null, pv: ['h2h3', 'c5d4', 'e1g1', 'g8e7'] }] : scripted(fen)));
     try {
-      const c = await coaching.explainCoaching(input, 'en', 'beginner');
+      const c = await coaching.explainCoaching({ ...input, best_san: 'h3' }, 'en', 'beginner');
+      expect(c.reasons).toEqual([]);
       expect(c.facts.opponent_reply).toBe(
         "The opponent's best answer and what follows: the opponent — the pawn takes the pawn on d4, you — short castles, the opponent — the knight from g8 to e7.",
       );
@@ -790,9 +848,9 @@ describe('POST /explain (regression #37)', () => {
       // The middle ply is the player's own king move. Unlabelled, the line read
       // as three moves by the opponent, and the coach duly told the player the
       // opponent had made them.
-      expect(c.facts.opponent_reply).toBe(
-        "The opponent's best answer and what follows: the opponent — the bishop takes the pawn on f7 (check), you — the king from e8 to e7, the opponent — the bishop from f7 to b3.",
-      );
+      expect(c.story.played!.moves.slice(1).map((m) => `${m.who} — ${m.text}`)).toEqual([
+        'the opponent — the bishop takes the pawn on f7 (check)', 'you — the king from e8 to e7', 'the opponent — the bishop from f7 to b3', 'you — the pawn to a6',
+      ]);
     } finally {
       coaching.setCoachEngine(prev);
     }
@@ -802,9 +860,7 @@ describe('POST /explain (regression #37)', () => {
     const prev = coaching.setCoachEngine(async (fen) => (fen === AFTER_NF6 ? [{ cp: 300, mate: null, pv: ['c4f7', 'e8e7'] }] : ENGINE[fen] ?? null));
     try {
       const c = await coaching.explainCoaching({ ...blunderInput, ownMove: false }, 'en', 'beginner');
-      expect(c.facts.opponent_reply).toBe(
-        'The opponent\'s best answer and what follows: White — the bishop takes the pawn on f7 (check), Black — the king from e8 to e7.',
-      );
+      expect(c.story.played!.moves.slice(1).map((m) => `${m.who} — ${m.text}`)).toEqual(['White — the bishop takes the pawn on f7 (check)', 'Black — the king from e8 to e7']);
     } finally {
       coaching.setCoachEngine(prev);
     }

@@ -228,6 +228,55 @@ db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_puzzle_attempts_unique ON puzzle_
 ensureColumn('puzzle_attempts', 'due_on', 'TEXT');
 ensureColumn('puzzle_attempts', 'last_day', 'TEXT');
 
+// Positions of the habit a player is working on come back at growing intervals
+// even after a clean solve: how many clean solves in a row so far.
+ensureColumn('puzzle_attempts', 'streak', 'INTEGER NOT NULL DEFAULT 0');
+
+// What each analysed game says about its player's habits (coach/habits.ts), so
+// that neither the Plan page nor the coach reads 30 full analyses again.
+// `made_from` names the analysis (scoring version, depth, when) and the rules
+// it was read with; a row whose text no longer matches is simply made again.
+db.exec(`CREATE TABLE IF NOT EXISTS habit_games (
+  game_id INTEGER PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  made_from TEXT NOT NULL,
+  moves INTEGER NOT NULL,
+  great INTEGER NOT NULL,
+  kinds TEXT NOT NULL,
+  mistakes TEXT NOT NULL
+)`);
+db.exec(`CREATE INDEX IF NOT EXISTS idx_habit_games_user ON habit_games(user_id)`);
+
+// One habit at a time per player: the games before it was chosen (`baseline`,
+// a JSON list of ids) and the point after which the next games count. The
+// habit has no CHECK: the list of habits may grow with the coach's detectors.
+db.exec(`CREATE TABLE IF NOT EXISTS habit_seasons (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  habit TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','fixed','open','dropped')),
+  chosen_at TEXT NOT NULL DEFAULT (datetime('now')),
+  after_time TEXT NOT NULL,
+  after_id INTEGER NOT NULL,
+  baseline TEXT NOT NULL,
+  example_game_id INTEGER REFERENCES games(id) ON DELETE SET NULL,
+  example_ply INTEGER,
+  result TEXT,
+  finished_at TEXT
+)`);
+db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_habit_seasons_active ON habit_seasons(user_id) WHERE status = 'active'`);
+db.exec(`CREATE INDEX IF NOT EXISTS idx_habit_seasons_user ON habit_seasons(user_id, id)`);
+
+// Whether a position from a player's own game has one clear answer, as the
+// engine sees it. Checked once, when the position first comes up in a drill.
+db.exec(`CREATE TABLE IF NOT EXISTS habit_drills (
+  game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+  ply INTEGER NOT NULL,
+  best_uci TEXT NOT NULL,
+  clear INTEGER NOT NULL CHECK(clear IN (0, 1)),
+  PRIMARY KEY (game_id, ply)
+)`);
+
 // Opening trainer — every move the user missed while practising a line, and
 // when it is due in the daily review queue (see chess/openingTrainer.ts).
 // `moves` is the line up to the position (space-separated SAN) so a review can
@@ -285,6 +334,8 @@ db.exec(`CREATE INDEX IF NOT EXISTS idx_tactics_attempts_user ON tactics_attempt
 // The puzzle of the day (Home card): the calendar day an attempt was the
 // daily puzzle on. Days in a row with one make the streak.
 ensureColumn('tactics_attempts', 'daily_on', 'TEXT');
+// The calendar day an attempt topped up a player's own habit drill.
+ensureColumn('tactics_attempts', 'drill_on', 'TEXT');
 db.exec(`CREATE TABLE IF NOT EXISTS tactics_ratings (
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   rating REAL NOT NULL,

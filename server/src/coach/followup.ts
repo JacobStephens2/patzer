@@ -1,11 +1,14 @@
 import { Chess, SQUARES, type Move } from "chess.js";
 import { cpToWinPct } from "../chess/classifier.js";
-import type { Audience, Classification, Language } from "../types.js";
-import { contradiction, evaluateCoachPositions, explainRequestCoaching, fallbackText, naturalLine, type EngineLine } from "./coaching.js";
+import type { Audience, Language } from "../types.js";
+import { evaluateCoachPositions, explainRequestCoaching, moveReasons, naturalLine, type EngineLine } from "./coaching.js";
 import type { ExplainParams } from "./explain.js";
 import { evaluationStateNatural } from "./facts-utils.js";
 import { sanToNatural } from "./moves.js";
 import { moveMotifs } from "./tactics.js";
+import type { Proof } from "./verify.js";
+import type { ScriptLine } from "./verify-script.js";
+import { addOtherLine, bareSan, buildLedger, movesFromWords, type Ledger } from "./verify-ledger.js";
 
 const SAN_TOKEN = /(?<![\p{L}\p{N}])(?:[O0]-[O0](?:-[O0])?|[KQRBN](?:[a-h][1-8]?|[1-8])?x?[a-h][1-8]|(?:[a-h]x)?[a-h][1-8](?:=?[QRBN])?)[+#]?(?![\p{L}\p{N}])/gu;
 const BARE_SQUARE = /^[a-h][1-8]$/;
@@ -90,6 +93,7 @@ export function hintFollowupFacts(line: Move[], lang: Language, aud: Audience) {
     suggestion: firstMoves[0],
     likely_reply: firstMoves[1] ?? null,
     engine_pv: engineLine,
+    first_moves: firstMoves.map((m, i) => ({ ...m, piece: line[i]!.piece.toUpperCase() })),
   };
 }
 
@@ -239,36 +243,101 @@ export async function followupCoaching(
       continuation: replies.slice(1),
     };
   });
-  return {
-    ...coaching.facts,
+  const facts = {
     verdict: String(coaching.facts.verdict),
     played_san,
     best_san: best?.san ?? null,
     principal_variation: principalVariation,
     named_moves: namedMoves,
   };
+  return { facts, coaching };
 }
 
-type FollowupFacts = Awaited<ReturnType<typeof followupCoaching>>;
+export type FollowupFacts = Awaited<ReturnType<typeof followupCoaching>>["facts"];
 
-export function followupContradiction(text: string, classification: Classification, lang: Language, facts: FollowupFacts) {
-  const sanWithoutCheck = (san: string) => san.replace(/[+#]$/, "");
-  const played = sanWithoutCheck(facts.played_san);
-  const alternatives = new Set([facts.best_san ?? "", ...facts.named_moves.filter(({ legal }) => legal).map(({ san }) => san)].map(sanWithoutCheck));
-  const sentences = text.trim().split(/(?<=[.!?…؟])\s+|\n+/u);
-  for (const [index, sentence] of sentences.entries()) {
-    const moves = [...sentence.matchAll(SAN_TOKEN)].map(([san]) => sanWithoutCheck(san));
-    // A follow-up can lead with the alternative and return to the verdict
-    // later. Apply the original verdict only to the move it describes.
-    const aboutPlayedMove = moves.includes(played) || (index === 0 && !moves.some((san) => alternatives.has(san)));
-    if (!aboutPlayedMove) continue;
-    const conflict = contradiction(sentence, classification, lang);
-    if (conflict) return conflict;
+/** How much worse than the best move one may be and still be called good. */
+const GOOD_WITHIN = 7;
+
+/** Adds the moves the player asked about to what is proved. */
+export function followupLedger(ledger: Ledger, fen: string, facts: FollowupFacts, lang: Language, aud: Audience): void {
+  addOtherLine(ledger, movesFromWords(facts.principal_variation.join(", "), fen, lang, aud, 8));
+  for (const move of facts.named_moves) {
+    if (!move.legal) continue;
+    const after = new Chess(fen);
+    after.move(move.san);
+    const replies = movesFromWords([move.best_reply, ...move.continuation].filter(Boolean).join(", "), after.fen(), lang, aud);
+    addOtherLine(ledger, [move.san, ...replies]);
+    if (bareSan(move.san) !== bareSan(facts.played_san) && move.win_pct_point_change_vs_best !== null && move.win_pct_point_change_vs_best >= -GOOD_WITHIN) ledger.goodSans.add(bareSan(move.san));
   }
-  return null;
 }
 
-export function followupFallback(facts: FollowupFacts, lang: Language): string {
+const sentence = (text: string) => text.replace(/^\p{L}/u, (c) => c.toUpperCase());
+/** "Engine line: White — the queen to f3, Black — …" */
+const lineOf = (moves: string[], lang: Language): string => (moves.length ? `${wording[lang].line}: ${moves.join(", ")}.` : "");
+
+/** What a follow-up may be answered with, next to the lines of the answer
+ *  itself: the moves the player asked about, and how the best line goes. */
+export function followupLines(facts: FollowupFacts, lang: Language): ScriptLine[] {
+  const asked = facts.named_moves.filter((m) => m.legal && m.natural && m.evaluation).map((m) => ({
+    kind: "next" as const, scope: "better" as const,
+    text: [sentence(`${m.natural} — ${m.evaluation}.`), lineOf([m.best_reply, ...m.continuation].filter((x) => x !== null), lang)].filter(Boolean).join(" "),
+  }));
+  const best = lineOf(facts.principal_variation.slice(0, 4), lang);
+  return best ? [...asked, { kind: "then", scope: "better", text: best }] : asked;
+}
+
+type FreshSearch = Awaited<ReturnType<typeof exploreHintLine>>;
+
+/** What is proved about a hint: its line and whatever was searched since. */
+export function hintFollowupLedger(line: Move[], fresh: FreshSearch, lang: Language, aud: Audience): Ledger {
+  const fen = line[0]!.before;
+  const found = (fresh?.candidates ?? []).map((c) => movesFromWords(c.continuation.join(", "), fen, lang, aud));
+  const asked = fresh?.requested_alternative;
+  const first = asked ? movesFromWords(asked.move, fen, lang, aud, 1) : [];
+  if (first[0]) {
+    const after = new Chess(fen);
+    after.move(first[0]);
+    found.push([first[0], ...movesFromWords(asked!.continuation.join(", "), after.fen(), lang, aud)]);
+  }
+  return buildLedger({
+    fen, player: line[0]!.color, bestSan: line[0]!.san, betterLine: line.map((m) => m.san),
+    otherLines: found.filter((l) => l.length), goodSans: [],
+  });
+}
+
+/** The proved lines about a hint that has been shown: what its move does, how
+ *  the line goes, and the moves searched since. */
+export function hintFollowupLines(line: Move[], fresh: FreshSearch, lang: Language, aud: Audience): ScriptLine[] {
+  const [first] = line;
+  const motifs = first ? moveMotifs(first.before, first.san) : null;
+  const does = motifs ? moveReasons(motifs, lang, aud, 3) : [];
+  const say = (kind: ScriptLine["kind"], text: string): ScriptLine[] => (text ? [{ kind, text: sentence(text), scope: "better" }] : []);
+  const asked = fresh?.requested_alternative;
+  return [
+    ...say("better", first && does.length ? `${sanToNatural(first.san, first.before, lang, aud)}: ${does.join("; ")}.` : ""),
+    ...say("next", lineOf(hintFollowupFacts(line, lang, aud).engine_pv.slice(0, 4).map((m) => `${m.side} — ${m.move_in_words}`), lang)),
+    ...say("then", asked ? [`${asked.move}${asked.evaluation_for_player ? ` — ${asked.evaluation_for_player}` : ""}.`, lineOf(asked.continuation, lang)].filter(Boolean).join(" ") : ""),
+    ...(asked ? [] : (fresh?.candidates ?? []).slice(1).flatMap((c) => say("then", `${lineOf(c.continuation.slice(0, 4), lang)}`))),
+  ];
+}
+
+/** Where the first moves of the line stand and what they reach. */
+export function hintFollowupProofs(line: Move[]): Proof[] {
+  return hintFollowupFacts(line, "en", "intermediate").first_moves.flatMap((m) => [
+    { things: [m.piece, `SQ:${m.to}`, ...(m.opened_bishop_diagonals.length ? ["B"] : [])], ideas: [...(m.occupies_center ? ["CENTER"] : []), ...(m.opened_bishop_diagonals.length ? ["J.rank"] : [])] },
+    { things: [m.piece, `SQ:${m.to}`, ...m.central_squares_attacked_by_moved_piece.map((s) => `SQ:${s}`)], ideas: ["ATTACK", "DEVELOP", "CENTER"] },
+  ]);
+}
+
+export function hintFollowupFallback(line: Move[], fresh: FreshSearch, lang: Language, aud: Audience): string {
+  const labels = wording[lang];
+  const say = (moves: string[]) => `${labels.line}: ${moves.join(", ")}.`;
+  const asked = fresh?.requested_alternative;
+  if (asked) return [`${asked.move}${asked.evaluation_for_player ? ` — ${asked.evaluation_for_player}` : ""}.`, asked.continuation.length ? say(asked.continuation) : ""].filter(Boolean).join(" ").replace(/^\p{L}/u, (c) => c.toUpperCase());
+  return say(hintFollowupFacts(line, lang, aud).engine_pv.map((m) => `${m.side} — ${m.move_in_words}`));
+}
+
+export function followupFallback(facts: FollowupFacts, plain: string, lang: Language): string {
   const labels = wording[lang];
   if (facts.named_moves.length) {
     return facts.named_moves.map((move) => {
@@ -278,7 +347,6 @@ export function followupFallback(facts: FollowupFacts, lang: Language): string {
       return `${move.san} — ${move.evaluation}.${line ? ` ${labels.line}: ${line}.` : ""}`;
     }).join(" ");
   }
-  const plain = fallbackText(facts, lang);
   const line = facts.principal_variation.join(", ");
   return line ? `${plain} ${labels.line}: ${line}.` : plain;
 }

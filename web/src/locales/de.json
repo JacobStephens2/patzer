@@ -906,7 +906,9 @@
       "comesBack": "Nicht im ersten Versuch – deshalb kommt diese Aufgabe morgen noch einmal.",
       "solution": "Lösung:",
       "playedArrow": "Roter Pfeil: dein Zug in der Partie ({{played}})",
-      "coachTitle": "Warum {{best}} besser ist als {{played}}"
+      "coachTitle": "Warum {{best}} besser ist als {{played}}",
+      "comesBackIn_one": "Gelöst! In {{count}} Tag kommt sie noch einmal, um zu sehen, ob es sitzt.",
+      "comesBackIn_other": "Gelöst! In {{count}} Tagen kommt sie noch einmal, um zu sehen, ob es sitzt."
     },
     "tabs": {
       "mine": "Aus deinen Partien",
@@ -1001,6 +1003,16 @@
       "legendCastle": "O-O ist die kurze Rochade, O-O-O die lange.",
       "legendPromo": "=Q ist eine Umwandlung: e8=Q.",
       "legendDisambig": "Könnten zwei gleiche Figuren dorthin ziehen, kommt die Linie oder Reihe des Startfelds dazu: Nbd2, R1e2."
+    },
+    "habit": {
+      "progress": "Heute {{done}} von {{size}}",
+      "extra": "Für heute ist keine eigene Stellung mehr übrig, deshalb kommt eine Aufgabe zum selben Thema.",
+      "extraMixed": "Für heute ist keine eigene Stellung mehr übrig, deshalb kommt eine gemischte Aufgabe.",
+      "doneTitle": "Für heute geschafft!",
+      "doneText": "Was du nicht gelöst hast, kommt morgen wieder, das Gelöste in ein paar Tagen. Gemessen wird in deinen echten Partien.",
+      "back": "Zurück zum Plan",
+      "more": "Noch eine",
+      "noHabit": "Noch gibt es kein Thema zum Üben."
     }
   },
   "learn": {
@@ -1359,6 +1371,36 @@
       "win_streak": {
         "title": "Gewinne {{target}} Partien in Folge",
         "description": "Reihe drei Siege aneinander und festige deine Form."
+      }
+    },
+    "habit": {
+      "label": "Zuletzt einer deiner teuersten Fehler",
+      "reading_one": "Deine Partien werden gelesen … noch {{count}}",
+      "reading_other": "Deine Partien werden gelesen … noch {{count}}",
+      "collectingTitle": "Bald weißt du, woran du arbeitest",
+      "collectingText": "Mit {{needed}} analysierten Partien sieht der Trainer, welche Fehler dich zuletzt viel gekostet haben. An einem davon arbeitest du dann.",
+      "collected": "{{games}} von {{needed}} analysierten Partien",
+      "analyze": "Partien analysieren",
+      "noneTitle": "Gerade sticht kein Fehler heraus",
+      "noneText": "In deinen letzten {{games}} Partien kommt keine Fehlerart immer wieder vor. Der Trainer schaut weiter hin.",
+      "before": "Vorher",
+      "since": "Seitdem",
+      "per10": "{{n}} in 10 Partien",
+      "tooEarly": "noch zu früh",
+      "gameOf": "{{games}} von {{of}} Partien",
+      "goal": "Ziel: {{n}}",
+      "counts": "Gezählt: jetzt {{after}} (Partien: {{games}}), vorher {{before}} (Partien: {{beforeGames}}).",
+      "countsBefore": "Gezählt: {{before}} (Partien: {{beforeGames}}).",
+      "example": "Aus deiner Partie gegen {{name}}",
+      "exampleNoName": "Aus einer deiner Partien",
+      "played": "Du hast {{move}} gespielt.",
+      "open": "In der Partie ansehen",
+      "start": "Heutige Übung starten",
+      "continue": "Weiter mit der Übung ({{done}} von {{size}})",
+      "again": "Für heute fertig. Weiter üben?",
+      "last": {
+        "fixed": "Dein letztes Thema, {{name}}, ist geschafft: von {{before}} auf {{after}} in 10 Partien.",
+        "open": "Zuletzt hast du an „{{name}}“ gearbeitet: vorher {{before}}, danach {{after}} in 10 Partien. Gezählt: {{beforeTimes}} (Partien: {{beforeGames}}), dann {{afterTimes}} (Partien: {{afterGames}})."
       }
     }
   },

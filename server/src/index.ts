@@ -25,6 +25,7 @@ import trainRoutes from './routes/train.js';
 import tacticsRoutes from './routes/tactics.js';
 import openingsRoutes from './routes/openings.js';
 import planRoutes from './routes/plan.js';
+import habitsRoutes from './routes/habits.js';
 import achievementsRoutes from './routes/achievements.js';
 import { startChessComSync } from './autoImport.js';
 import { startCoachTracePruning } from './coach/traces.js';
@@ -116,6 +117,7 @@ app.route('/api/train', trainRoutes);
 app.route('/api/tactics', tacticsRoutes);
 app.route('/api/openings', openingsRoutes);
 app.route('/api/plan', planRoutes);
+app.route('/api/habits', habitsRoutes);
 app.route('/api/achievements', achievementsRoutes);
 app.route('/api/learn', learnRoutes);
 

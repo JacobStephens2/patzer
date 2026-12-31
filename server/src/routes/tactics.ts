@@ -30,6 +30,8 @@ const attemptSchema = z.object({
   solved: z.boolean(),
   /** The browser's calendar day, when this is the puzzle of the day. */
   daily: z.string().max(10).optional(),
+  /** The same, when it is part of the habit drill (routes/habits.ts). */
+  drill: z.string().max(10).optional(),
 });
 
 router.post('/attempt', async (c) => {
@@ -37,7 +39,8 @@ router.post('/attempt', async (c) => {
   const parsed = attemptSchema.safeParse(await c.req.json().catch(() => ({})));
   if (!parsed.success) return c.json({ error: 'invalid_input' }, 400);
   const day = parsed.data.daily !== undefined ? dayOf(parsed.data.daily) : null;
-  const result = recordAttempt(me.id, parsed.data.id, parsed.data.solved, day);
+  const drill = parsed.data.drill !== undefined ? dayOf(parsed.data.drill) : null;
+  const result = recordAttempt(me.id, parsed.data.id, parsed.data.solved, day, drill);
   if (!result) return c.json({ error: 'not_found' }, 404);
   return c.json({
     rated: result.rated,

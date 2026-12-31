@@ -6,15 +6,18 @@
 // Two more tabs train board vision rather than tactics:
 //   - ?tab=coordinates: name the squares (components/CoordinateTrainer.tsx).
 //   - ?tab=notation: write the move that was just played (components/NotationTrainer.tsx).
+//
+// ?drill=habit (the card on the Plan page) is the first tab with one theme:
+// today's positions for the habit you are working on, your own first.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Chess } from 'chess.js';
 import { Target, RotateCcw, ArrowRight, Lightbulb, Check, X, Trophy, BookOpen, Zap, Eye, Loader2, Repeat, Grid3x3, PenLine } from 'lucide-react';
 import BetaBadge from '../components/BetaBadge';
-import TacticsPuzzles from '../components/TacticsPuzzles';
+import TacticsPuzzles, { Puzzle as SetPuzzle } from '../components/TacticsPuzzles';
 import CoordinateTrainer from '../components/CoordinateTrainer';
 import NotationTrainer from '../components/NotationTrainer';
 import ChessBoard from '../components/ChessBoard';
@@ -24,6 +27,7 @@ import { localDay } from '../lib/openingTrainer';
 import { positionAt, sanAt, type TacticsPuzzle } from '../lib/tactics';
 import { soundForMove, inferMoveFlagsFromSan } from '../lib/sounds';
 import { coachRequest, playedMoveArrow, type GamePuzzle as Puzzle } from '../lib/gamePuzzle';
+import { HABIT_KEY, habitQuery, type DrillData } from '../lib/habit';
 import CoachPanel from '../components/CoachPanel';
 
 
@@ -91,7 +95,9 @@ export default function Train() {
             <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noreferrer noopener" className="underline underline-offset-2 hover:text-chesscom-600 dark:hover:text-chesscom-200">database.lichess.org</a>
           </footer>
         </>
-      ) : <FromYourGames onPuzzles={() => setTab('puzzles')} />}
+      ) : params.get('drill') === 'habit'
+        ? <HabitDrill onLeave={() => setParams({}, { replace: true })} />
+        : <FromYourGames onPuzzles={() => setTab('puzzles')} />}
     </div>
   );
 }
@@ -158,6 +164,75 @@ function FromYourGames({ onPuzzles }: { onPuzzles: () => void }) {
   );
 }
 
+/** Today's positions for the habit on the Plan page's card. The same boards as
+ *  the other two tabs; only the choice of positions and the header differ. */
+function HabitDrill({ onLeave }: { onLeave: () => void }) {
+  const { t, i18n } = useTranslation();
+  const [run, setRun] = useState(0);
+  // After today's set the page stops, until "one more" is pressed.
+  const [more, setMore] = useState(false);
+  const { data, isError } = useQuery({
+    queryKey: ['habit-drill', run, i18n.language],
+    queryFn: () => api.get<DrillData>(`/api/habits/drill?today=${localDay()}`),
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+  // Asked again after every try, so the count moves on with the solution, not
+  // only with the next position.
+  const { data: card } = useQuery(habitQuery(i18n.language));
+  const { data: stats } = useQuery({
+    queryKey: ['tactics-stats'],
+    queryFn: () => api.get<ComponentProps<typeof SetPuzzle>['stats']>('/api/tactics/stats'),
+    enabled: !!data?.extra,
+  });
+
+  if (isError) return <div className="card p-10 text-center text-sm text-move-mistake">{t('train.puzzles.loadError')}</div>;
+  if (!data) return <div className="card p-10 text-center text-sm text-chesscom-500">{t('common.loading')}</div>;
+  const next = () => { setMore(false); setRun((r) => r + 1); };
+  const finished = data.done >= data.size && !more;
+  const done = Math.min(data.size, Math.max(data.done, card?.drill?.done ?? 0));
+
+  if (!data.habit || finished || (!data.own && !data.extra)) {
+    return (
+      <div className="card mx-auto flex max-w-2xl flex-col items-center gap-3 p-8 text-center">
+        <Trophy className="h-8 w-8 text-gold-500" />
+        <h1 className="text-lg font-bold">{data.habit ? t('train.habit.doneTitle') : t('train.habit.noHabit')}</h1>
+        {data.habit && <p className="max-w-md text-sm text-chesscom-600 dark:text-chesscom-200">{t('train.habit.doneText')}</p>}
+        <div className="mt-2 flex flex-wrap justify-center gap-2">
+          <Link to="/plan" className="btn-primary text-sm">{t('train.habit.back')}</Link>
+          {data.habit
+            ? (data.own || data.extra) && <button onClick={() => setMore(true)} className="btn-secondary text-sm">{t('train.habit.more')}</button>
+            : <button onClick={onLeave} className="btn-secondary text-sm">{t('train.tabs.mine')}</button>}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-3">
+      <header className="card space-y-1 p-3 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <h1 className="text-base font-bold sm:text-lg">{data.habit.name}</h1>
+          <span className="flex items-center gap-2 text-xs text-chesscom-500 dark:text-chesscom-300">
+            <span className="flex gap-1" aria-hidden="true">
+              {Array.from({ length: data.size }, (_, i) => (
+                <span key={i} className={`h-2 w-4 rounded-full ${i < done ? 'bg-green-400' : 'bg-chesscom-200 dark:bg-chesscom-700'}`} />
+              ))}
+            </span>
+            {t('train.habit.progress', { done, size: data.size })}
+          </span>
+        </div>
+        <p className="text-sm text-chesscom-600 dark:text-chesscom-200">{data.habit.tip}</p>
+        {!data.own && <p className="text-xs text-chesscom-500 dark:text-chesscom-300">{data.on_theme ? t('train.habit.extra') : t('train.habit.extraMixed')}</p>}
+      </header>
+      {data.own
+        ? <OwnPuzzle key={`${data.own.game_id}:${data.own.ply}:${run}`} puzzle={data.own} onNext={next} />
+        : <SetPuzzle key={`${data.extra!.id}-${run}`} puzzle={data.extra!} stats={stats ?? null} drill={localDay()} onNext={next} />}
+    </div>
+  );
+}
+
 // 'play': your move; 'checking': the engine looks at a move that isn't the
 // line's; 'wrong': a wrong try, the board went back; 'solved': done;
 // 'shown': "show me" plays the rest of the line.
@@ -193,7 +268,7 @@ function OwnPuzzle({ puzzle, onNext }: { puzzle: Puzzle; onNext: () => void }) {
     api.post<AttemptResult>('/api/train/attempt', {
       game_id: puzzle.game_id, ply: puzzle.ply, solved, attempted_uci: attempted, today: localDay(),
     })
-      .then((r) => { setResult(r); void qc.invalidateQueries({ queryKey: ['train-stats'] }); })
+      .then((r) => { setResult(r); void qc.invalidateQueries({ queryKey: ['train-stats'] }); void qc.invalidateQueries({ queryKey: HABIT_KEY }); })
       .catch(() => { /* the puzzle goes on; it just isn't in the queue */ });
   }
   function lose(attempted?: string) {
@@ -317,11 +392,11 @@ function OwnPuzzle({ puzzle, onNext }: { puzzle: Puzzle; onNext: () => void }) {
   return (
     <div className="flex flex-col gap-4 lg:flex-row">
       <div className={`mx-auto w-full lg:flex-1 lg:max-w-[640px] board-theme-${user?.profile.board_theme ?? 'green'}`}>
-        <div className="mb-2 flex items-center justify-between rounded-md bg-white px-3 py-2 text-xs shadow-soft dark:bg-chesscom-800">
-          <span className="font-medium text-chesscom-700 dark:text-chesscom-200">
+        <div className="mb-2 flex items-center justify-between gap-3 rounded-md bg-white px-3 py-2 text-xs shadow-soft dark:bg-chesscom-800">
+          <span className="shrink-0 font-medium text-chesscom-700 dark:text-chesscom-200">
             {puzzle.side_to_move === 'white' ? t('train.whiteToMove', { defaultValue: 'White to move' }) : t('train.blackToMove', { defaultValue: 'Black to move' })}
           </span>
-          <span className="font-mono text-xs tabular-nums text-chesscom-500">
+          <span className="min-w-0 truncate font-mono text-xs tabular-nums text-chesscom-500">
             {t('train.fromYourGame', { defaultValue: 'From your game · {{w}} vs {{b}}', w: puzzle.white, b: puzzle.black })}
           </span>
         </div>
@@ -380,7 +455,8 @@ function OwnPuzzle({ puzzle, onNext }: { puzzle: Puzzle; onNext: () => void }) {
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-board-dark" />
                 {alt ? t('train.mine.alsoGood', { best: puzzle.line_san[n] ?? puzzle.best_san }) : t('train.correct', { defaultValue: 'Correct!' })}
               </div>
-              {clean && puzzle.review && <div className="text-xs text-chesscom-500">{t('train.mine.learned')}</div>}
+              {clean && puzzle.review && result?.done && <div className="text-xs text-chesscom-500">{t('train.mine.learned')}</div>}
+              {clean && result?.due_on && <div className="text-xs text-chesscom-500">{t('train.mine.comesBackIn', { count: daysUntil(result.due_on) })}</div>}
             </div>
           )}
           {status === 'shown' && (
@@ -446,6 +522,11 @@ function OwnPuzzle({ puzzle, onNext }: { puzzle: Puzzle; onNext: () => void }) {
       </aside>
     </div>
   );
+}
+
+/** Calendar days from today to `day` (YYYY-MM-DD). */
+function daysUntil(day: string): number {
+  return Math.max(1, Math.round((Date.parse(day) - Date.parse(localDay())) / 86_400_000));
 }
 
 function Stat({ label, value, tone }: { label: string; value: string | number; tone?: string }) {
