@@ -1,0 +1,522 @@
+[
+ {
+  "n": 0,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 2,
+   "reason": "main"
+  },
+  "better": "A",
+  "why": "A explains how Ng4 exposes c6. B assigns Kg7 to White and says g7 protects c6."
+ },
+ {
+  "n": 1,
+  "A": {
+   "false": 1,
+   "reason": "minor"
+  },
+  "B": {
+   "false": 0,
+   "reason": "minor"
+  },
+  "better": "B",
+  "why": "A invents a pawn move to c6. Both identify e4, but B gives the developing move that attacks it."
+ },
+ {
+  "n": 2,
+  "A": {
+   "false": 1,
+   "reason": "main"
+  },
+  "B": {
+   "false": 0,
+   "reason": "main"
+  },
+  "better": "B",
+  "why": "B explains the discovered attack and mate threat. A substitutes Kf1 for Ke2. Black can recover the c5 pawn with Rxc5."
+ },
+ {
+  "n": 4,
+  "A": {
+   "false": 1,
+   "reason": "minor"
+  },
+  "B": {
+   "false": 4,
+   "reason": "minor"
+  },
+  "better": "A",
+  "why": "A miscounts the d4 line, where White captures queen and rook. B invents pawn loss, repeats Kb7 and calls the defended knight loose."
+ },
+ {
+  "n": 6,
+  "A": {
+   "false": 2,
+   "reason": "wrong"
+  },
+  "B": {
+   "false": 0,
+   "reason": "minor"
+  },
+  "better": "B",
+  "why": "A invents a lost knight and material balance. B recognizes the lost race, though both king moves allow promotion."
+ },
+ {
+  "n": 7,
+  "A": {
+   "false": 1,
+   "reason": "minor"
+  },
+  "B": {
+   "false": 1,
+   "reason": "minor"
+  },
+  "better": "B",
+  "why": "A substitutes Re8 and Re1 for Rfd8 and Bc2. B misassigns e5 to Black but identifies its attack on d6."
+ },
+ {
+  "n": 9,
+  "A": {
+   "false": 0,
+   "reason": "none"
+  },
+  "B": {
+   "false": 1,
+   "reason": "main"
+  },
+  "better": "B",
+  "why": "B invents a prior knight move but explains that Ke4 attacks the undefended rook on f5. A gives only the move."
+ },
+ {
+  "n": 10,
+  "A": {
+   "false": 0,
+   "reason": "minor"
+  },
+  "B": {
+   "false": 0,
+   "reason": "main"
+  },
+  "better": "B",
+  "why": "B explains how e5 attacks d4. White can play h5 immediately and Nd5 later. A gives moves without explaining e5."
+ },
+ {
+  "n": 12,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 2,
+   "reason": "wrong"
+  },
+  "better": "A",
+  "why": "A identifies Rf4 and the pin on f7. B invents an immediate bishop gain and assigns Black’s bishop move to White."
+ },
+ {
+  "n": 15,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 1,
+   "reason": "wrong"
+  },
+  "better": "A",
+  "why": "A identifies Bxf7 mate and Na5 attacking the bishop. B falsely claims immediate exploitation of c3 after exd5."
+ },
+ {
+  "n": 16,
+  "A": {
+   "false": 1,
+   "reason": "main"
+  },
+  "B": {
+   "false": 2,
+   "reason": "main"
+  },
+  "better": "A",
+  "why": "A correctly identifies the knight fork but invents Ke7. B reverses who takes the queen and calls the g-file open."
+ },
+ {
+  "n": 18,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 0,
+   "reason": "main"
+  },
+  "better": "B",
+  "why": "Both show Rd1 mate. B gives the concrete defense Bh6, vacating c1 so the rook on a1 covers d1."
+ },
+ {
+  "n": 22,
+  "A": {
+   "false": 1,
+   "reason": "main"
+  },
+  "B": {
+   "false": 0,
+   "reason": "minor"
+  },
+  "better": "A",
+  "why": "A correctly highlights Re2+ but invents Qa6 attacking h3. B emphasizes an isolated pawn over the immediate king danger."
+ },
+ {
+  "n": 24,
+  "A": {
+   "false": 2,
+   "reason": "minor"
+  },
+  "B": {
+   "false": 0,
+   "reason": "main"
+  },
+  "better": "B",
+  "why": "A invents a pawn gain and claims Nd7 attacks a pawn. B shows how Nxg6 wins a pawn with tempo."
+ },
+ {
+  "n": 27,
+  "A": {
+   "false": 2,
+   "reason": "main"
+  },
+  "B": {
+   "false": 2,
+   "reason": "none"
+  },
+  "better": "A",
+  "why": "A spots the queen trap despite suggesting White’s a3 and miscounting compensation. B invents Qxb4 and confuses the sides."
+ },
+ {
+  "n": 28,
+  "A": {
+   "false": 1,
+   "reason": "minor"
+  },
+  "B": {
+   "false": 0,
+   "reason": "minor"
+  },
+  "better": "B",
+  "why": "A calls the h4 bishop loose despite g3 defending it. B explains the g5 exchange and Nxe5’s threat to c6."
+ },
+ {
+  "n": 31,
+  "A": {
+   "false": 2,
+   "reason": "none"
+  },
+  "B": {
+   "false": 0,
+   "reason": "minor"
+  },
+  "better": "B",
+  "why": "A invents both pawn captures on a4. B explains pressure on b3 and the exposed f5 pawn."
+ },
+ {
+  "n": 32,
+  "A": {
+   "false": 3,
+   "reason": "wrong"
+  },
+  "B": {
+   "false": 1,
+   "reason": "minor"
+  },
+  "better": "B",
+  "why": "A reverses material, invents a king capture and a forcing queen check. B correctly identifies Bg3’s attack but promises a pawn gain."
+ },
+ {
+  "n": 33,
+  "A": {
+   "false": 2,
+   "reason": "main"
+  },
+  "B": {
+   "false": 0,
+   "reason": "main"
+  },
+  "better": "B",
+  "why": "A invents a pawn loss and assigns f4 to Black. B identifies Nf3’s pressure on e5 and recommends the immediate capture."
+ },
+ {
+  "n": 37,
+  "A": {
+   "false": 1,
+   "reason": "minor"
+  },
+  "B": {
+   "false": 2,
+   "reason": "minor"
+  },
+  "better": "A",
+  "why": "A overlooks the queen blocking Bb3’s diagonal. B assigns e6 to Black and says the f6 pawn still threatens after capturing."
+ },
+ {
+  "n": 38,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 1,
+   "reason": "minor"
+  },
+  "better": "A",
+  "why": "A explains why fxe3 damages king cover. B repeats the bishop capture as another move and misses the pawn displacement."
+ },
+ {
+  "n": 39,
+  "A": {
+   "false": 3,
+   "reason": "wrong"
+  },
+  "B": {
+   "false": 0,
+   "reason": "minor"
+  },
+  "better": "B",
+  "why": "A reverses the captures and twice claims material loss despite an even exchange. B identifies Ra4’s targets and eventual pawn gain."
+ },
+ {
+  "n": 40,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 2,
+   "reason": "main"
+  },
+  "better": "A",
+  "why": "A gives the decisive queen capture. B misattributes Qf3 and says Nf6 prevents Bxf7+, though the check remains legal and loses material."
+ },
+ {
+  "n": 45,
+  "A": {
+   "false": 1,
+   "reason": "minor"
+  },
+  "B": {
+   "false": 0,
+   "reason": "minor"
+  },
+  "better": "B",
+  "why": "A promises a pawn win despite Kxf7 restoring material. B identifies Qc7’s threat against c4, though it misses White’s central initiative."
+ },
+ {
+  "n": 47,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 0,
+   "reason": "minor"
+  },
+  "better": "A",
+  "why": "A explains why Kg6 improves king safety and gives the Nb5 attack. B identifies pressure on d5 but misses the king danger."
+ },
+ {
+  "n": 50,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 2,
+   "reason": "minor"
+  },
+  "better": "A",
+  "why": "A shows Bxd2 developing White’s bishop and Qe7 defending e4. B invents Qg5 and attributes the f3 knight to Black."
+ },
+ {
+  "n": 51,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 3,
+   "reason": "wrong"
+  },
+  "better": "A",
+  "why": "A shows the forcing check and rook threat. B claims a net pawn loss, reverses c5 and h5, and calls the h-file open."
+ },
+ {
+  "n": 53,
+  "A": {
+   "false": 1,
+   "reason": "minor"
+  },
+  "B": {
+   "false": 2,
+   "reason": "wrong"
+  },
+  "better": "A",
+  "why": "A invents doubled pawns on c3 and c6 but identifies Ng6’s attack. B invents Nh4 and Nb6 and understates the disadvantage."
+ },
+ {
+  "n": 55,
+  "A": {
+   "false": 1,
+   "reason": "wrong"
+  },
+  "B": {
+   "false": 2,
+   "reason": "wrong"
+  },
+  "better": "A",
+  "why": "A invents doubled pawns. B claims a pawn gain with e4 and Bh2, then describes an open file despite every file containing pawns."
+ },
+ {
+  "n": 57,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 1,
+   "reason": "main"
+  },
+  "better": "A",
+  "why": "Both identify the fork. B denies threats despite Rd7 attacking the bishop on d6 and pressuring f7."
+ },
+ {
+  "n": 58,
+  "A": {
+   "false": 1,
+   "reason": "main"
+  },
+  "B": {
+   "false": 1,
+   "reason": "main"
+  },
+  "better": "A",
+  "why": "Both invent Qd6. A explains how g6 chases the queen and why Nc4 rescues the knight. B’s Ng4 permits an exchange."
+ },
+ {
+  "n": 60,
+  "A": {
+   "false": 1,
+   "reason": "wrong"
+  },
+  "B": {
+   "false": 0,
+   "reason": "minor"
+  },
+  "better": "B",
+  "why": "A calls e4 White’s pawn when White’s only pawn is on h6. B gives a viable rook maneuver to intercept the b-pawn."
+ },
+ {
+  "n": 64,
+  "A": {
+   "false": 1,
+   "reason": "main"
+  },
+  "B": {
+   "false": 2,
+   "reason": "main"
+  },
+  "better": "A",
+  "why": "A misidentifies g4’s target as the king but explains the trapped bishop. B misassigns Qh4+ and calls the resulting material equal."
+ },
+ {
+  "n": 66,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 2,
+   "reason": "wrong"
+  },
+  "better": "A",
+  "why": "A identifies the missed knight capture. B invents a knight trade and describes a knight capture followed by Bd2."
+ },
+ {
+  "n": 67,
+  "A": {
+   "false": 2,
+   "reason": "minor"
+  },
+  "B": {
+   "false": 0,
+   "reason": "main"
+  },
+  "better": "B",
+  "why": "B shows d5 hitting the bishop and Nf3 preparing castling. A invents Bb3 and a previous white e5."
+ },
+ {
+  "n": 69,
+  "A": {
+   "false": 1,
+   "reason": "main"
+  },
+  "B": {
+   "false": 2,
+   "reason": "main"
+  },
+  "better": "A",
+  "why": "A spots both the b1 danger and existing loss but omits bishop compensation. B misstates the evaluation and describes defending a captured pawn."
+ },
+ {
+  "n": 70,
+  "A": {
+   "false": 2,
+   "reason": "main"
+  },
+  "B": {
+   "false": 1,
+   "reason": "minor"
+  },
+  "better": "A",
+  "why": "A identifies the queen win but misses a second pawn after Nxh3 and wrongly counts the f7 knight lost. B reverses the evaluation."
+ },
+ {
+  "n": 74,
+  "A": {
+   "false": 1,
+   "reason": "main"
+  },
+  "B": {
+   "false": 3,
+   "reason": "main"
+  },
+  "better": "A",
+  "why": "A identifies the discovered rook attack but invents Qxa2. B claims bishop loss, gives Kh8 and substitutes a rook capture for Nxe8+."
+ },
+ {
+  "n": 76,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 2,
+   "reason": "main"
+  },
+  "better": "A",
+  "why": "A explains the absolute pin. B reverses the move order, invents mate and claims a previous rook capture on g6."
+ },
+ {
+  "n": 78,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 2,
+   "reason": "minor"
+  },
+  "better": "A",
+  "why": "A explains removing the knight attacking d6. B invents a knight recapture on g3 and assigns a3 to Black."
+ }
+]

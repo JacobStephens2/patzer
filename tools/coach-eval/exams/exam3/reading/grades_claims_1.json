@@ -1,0 +1,787 @@
+[
+ {
+  "n": 157,
+  "grade": "true",
+  "why": "Kb1 leads to mate, and Kc2 still leaves Black decisively ahead."
+ },
+ {
+  "n": 158,
+  "grade": "true",
+  "why": "After g5, Kg1, g4, Qxe5, h6 and Qf5, the queen travels along a6–d3 to capture the rook."
+ },
+ {
+  "n": 159,
+  "grade": "false",
+  "why": "White also wins the f7 rook for another bishop, cancelling Black’s initial exchange gain."
+ },
+ {
+  "n": 160,
+  "grade": "false",
+  "why": "The b7 pawn gain disappears after d5 cxd5. White never recovers that pawn in the line."
+ },
+ {
+  "n": 161,
+  "grade": "false",
+  "why": "Around two pawns down in evaluation even with g3, White faces a substantial disadvantage."
+ },
+ {
+  "n": 162,
+  "grade": "false",
+  "why": "White takes the bishop back on e1. Black’s net gain is the exchange."
+ },
+ {
+  "n": 163,
+  "grade": "false",
+  "why": "Qxb4 takes a bishop after Black took a bishop on d5. No black knight falls."
+ },
+ {
+  "n": 164,
+  "grade": "true",
+  "why": "Neither line loses material immediately. The later knight sacrifice is compensated by taking the bishop on e7."
+ },
+ {
+  "n": 165,
+  "grade": "false",
+  "why": "White takes g5, h4 and c7 while losing e4. Queens and knights balance, leaving two extra pawns."
+ },
+ {
+  "n": 166,
+  "grade": "arguable",
+  "why": "At +0.99, White has an edge many players would call slight, though still close to level."
+ },
+ {
+  "n": 167,
+  "grade": "false",
+  "why": "Be6 gives Black an advantage around +1.5 with plenty of play left, hardly an established win."
+ },
+ {
+  "n": 168,
+  "grade": "true",
+  "why": "After Nxb5 no white piece guards b5, and the c6 pawn takes the knight."
+ },
+ {
+  "n": 169,
+  "grade": "false",
+  "why": "White takes the rook on a8 for the knight on b5, gaining the exchange."
+ },
+ {
+  "n": 170,
+  "grade": "true",
+  "why": "The piece on f4 is Black’s knight, taken by the g4 rook."
+ },
+ {
+  "n": 171,
+  "grade": "arguable",
+  "why": "Qc7 is near equal. After Nc6 White has about a pawn’s advantage, stretching the description."
+ },
+ {
+  "n": 172,
+  "grade": "true",
+  "why": "The rook on g4 can capture the black knight on f4 immediately."
+ },
+ {
+  "n": 173,
+  "grade": "arguable",
+  "why": "The a5 line is balanced, while after Nd7 White has a noticeable edge around one pawn."
+ },
+ {
+  "n": 174,
+  "grade": "true",
+  "why": "After Qf7 and Re5, the rook attacks c5 across the empty d5 square."
+ },
+ {
+  "n": 175,
+  "grade": "arguable",
+  "why": "At −0.67 Black has a modest disadvantage that some would still consider close to even."
+ },
+ {
+  "n": 176,
+  "grade": "false",
+  "why": "Rxb5 cxb5 exchanges rooks evenly. White gains a dangerous passed pawn, with no immediate material gain."
+ },
+ {
+  "n": 177,
+  "grade": "true",
+  "why": "Black takes the b4 pawn but immediately loses the knight to Qxd4. Later minor-piece trades balance."
+ },
+ {
+  "n": 178,
+  "grade": "true",
+  "why": "The white pawn on g4 attacks h5 directly."
+ },
+ {
+  "n": 179,
+  "grade": "arguable",
+  "why": "The played line is level. The better line gives Black about a pawn’s edge, borderline for equality."
+ },
+ {
+  "n": 180,
+  "grade": "arguable",
+  "why": "The Nf8 line leaves White a distinct advantage. Calling it slight is more plausible there than after Nc5 at −2.27."
+ },
+ {
+  "n": 181,
+  "grade": "true",
+  "why": "Rc7 improves the evaluation and lets the rook reach b7 to stop the promoting pawn."
+ },
+ {
+  "n": 182,
+  "grade": "false",
+  "why": "White takes the c6 knight and exchanges rooks. Only White takes a pawn later, on d6."
+ },
+ {
+  "n": 183,
+  "grade": "true",
+  "why": "Black can push g5–g4 and h5 toward White’s king, with a rook supporting the h-pawn."
+ },
+ {
+  "n": 184,
+  "grade": "true",
+  "why": "Rd1+ gives the rook an unobstructed line across e1 and f1 to g1."
+ },
+ {
+  "n": 185,
+  "grade": "false",
+  "why": "Rxc2+ takes a pawn but Rxa6 restores material equality in the very next white turn."
+ },
+ {
+  "n": 186,
+  "grade": "true",
+  "why": "Several preparatory moves precede gxf5. No immediate capture occurs."
+ },
+ {
+  "n": 187,
+  "grade": "true",
+  "why": "Ne5 mates after f5. Bf6 covers e5 and removes that mate."
+ },
+ {
+  "n": 188,
+  "grade": "true",
+  "why": "With opposite-side castling, h4 supports h5 against the g6 knight and can open the h-file for White’s rook."
+ },
+ {
+  "n": 189,
+  "grade": "arguable",
+  "why": "Rc1 leaves White moderately worse, but Qd7 pushes the disadvantage beyond two pawns in evaluation."
+ },
+ {
+  "n": 190,
+  "grade": "false",
+  "why": "A knight on a4 cannot attack b5. Black’s queen on d7 already attacks that square."
+ },
+ {
+  "n": 191,
+  "grade": "false",
+  "why": "After Raxc1, White’s bishop on c4 still guards a2 and Black cannot win that pawn."
+ },
+ {
+  "n": 192,
+  "grade": "true",
+  "why": "Black takes b4 with the bishop but gives up the d4 knight to White’s queen."
+ },
+ {
+  "n": 193,
+  "grade": "false",
+  "why": "White gains the d5 pawn and two minors, while Black takes three pawns and a bishop."
+ },
+ {
+  "n": 194,
+  "grade": "true",
+  "why": "Bg3 preserves White’s advantage and avoids the tactical losses following Nxe5."
+ },
+ {
+  "n": 195,
+  "grade": "false",
+  "why": "The f6 knight protects g4. The h3 pawn attacks a defended bishop."
+ },
+ {
+  "n": 196,
+  "grade": "true",
+  "why": "Advancing b4–b5 challenges Black’s queenside pawn shelter near c8 and supports White’s attack."
+ },
+ {
+  "n": 197,
+  "grade": "false",
+  "why": "The knights trade evenly but Qxd5 then wins a pawn outright."
+ },
+ {
+  "n": 198,
+  "grade": "true",
+  "why": "After Nc5 the knight still on f6 attacks h5 and can take the rook."
+ },
+ {
+  "n": 199,
+  "grade": "true",
+  "why": "The queen lands on f2, directly checking the king on e2 along the second rank."
+ },
+ {
+  "n": 200,
+  "grade": "true",
+  "why": "Qe1 checks along the first rank and White cannot block, capture or escape."
+ },
+ {
+  "n": 201,
+  "grade": "false",
+  "why": "White takes e5 but loses d6, and Black promotes the g-pawn to a rook."
+ },
+ {
+  "n": 202,
+  "grade": "true",
+  "why": "Qd1 sets up repeating queen checks, whereas Qc2+ loses the queen and leads to mate."
+ },
+ {
+  "n": 203,
+  "grade": "false",
+  "why": "Black takes a2 but loses the b4 knight to White’s queen without recovering it."
+ },
+ {
+  "n": 204,
+  "grade": "true",
+  "why": "The a1 rook goes to e1 and then gives check from e6."
+ },
+ {
+  "n": 205,
+  "grade": "true",
+  "why": "Black takes the rook on e1, eventually giving back only a bishop."
+ },
+ {
+  "n": 206,
+  "grade": "false",
+  "why": "Nxg3 wins a pawn temporarily. White’s rook restores the balance by taking g4."
+ },
+ {
+  "n": 207,
+  "grade": "true",
+  "why": "Black’s knight on d4 attacks c2, and White can attack and later capture it with the c-pawn."
+ },
+ {
+  "n": 208,
+  "grade": "false",
+  "why": "The line also costs White the d4 pawn and the queen for a rook."
+ },
+ {
+  "n": 209,
+  "grade": "false",
+  "why": "Bxa7 wins a bishop temporarily, but White gives up the queen for a rook and loses another pawn."
+ },
+ {
+  "n": 210,
+  "grade": "true",
+  "why": "After d4 Black captures that pawn en passant from e4, landing on d3."
+ },
+ {
+  "n": 211,
+  "grade": "false",
+  "why": "White takes c7, but after the rook exchange Black takes g2 with check."
+ },
+ {
+  "n": 212,
+  "grade": "true",
+  "why": "Qxh4+ draws White’s king to e2. The capture actually precedes the king move."
+ },
+ {
+  "n": 213,
+  "grade": "true",
+  "why": "The a4 advance saves the a-pawn and gives Black more resistance than immediately taking a3."
+ },
+ {
+  "n": 214,
+  "grade": "false",
+  "why": "White takes two pawns and a knight but also wins the exchange on c6."
+ },
+ {
+  "n": 215,
+  "grade": "true",
+  "why": "Nc3 attacks the queen on d5, which goes to d6 in the line."
+ },
+ {
+  "n": 216,
+  "grade": "true",
+  "why": "Each side loses a pawn and three minor pieces, with no net material gain."
+ },
+ {
+  "n": 217,
+  "grade": "false",
+  "why": "The rooks exchange on b5. White’s c-pawn becomes a passer and Black loses no pawn."
+ },
+ {
+  "n": 218,
+  "grade": "true",
+  "why": "White’s h3 pawn attacks the knight on g4, and Nh6 gets it out of danger."
+ },
+ {
+  "n": 219,
+  "grade": "false",
+  "why": "Qxd5 is answered by Ne7+ and Nxd5, recovering Black’s queen."
+ },
+ {
+  "n": 220,
+  "grade": "arguable",
+  "why": "Bh5 keeps a useful edge, while the best line gives White a more substantial advantage around +2.4."
+ },
+ {
+  "n": 221,
+  "grade": "true",
+  "why": "The evaluation falls from near equality to −3.70 as Ne5 gives White a powerful attack."
+ },
+ {
+  "n": 222,
+  "grade": "true",
+  "why": "Qe1 leaves White’s king no escape or way to block the check."
+ },
+ {
+  "n": 223,
+  "grade": "true",
+  "why": "The g-pawn advances toward White’s king, backed by Rdg8 and a subsequent h5."
+ },
+ {
+  "n": 224,
+  "grade": "arguable",
+  "why": "White misses mate in two but still has a decisive winning advantage after R8e7+."
+ },
+ {
+  "n": 225,
+  "grade": "true",
+  "why": "Both lines leave Black a bishop ahead after eliminating White’s passed pawn."
+ },
+ {
+  "n": 226,
+  "grade": "true",
+  "why": "The white king takes e5 immediately, improving the evaluation compared with Ke6."
+ },
+ {
+  "n": 227,
+  "grade": "arguable",
+  "why": "Bd7 leaves Black somewhat worse. Castling queenside gives White a larger advantage than “slightly” suggests."
+ },
+ {
+  "n": 228,
+  "grade": "true",
+  "why": "Kg6 allows a rook invasion and costs Black the exchange, with an evaluation near −3.6."
+ },
+ {
+  "n": 229,
+  "grade": "true",
+  "why": "Both lines favor Black substantially, around three pawns or more in evaluation."
+ },
+ {
+  "n": 230,
+  "grade": "false",
+  "why": "The c-pawn eventually falls to Bxd6. Black wins a minor piece without losing a net pawn."
+ },
+ {
+  "n": 231,
+  "grade": "true",
+  "why": "The g1 knight can develop to f3 and avoids immediately sacrificing the f-pawn."
+ },
+ {
+  "n": 232,
+  "grade": "true",
+  "why": "After the d-pawn trade, White loses the queen and g5 pawn for Black’s a7 bishop and g4 rook."
+ },
+ {
+  "n": 233,
+  "grade": "false",
+  "why": "Rxf8 and Nxa6 trade bishops. Black also wins a knight and a net pawn. The black rook survives."
+ },
+ {
+  "n": 234,
+  "grade": "arguable",
+  "why": "Qd2 is level. Nb5 gives Black an edge of about three-quarters of a pawn, near the boundary."
+ },
+ {
+  "n": 235,
+  "grade": "true",
+  "why": "Neither line includes a capture in the opening few moves."
+ },
+ {
+  "n": 236,
+  "grade": "false",
+  "why": "Black takes b4, e4 and d4 but loses e5 and h7. Black also wins a minor piece."
+ },
+ {
+  "n": 237,
+  "grade": "true",
+  "why": "Ne4 moves the attacked f6 knight away from White’s e5 pawn, unlike Rb8."
+ },
+ {
+  "n": 238,
+  "grade": "true",
+  "why": "Pawns on c3 and f3 limit horizontal travel on d3, while the first rank is open."
+ },
+ {
+  "n": 239,
+  "grade": "true",
+  "why": "Both lines end in a winning rook ending for White once the promoting pawn is eliminated."
+ },
+ {
+  "n": 240,
+  "grade": "true",
+  "why": "Taking on e6 leaves White with a modest advantage around +1.1."
+ },
+ {
+  "n": 241,
+  "grade": "false",
+  "why": "White loses f5 but takes d5 with the rook. The minor pieces and rooks exchange evenly."
+ },
+ {
+  "n": 242,
+  "grade": "true",
+  "why": "Black’s queen captures the h4 pawn with check before Ke2. Nf3 would guard it."
+ },
+ {
+  "n": 243,
+  "grade": "false",
+  "why": "Even Qb5 leaves Black down around 2.7 in evaluation and facing serious material losses."
+ },
+ {
+  "n": 244,
+  "grade": "true",
+  "why": "White’s h5 challenges the pawn shield on g6 and helps open files toward Black’s king."
+ },
+ {
+  "n": 245,
+  "grade": "arguable",
+  "why": "Na5 leaves a moderate disadvantage. After e5 White’s edge is considerably larger, around +2.5."
+ },
+ {
+  "n": 246,
+  "grade": "true",
+  "why": "The initial moves are quiet, and Nh5 Rxh5 gxh5 later gives White the exchange."
+ },
+ {
+  "n": 247,
+  "grade": "true",
+  "why": "Moving the queen from e3 to f4 keeps the position close to level, improving on c4."
+ },
+ {
+  "n": 248,
+  "grade": "true",
+  "why": "After g4–g5 and the exchanges on e3, Black’s bishop travels from e7 via f6 to take g5."
+ },
+ {
+  "n": 249,
+  "grade": "true",
+  "why": "White takes f4 and b7 while Black takes d5 and c5, two pawns each."
+ },
+ {
+  "n": 250,
+  "grade": "arguable",
+  "why": "At −1.14 White has a noticeable disadvantage, though the material remains balanced."
+ },
+ {
+  "n": 251,
+  "grade": "false",
+  "why": "Even Nh6 leaves White a substantial edge of more than two pawns in evaluation."
+ },
+ {
+  "n": 252,
+  "grade": "false",
+  "why": "After all exchanges White loses two knights and two bishops against two bishops and a knight, gaining a pawn."
+ },
+ {
+  "n": 253,
+  "grade": "false",
+  "why": "Black takes h3 but loses f4 and d6. The intervening knight and bishop captures balance."
+ },
+ {
+  "n": 254,
+  "grade": "false",
+  "why": "White recovers the knight on a1 and takes b7, leaving Black down two minors for a rook."
+ },
+ {
+  "n": 255,
+  "grade": "false",
+  "why": "Black’s pawn on f7 can immediately capture the pawn on e6."
+ },
+ {
+  "n": 256,
+  "grade": "true",
+  "why": "Qxa1 takes White’s rook and bxc5 gets Black’s bishop. The later trades add a pawn for White."
+ },
+ {
+  "n": 257,
+  "grade": "true",
+  "why": "Both evaluations favor White modestly, around one to one and a half pawns."
+ },
+ {
+  "n": 258,
+  "grade": "false",
+  "why": "White captures the f5 bishop and ultimately concedes a net pawn in return."
+ },
+ {
+  "n": 259,
+  "grade": "false",
+  "why": "White retains a substantial advantage around +2.34 despite losing a pawn overall."
+ },
+ {
+  "n": 260,
+  "grade": "true",
+  "why": "The d4 knight goes to c6 and then to e7 in the given continuation."
+ },
+ {
+  "n": 261,
+  "grade": "true",
+  "why": "A knight on d4 attacks f3 and later takes the queen there with check."
+ },
+ {
+  "n": 262,
+  "grade": "false",
+  "why": "Qxd2 takes one knight. The other survives on f4, and White also loses a net pawn."
+ },
+ {
+  "n": 263,
+  "grade": "true",
+  "why": "Black’s queen moves from d8 to d6 and captures White’s queen."
+ },
+ {
+  "n": 264,
+  "grade": "true",
+  "why": "The h-pawn captures on g6, clearing the h-file of pawns and giving the h1 rook access."
+ },
+ {
+  "n": 265,
+  "grade": "false",
+  "why": "Black also takes c2, and the knight on a1 survives with a route back through c2."
+ },
+ {
+  "n": 266,
+  "grade": "false",
+  "why": "After exchanging queens, White takes the c7 pawn and then wins the rook on g8."
+ },
+ {
+  "n": 267,
+  "grade": "false",
+  "why": "White captures that knight but gives up a rook for a minor piece overall after the intervening tactics."
+ },
+ {
+  "n": 268,
+  "grade": "true",
+  "why": "The e5 pawn can take White’s pawn on f4 immediately."
+ },
+ {
+  "n": 269,
+  "grade": "true",
+  "why": "Neither line involves an immediate capture. The minor-piece trades in the second line come later."
+ },
+ {
+  "n": 270,
+  "grade": "false",
+  "why": "Qxb4 recovers a bishop after Qxd5 took one. White gains no net material in that sequence."
+ },
+ {
+  "n": 271,
+  "grade": "false",
+  "why": "White has a strong advantage around +2.6, with two extra pawns gained in the continuation."
+ },
+ {
+  "n": 272,
+  "grade": "true",
+  "why": "Rac8 prepares the second rook’s deployment and avoids allowing the immediate Nc6 sequence."
+ },
+ {
+  "n": 273,
+  "grade": "false",
+  "why": "After the knight and queen exchanges, fxe5 Bxe5 costs both sides a pawn."
+ },
+ {
+  "n": 274,
+  "grade": "true",
+  "why": "White retains a modest edge around +0.76 despite allowing counterplay."
+ },
+ {
+  "n": 275,
+  "grade": "true",
+  "why": "Rc7 lets White meet b3 with Rb7 and intercept the passed pawn efficiently."
+ },
+ {
+  "n": 276,
+  "grade": "true",
+  "why": "Black’s e5 pawn captures the white pawn on f4."
+ },
+ {
+  "n": 277,
+  "grade": "true",
+  "why": "Qh4+ forces White’s king to move, permanently losing castling rights."
+ },
+ {
+  "n": 278,
+  "grade": "false",
+  "why": "Even after Rg1 White has an edge above +2, with a dangerous passed d-pawn."
+ },
+ {
+  "n": 279,
+  "grade": "true",
+  "why": "Qa5+ checks the e1 king along b4, c3 and d2 while attacking the b5 bishop."
+ },
+ {
+  "n": 280,
+  "grade": "true",
+  "why": "Black can move the d6 bishop to c5, retaining a larger advantage than Qf5."
+ },
+ {
+  "n": 281,
+  "grade": "arguable",
+  "why": "The played line gives a modest edge, but the c4 line approaches a more substantial advantage around +2.25."
+ },
+ {
+  "n": 282,
+  "grade": "false",
+  "why": "Bg3 preserves a useful advantage around +1.7, with no established winning continuation."
+ },
+ {
+  "n": 283,
+  "grade": "true",
+  "why": "From f4 the knight attacks both d3 and d5, and White subsequently takes d5."
+ },
+ {
+  "n": 284,
+  "grade": "true",
+  "why": "The f1 queen recaptures on e1 after Rxe1, diverting it from defense of f5."
+ },
+ {
+  "n": 285,
+  "grade": "false",
+  "why": "White recovers material with Qxe2 and Qxe4. Black initially gains the exchange, not a free rook."
+ },
+ {
+  "n": 286,
+  "grade": "true",
+  "why": "Bd2 leaves White with a small positive evaluation of about half a pawn."
+ },
+ {
+  "n": 287,
+  "grade": "true",
+  "why": "The h6 queen moves to h7 with mate, supported by the bishop on d3."
+ },
+ {
+  "n": 288,
+  "grade": "true",
+  "why": "Qa3 withdraws the queen’s protection from b7, which no other black piece defends."
+ },
+ {
+  "n": 289,
+  "grade": "true",
+  "why": "Black’s e8 rook can capture the white bishop on f8."
+ },
+ {
+  "n": 290,
+  "grade": "false",
+  "why": "Black takes h4 and e4 with the queen, but White gets d6 back after exchanging minor pieces."
+ },
+ {
+  "n": 291,
+  "grade": "false",
+  "why": "White stands distinctly worse after Rxh5 Nc5, with an evaluation around −1.8."
+ },
+ {
+  "n": 292,
+  "grade": "true",
+  "why": "Nf3 brings the g1 knight off its starting square and toward the center."
+ },
+ {
+  "n": 293,
+  "grade": "true",
+  "why": "Black takes the queen and knight. White takes a bishop and rook, so the minor pieces balance."
+ },
+ {
+  "n": 294,
+  "grade": "arguable",
+  "why": "Rc1 leaves White moderately worse, but the disadvantage after Qd7 is over two pawns in evaluation."
+ },
+ {
+  "n": 295,
+  "grade": "true",
+  "why": "Nxg6 wins the pawn immediately. The knight retreats safely to f4."
+ },
+ {
+  "n": 296,
+  "grade": "true",
+  "why": "Two pawns each disappear, then White trades both knights for both black bishops."
+ },
+ {
+  "n": 297,
+  "grade": "false",
+  "why": "White also takes Black’s bishop on f3. The two bishops and two knights cancel in the balance."
+ },
+ {
+  "n": 298,
+  "grade": "arguable",
+  "why": "The supplied line starts with g5. A fresh search preferred h5 first, followed by g5."
+ },
+ {
+  "n": 299,
+  "grade": "false",
+  "why": "White loses a net bishop but takes three pawns on f7, e4 and h7."
+ },
+ {
+  "n": 300,
+  "grade": "true",
+  "why": "The queen on d7 takes White’s bishop on c7 after the knight goes to d6."
+ },
+ {
+  "n": 301,
+  "grade": "true",
+  "why": "Kxe5 takes Black’s pawn immediately and offers more resistance than allowing promotion with Ke6."
+ },
+ {
+  "n": 302,
+  "grade": "true",
+  "why": "The two evaluations are close to level, differing from equality by roughly half a pawn or less."
+ },
+ {
+  "n": 303,
+  "grade": "true",
+  "why": "Nxe4 keeps Black near equality. Bxg3 allows hxg3, opening the h-file for White’s attack."
+ },
+ {
+  "n": 304,
+  "grade": "true",
+  "why": "The d7 rook can take a7 and support a dangerous passer, preserving White’s advantage."
+ },
+ {
+  "n": 305,
+  "grade": "false",
+  "why": "Black still has a substantial advantage of approximately +2.5 after c5."
+ },
+ {
+  "n": 306,
+  "grade": "true",
+  "why": "At −0.54 the best line leaves White close to even despite a small disadvantage."
+ },
+ {
+  "n": 307,
+  "grade": "false",
+  "why": "After the first rook trade White takes Black’s other rook on f7 and later the queen on d7."
+ },
+ {
+  "n": 308,
+  "grade": "false",
+  "why": "White gains a net pawn and also takes the stranded knight on h8."
+ },
+ {
+  "n": 309,
+  "grade": "true",
+  "why": "After Bb4, the exchange on c3 leaves Black with only the c8 bishop."
+ },
+ {
+  "n": 310,
+  "grade": "arguable",
+  "why": "The better line leaves a manageable disadvantage, while the played line gives Black a much stronger advantage near +2.75."
+ },
+ {
+  "n": 311,
+  "grade": "true",
+  "why": "Black remains materially behind after the tactical sequence, with White favored by about two pawns in evaluation."
+ },
+ {
+  "n": 312,
+  "grade": "true",
+  "why": "After a3 Raf8 Qe2, the h8 rook captures White’s h2 pawn."
+ },
+ {
+  "n": 313,
+  "grade": "true",
+  "why": "White’s d5 bishop takes the f7 pawn with check along the diagonal to g8."
+ }
+]
