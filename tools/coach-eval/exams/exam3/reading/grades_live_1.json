@@ -1,0 +1,522 @@
+[
+ {
+  "n": 3,
+  "A": {
+   "false": 0,
+   "reason": null
+  },
+  "B": {
+   "false": 0,
+   "reason": null
+  },
+  "better": "A",
+  "why": "Both say the f4 bishop is attacked; A is direct, B adds vague filler."
+ },
+ {
+  "n": 5,
+  "A": {
+   "false": 0,
+   "reason": "minor"
+  },
+  "B": {
+   "false": 2,
+   "reason": "wrong"
+  },
+  "better": "A",
+  "why": "B invents a pawn on e6 and a pawn gain; A's king exposure is possible but secondary. Neither says Bg6 saves the bishop."
+ },
+ {
+  "n": 8,
+  "A": {
+   "false": 0,
+   "reason": null
+  },
+  "B": {
+   "false": 1,
+   "reason": null
+  },
+  "better": "A",
+  "why": "A names undeveloped pieces and the e5 target; B credits White with e5 and points at the wrong knight."
+ },
+ {
+  "n": 11,
+  "A": {
+   "false": 0,
+   "reason": null
+  },
+  "B": {
+   "false": 2,
+   "reason": null
+  },
+  "better": "A",
+  "why": "B says bishops are out and gives Black White's queen move to f3; A lists undeveloped pieces correctly."
+ },
+ {
+  "n": 13,
+  "A": {
+   "false": 0,
+   "reason": null
+  },
+  "B": {
+   "false": 0,
+   "reason": null
+  },
+  "better": "same",
+  "why": "Neither gives a concrete pointer towards a5."
+ },
+ {
+  "n": 14,
+  "A": {
+   "false": 0,
+   "reason": null
+  },
+  "B": {
+   "false": 1,
+   "reason": null
+  },
+  "better": "B",
+  "why": "A says the king is castled; B notes the attacked bishop and hints at a check."
+ },
+ {
+  "n": 17,
+  "A": {
+   "false": 0,
+   "reason": null
+  },
+  "B": {
+   "false": 0,
+   "reason": null
+  },
+  "better": "B",
+  "why": "B names the check and weak a7 pawn, though repeated; A is vague and talks of a knight."
+ },
+ {
+  "n": 19,
+  "A": {
+   "false": 2,
+   "reason": "wrong"
+  },
+  "B": {
+   "false": 0,
+   "reason": "wrong"
+  },
+  "better": "B",
+  "why": "A claims a lost pawn and pressure on White's structure; B's doubled pawns are passing and White's, but its line is real."
+ },
+ {
+  "n": 20,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 0,
+   "reason": "main"
+  },
+  "better": "A",
+  "why": "A names the queen loss, the decisive point; B gives only the Bxf7+ check."
+ },
+ {
+  "n": 21,
+  "A": {
+   "false": 0,
+   "reason": "minor"
+  },
+  "B": {
+   "false": 1,
+   "reason": "minor"
+  },
+  "better": "A",
+  "why": "Both say Ke4 hits the rook; B presents an even rook trade as a gain."
+ },
+ {
+  "n": 23,
+  "A": {
+   "false": 0,
+   "reason": "minor"
+  },
+  "B": {
+   "false": 0,
+   "reason": "main"
+  },
+  "better": "B",
+  "why": "B says plainly that Nxg6 wins a pawn; A only names the capture and lists moves."
+ },
+ {
+  "n": 25,
+  "A": {
+   "false": 0,
+   "reason": null
+  },
+  "B": {
+   "false": 0,
+   "reason": null
+  },
+  "better": "same",
+  "why": "Neither mentions the attacked e4 bishop; both generic."
+ },
+ {
+  "n": 26,
+  "A": {
+   "false": 1,
+   "reason": null
+  },
+  "B": {
+   "false": 1,
+   "reason": null
+  },
+  "better": "same",
+  "why": "Both point to the g5 pawn as weak, but Rxg5 loses the rook to Bh4."
+ },
+ {
+  "n": 29,
+  "A": {
+   "false": 0,
+   "reason": null
+  },
+  "B": {
+   "false": 0,
+   "reason": null
+  },
+  "better": "same",
+  "why": "Neither points towards g5 or the h4 bishop."
+ },
+ {
+  "n": 30,
+  "A": {
+   "false": 0,
+   "reason": null
+  },
+  "B": {
+   "false": 0,
+   "reason": null
+  },
+  "better": "A",
+  "why": "A names the weak g6 pawn and loose h8 rook; B is vague."
+ },
+ {
+  "n": 34,
+  "A": {
+   "false": 2,
+   "reason": null
+  },
+  "B": {
+   "false": 1,
+   "reason": null
+  },
+  "better": "B",
+  "why": "Both call a capture quiet; A also suggests supporting the enemy pawn, B names e5."
+ },
+ {
+  "n": 35,
+  "A": {
+   "false": 0,
+   "reason": null
+  },
+  "B": {
+   "false": 0,
+   "reason": null
+  },
+  "better": "B",
+  "why": "B gives true evaluation and king-safety concern; A says nothing concrete."
+ },
+ {
+  "n": 36,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 1,
+   "reason": "main"
+  },
+  "better": "A",
+  "why": "A shows g6 hitting the queen and the knight falling; B wrongly says Qh5 opened lines to the knight."
+ },
+ {
+  "n": 41,
+  "A": {
+   "false": 0,
+   "reason": null
+  },
+  "B": {
+   "false": 1,
+   "reason": null
+  },
+  "better": "A",
+  "why": "Both flag b7; B attributes White's e3 to Black."
+ },
+ {
+  "n": 42,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 0,
+   "reason": "main"
+  },
+  "better": "B",
+  "why": "B names the discovered attack on c6 exactly; A leaves unclear which knight."
+ },
+ {
+  "n": 43,
+  "A": {
+   "false": 0,
+   "reason": null
+  },
+  "B": {
+   "false": 0,
+   "reason": null
+  },
+  "better": "A",
+  "why": "A names the attacked e5 knight and undeveloped pieces; B stays vague."
+ },
+ {
+  "n": 44,
+  "A": {
+   "false": 3,
+   "reason": "wrong"
+  },
+  "B": {
+   "false": 0,
+   "reason": "minor"
+  },
+  "better": "B",
+  "why": "A invents a pawn on e4, its defence and structure gains; B's rook reaching b7 is true."
+ },
+ {
+  "n": 46,
+  "A": {
+   "false": 0,
+   "reason": null
+  },
+  "B": {
+   "false": 0,
+   "reason": null
+  },
+  "better": "same",
+  "why": "Both only mention the uncastled king; neither points towards Na5."
+ },
+ {
+  "n": 48,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 2,
+   "reason": "wrong"
+  },
+  "better": "A",
+  "why": "A gives the won h1 rook and saved bishop; B invents a c5 pawn being taken."
+ },
+ {
+  "n": 49,
+  "A": {
+   "false": 0,
+   "reason": "minor"
+  },
+  "B": {
+   "false": 0,
+   "reason": "main"
+  },
+  "better": "B",
+  "why": "B explains development and pressure on e5; A's bishop tempo is secondary."
+ },
+ {
+  "n": 52,
+  "A": {
+   "false": 0,
+   "reason": "minor"
+  },
+  "B": {
+   "false": 0,
+   "reason": "none"
+  },
+  "better": "A",
+  "why": "A gives the attack on c4; B only lists moves. Neither mentions White's passed b-pawn."
+ },
+ {
+  "n": 54,
+  "A": {
+   "false": 1,
+   "reason": null
+  },
+  "B": {
+   "false": 1,
+   "reason": null
+  },
+  "better": "B",
+  "why": "Rc7 does not attack b4; B at least suggests restricting the opponent."
+ },
+ {
+  "n": 56,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 0,
+   "reason": "main"
+  },
+  "better": "B",
+  "why": "B explains the pin by Bh4 that loses the rook; A states only the loss."
+ },
+ {
+  "n": 59,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 0,
+   "reason": "minor"
+  },
+  "better": "A",
+  "why": "A shows b5 dropping the e5 pawn; B explains g5 but not what b5 allows."
+ },
+ {
+  "n": 61,
+  "A": {
+   "false": 0,
+   "reason": null
+  },
+  "B": {
+   "false": 0,
+   "reason": null
+  },
+  "better": "same",
+  "why": "A is generic about king safety; B names undeveloped bishops but repeats itself."
+ },
+ {
+  "n": 62,
+  "A": {
+   "false": 0,
+   "reason": null
+  },
+  "B": {
+   "false": 0,
+   "reason": null
+  },
+  "better": "same",
+  "why": "Same content: king attacked, queen on d3 vulnerable; neither helps choose the square."
+ },
+ {
+  "n": 63,
+  "A": {
+   "false": 1,
+   "reason": "minor"
+  },
+  "B": {
+   "false": 1,
+   "reason": "minor"
+  },
+  "better": "A",
+  "why": "A's doubled pawns are not there but e5 pressure is right; B calls Ng6 the opponent's move."
+ },
+ {
+  "n": 65,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 2,
+   "reason": "wrong"
+  },
+  "better": "A",
+  "why": "A shows the queen lost after Rf4; B claims Qc4 attacks a d4 pawn that is not there."
+ },
+ {
+  "n": 68,
+  "A": {
+   "false": 1,
+   "reason": "main"
+  },
+  "B": {
+   "false": 1,
+   "reason": "main"
+  },
+  "better": "A",
+  "why": "Both say take e5; A explains it plainly, B's promotion to a rook happens anyway."
+ },
+ {
+  "n": 71,
+  "A": {
+   "false": 0,
+   "reason": "minor"
+  },
+  "B": {
+   "false": 1,
+   "reason": "wrong"
+  },
+  "better": "A",
+  "why": "A's e5 pressure is right; B says Bg3 defends Black's h7 pawn."
+ },
+ {
+  "n": 72,
+  "A": {
+   "false": 0,
+   "reason": "main"
+  },
+  "B": {
+   "false": 0,
+   "reason": "main"
+  },
+  "better": "B",
+  "why": "B says the queen has no safe square, the exact point; A only says it is attacked."
+ },
+ {
+  "n": 73,
+  "A": {
+   "false": 1,
+   "reason": null
+  },
+  "B": {
+   "false": 0,
+   "reason": null
+  },
+  "better": "B",
+  "why": "Ra4 does not attack a1, a2 blocks; B is vague but not false."
+ },
+ {
+  "n": 75,
+  "A": {
+   "false": 0,
+   "reason": null
+  },
+  "B": {
+   "false": 0,
+   "reason": null
+  },
+  "better": "A",
+  "why": "Same facts about g5 and h6; A is cleaner without filler."
+ },
+ {
+  "n": 77,
+  "A": {
+   "false": 1,
+   "reason": "minor"
+  },
+  "B": {
+   "false": 1,
+   "reason": "none"
+  },
+  "better": "A",
+  "why": "A mentions king safety but invents a c5 pawn; B gives only moves and calls an equal move worse."
+ },
+ {
+  "n": 79,
+  "A": {
+   "false": 2,
+   "reason": "wrong"
+  },
+  "B": {
+   "false": 0,
+   "reason": "main"
+  },
+  "better": "B",
+  "why": "B shows g4 winning the f5 bishop; A invents a pawn on a5 and an open file."
+ }
+]

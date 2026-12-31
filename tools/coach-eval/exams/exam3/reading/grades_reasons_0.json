@@ -1,0 +1,282 @@
+[
+ {
+  "n": 0,
+  "A": "minor",
+  "B": "main",
+  "better": "B",
+  "why": "Real story is Qxe6+ hitting king and d5, and Qf7's fork. A only calls the rook loose, though rooks are simply traded."
+ },
+ {
+  "n": 1,
+  "A": "main",
+  "B": "wrong",
+  "better": "A",
+  "why": "c2 pawn does fall after the trades; B's \"wins a queen\" is only half of a queen trade."
+ },
+ {
+  "n": 2,
+  "A": "none",
+  "B": "minor",
+  "better": "B",
+  "why": "A gives no reason; B notes pressure on e7, true but omits hindering e6 and keeping the bishop from Nf5xd4."
+ },
+ {
+  "n": 3,
+  "A": "main",
+  "B": "main",
+  "better": "A",
+  "why": "Both say a3 attacks and wins the bishop; A states the gain more simply."
+ },
+ {
+  "n": 4,
+  "A": "main",
+  "B": "main",
+  "better": "same",
+  "why": "Both show Qxf2+ hitting king and g3 knight, winning knight and pawn."
+ },
+ {
+  "n": 5,
+  "A": "main",
+  "B": "main",
+  "better": "B",
+  "why": "Rook is lost for a pawn; B also shows the Bh4 pin."
+ },
+ {
+  "n": 6,
+  "A": "minor",
+  "B": "minor",
+  "better": "same",
+  "why": "Attack on e3 is true, but neither says cxd4 with Bb4+ wins the d4 pawn."
+ },
+ {
+  "n": 7,
+  "A": "main",
+  "B": "main",
+  "better": "A",
+  "why": "Both see the bishop loss and the rook on b1; A shows the Bg6 idea."
+ },
+ {
+  "n": 8,
+  "A": "wrong",
+  "B": "main",
+  "better": "B",
+  "why": "After e6 White's e5 wins a pawn, not an even trade; B explains e5 and how to stop it."
+ },
+ {
+  "n": 9,
+  "A": "main",
+  "B": "main",
+  "better": "same",
+  "why": "Knight simply hangs to the queen; both say so."
+ },
+ {
+  "n": 10,
+  "A": "minor",
+  "B": "main",
+  "better": "B",
+  "why": "A shows Bxc3+ gain but misdescribes the loss (bishop b4, not a knight); B names Qxb4 with threat on d5."
+ },
+ {
+  "n": 11,
+  "A": "main",
+  "B": "main",
+  "better": "B",
+  "why": "Na5 wins the queen; B explains she has no safe square."
+ },
+ {
+  "n": 12,
+  "A": "minor",
+  "B": "main",
+  "better": "B",
+  "why": "A sees a4 hits the bishop but says White then loses a knight for a pawn; B shows a4xb5 and lost castling."
+ },
+ {
+  "n": 13,
+  "A": "main",
+  "B": "main",
+  "better": "A",
+  "why": "Nd4 hits the queen; A also names the bishop on b5, the actual fork."
+ },
+ {
+  "n": 14,
+  "A": "none",
+  "B": "minor",
+  "better": "B",
+  "why": "B gives Nb6-c4 plan; doesn't say Re6 lets White play c4. A gives no reason."
+ },
+ {
+  "n": 15,
+  "A": "main",
+  "B": "main",
+  "better": "B",
+  "why": "Both have Bxe6 winning a pawn; B names b7 and the Nd4 tempo."
+ },
+ {
+  "n": 16,
+  "A": "none",
+  "B": "none",
+  "better": "same",
+  "why": "Neither explains why the f-rook should go to c1 (a4 support from the a1 rook)."
+ },
+ {
+  "n": 17,
+  "A": "main",
+  "B": "none",
+  "better": "A",
+  "why": "Knight left the guard of a5, so bxa5 makes a passed pawn; B says only even trades."
+ },
+ {
+  "n": 18,
+  "A": "main",
+  "B": "main",
+  "better": "B",
+  "why": "Both point to Bxb2; B names the capture and the passed a-pawn."
+ },
+ {
+  "n": 19,
+  "A": "none",
+  "B": "main",
+  "better": "B",
+  "why": "Bb4 skewers queen and rook, winning the exchange; a5 stops it. A gives nothing."
+ },
+ {
+  "n": 20,
+  "A": "minor",
+  "B": "main",
+  "better": "B",
+  "why": "A says a pawn goes in both lines; B names Bxd4 and the c3 knight."
+ },
+ {
+  "n": 21,
+  "A": "main",
+  "B": "minor",
+  "better": "A",
+  "why": "Ne5 with mate threat on f7 is the point; B only says Na5 hits the bishop."
+ },
+ {
+  "n": 22,
+  "A": "main",
+  "B": "minor",
+  "better": "A",
+  "why": "Kf2 guards g3, the pawn that falls; Kc6 comes anyway against either king move."
+ },
+ {
+  "n": 23,
+  "A": "main",
+  "B": "main",
+  "better": "same",
+  "why": "Both name Rd1 mate and Bh6 stopping it."
+ },
+ {
+  "n": 24,
+  "A": "minor",
+  "B": "main",
+  "better": "B",
+  "why": "Nf4 fork prevented by g5 is the point; A only gives the exchange count after g5."
+ },
+ {
+  "n": 25,
+  "A": "main",
+  "B": "minor",
+  "better": "A",
+  "why": "Forced mate is the reason; B mentions it but teaches that the c2 pawn was the problem."
+ },
+ {
+  "n": 26,
+  "A": "main",
+  "B": "main",
+  "better": "same",
+  "why": "Bishop hangs on b5 to Bxb5; both say so."
+ },
+ {
+  "n": 27,
+  "A": "minor",
+  "B": "minor",
+  "better": "A",
+  "why": "A counts the queen loss without cause; B names Qd5 but only b7, not the mating threat."
+ },
+ {
+  "n": 28,
+  "A": "minor",
+  "B": "none",
+  "better": "A",
+  "why": "Nd4 hitting f5 is real but a5's purpose is missing; B says nothing."
+ },
+ {
+  "n": 29,
+  "A": "minor",
+  "B": "main",
+  "better": "B",
+  "why": "Nc3 hitting the queen is the point, stopped by Nxe4; A only describes trades and confusing counts."
+ },
+ {
+  "n": 30,
+  "A": "none",
+  "B": "none",
+  "better": "same",
+  "why": "Neither gives any reason for a3 or b6."
+ },
+ {
+  "n": 31,
+  "A": "main",
+  "B": "main",
+  "better": "B",
+  "why": "Nxe5 wins a knight; B also shows the f7 fork, A wrongly points at g4."
+ },
+ {
+  "n": 32,
+  "A": "minor",
+  "B": "main",
+  "better": "B",
+  "why": "Pawn queens after either move; the difference is taking the e5 pawn, which B names."
+ },
+ {
+  "n": 33,
+  "A": "main",
+  "B": "main",
+  "better": "same",
+  "why": "Bishop hangs on d4 to the knight; both also mention winning the d2 bishop."
+ },
+ {
+  "n": 34,
+  "A": "minor",
+  "B": "none",
+  "better": "A",
+  "why": "Rook mobility remark is true but slight; neither explains the rook trade offer or driving the king to h2."
+ },
+ {
+  "n": 35,
+  "A": "main",
+  "B": "main",
+  "better": "same",
+  "why": "Bxb4 wins a pawn safely; both say it and note the c3 knight."
+ },
+ {
+  "n": 36,
+  "A": "main",
+  "B": "main",
+  "better": "A",
+  "why": "Nc3 gains time on the queen and guards b5; B adds a confusing pawn win."
+ },
+ {
+  "n": 37,
+  "A": "main",
+  "B": "main",
+  "better": "A",
+  "why": "Queen is lost; A shows Bxf7+ and Qxd8, B only the count."
+ },
+ {
+  "n": 38,
+  "A": "main",
+  "B": "minor",
+  "better": "A",
+  "why": "A gives the rook loss and that g5 wins a knight; B only that g5 attacks the bishop."
+ },
+ {
+  "n": 39,
+  "A": "minor",
+  "B": "main",
+  "better": "B",
+  "why": "Qf8+ and c5 check win the b4 knight; A hides that and says Black wins a pawn."
+ }
+]

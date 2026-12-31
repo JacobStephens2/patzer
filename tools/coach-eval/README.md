@@ -15,15 +15,15 @@ Needs Stockfish (`STOCKFISH_PATH`), Python 3 with `python-chess`, and `npm ci` i
 4. **Blind reading.** `blind.py` makes shuffled files with old and new unlabelled. Give each reader one file from `reading/` and the rubric, never `key/`.
 5. **Count.** `python3 blind.py score cases.json <dir>`.
 
-## Data
+## Exams
 
 | File | State |
 |---|---|
-| `data/development.json` | 150 cases to work on freely |
-| `data/exam1.json`, `data/exam2.json` | 300 each. Used, and their misses were shown to the builders, so they are development data now |
-| `data/exam3.json` | 200. No builder saw it before the result below. Published here, so the next claim needs new games |
-| `data/exam3/` | Both versions' answers, the blind files, the grades so far and the key |
-| `data/habit-levels.jsonl.gz` | Input for `server/scripts/habit-levels.ts`; players are numbers |
+| `exams/development.json` | 150 cases to work on freely |
+| `exams/exam1.json`, `exams/exam2.json` | 300 each. Used, and their misses were shown to the builders, so they are development data now |
+| `exams/exam3.json` | 200. No builder saw it before the result below. Published here, so the next claim needs new games |
+| `exams/exam3/` | Both versions' answers, the blind files, the grades so far and the key |
+| `exams/habit-levels.jsonl.gz` | Input for `server/scripts/habit-levels.ts`; players are numbers |
 
 ## Exam 3 so far
 
@@ -37,4 +37,4 @@ Old is v7.37.1; new is the `claude/big-bets-i053ks` branch. Readers were separat
 | Small local model: false sentences in 20 replies | 19 | 3 |
 | Small local model: false sentences in 20 hints | 8 | 5 |
 
-**Not graded yet:** `reading/claims_0.json`, `claims_1.json` (false statements without a model) and `live_0.json` (40 explanations worded by the small model). Write `grades_<name>.json` next to them and run `python3 blind.py score data/exam3.json data/exam3`.
+**Not graded yet:** `reading/claims_0.json`, `claims_1.json` (false statements without a model) and `live_0.json` (40 explanations worded by the small model). Write `grades_<name>.json` next to them and run `python3 blind.py score exams/exam3.json exams/exam3`.
