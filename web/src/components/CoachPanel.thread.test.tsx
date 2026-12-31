@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../i18n';
-import CoachPanel from './CoachPanel';
+import CoachPanel, { forgetWrittenExplanations } from './CoachPanel';
 
 const context = { fen: 'position one', played_san: 'Nf6', best_san: 'g6', classification: 'blunder' };
 const explain = () => ({ url: '/api/coach/explain', body: context });
@@ -16,6 +16,7 @@ beforeEach(() => {
   fetchCoach.mockReset().mockImplementation(async (url) => sse(url === '/api/coach/followup' ? answer : original));
   vi.stubGlobal('fetch', fetchCoach);
   localStorage.clear();
+  forgetWrittenExplanations();
 });
 
 afterEach(() => {
@@ -26,6 +27,37 @@ afterEach(() => {
 const ask = () => fireEvent.click(screen.getByRole('button', { name: /why was this move/i }));
 const input = () => screen.getByRole('textbox', { name: 'Ask the coach…' });
 const send = () => fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+describe('CoachPanel explanations', () => {
+  const second = () => ({ url: '/api/coach/explain', body: { ...context, fen: 'position two' } });
+
+  it('does not ask the model again for a move it has just explained', async () => {
+    const { rerender } = render(<CoachPanel systemConfigured request={explain} autoPlay debounceMs={0} triggerKey={1} />);
+    await screen.findByText(original);
+    fetchCoach.mockResolvedValueOnce(sse('Another move.'));
+    rerender(<CoachPanel systemConfigured request={second} autoPlay debounceMs={0} triggerKey={2} />);
+    await screen.findByText('Another move.');
+    rerender(<CoachPanel systemConfigured request={explain} autoPlay debounceMs={0} triggerKey={1} />);
+    await screen.findByText(original);
+    expect(fetchCoach).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks again when the player presses the button, and never keeps a failed answer', async () => {
+    render(<CoachPanel systemConfigured request={explain} />);
+    ask();
+    await screen.findByText(original);
+    ask();
+    await waitFor(() => expect(fetchCoach).toHaveBeenCalledTimes(2));
+    cleanup();
+    forgetWrittenExplanations();
+    fetchCoach.mockResolvedValueOnce(new Response('', { status: 500 }));
+    const { rerender } = render(<CoachPanel systemConfigured request={explain} autoPlay debounceMs={0} triggerKey={1} />);
+    await screen.findByText('HTTP 500');
+    rerender(<CoachPanel systemConfigured request={explain} autoPlay debounceMs={0} triggerKey={2} />);
+    await screen.findByText(original);
+    expect(fetchCoach).toHaveBeenCalledTimes(4);
+  });
+});
 
 describe('CoachPanel follow-ups', () => {
   it('prefills an editable question about the hint and keeps the original coaching thread', async () => {

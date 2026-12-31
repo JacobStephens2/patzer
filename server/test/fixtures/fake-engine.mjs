@@ -10,6 +10,8 @@
 //   wedge-ignores-stop  — goes silent on `go` and ignores `stop` too
 //   chatty-never-lands  — keeps printing info forever, never sends bestmove
 //   configurable-hint  — distinguishes the requested time and depth limits
+//   every-move-loses   — whoever is to move is better, so each move made was a
+//                        blunder; never moves for the bot
 const mode = process.env.FAKE_ENGINE_MODE ?? 'healthy';
 let chatter;
 
@@ -46,6 +48,9 @@ function handle(line) {
       }[line];
       if (move) say(`info depth 19 seldepth 21 multipv 1 score cp 20 pv ${move} e7e5`);
       say(`bestmove ${move ?? '(none)'}`);
+    } else if (mode === 'every-move-loses') {
+      say('info depth 10 seldepth 10 multipv 1 score cp 120 pv b8c6');
+      say('bestmove (none)');
     } else if (mode === 'chatty-never-lands') {
       chatter = setInterval(() => say('info depth 9 seldepth 9 multipv 1 score cp 12 pv e2e4'), 50);
     }

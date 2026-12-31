@@ -56,10 +56,14 @@ router.post('/explain', async (c) => {
 
   return streamSSE(c, async (stream) => {
     try {
+      // Stepping on to the next move closes this request; without the signal
+      // the model went on writing (and billing) an answer nobody would read.
+      const controller = new AbortController();
+      stream.onAbort(() => controller.abort());
       // Generated in full and checked against the verdict before it is sent
       // (see coach/explain.ts), so it arrives in one piece, not token by token.
       const answer = await withCoachTrace(user, conversation_id, 'move_explanation', { 'patzer.chess.fen': params.fen.slice(0, 128) }, async () => {
-        const answer = await coachExplain({ ...params, classification: params.classification as Classification }, user.id, lang, aud);
+        const answer = await coachExplain({ ...params, classification: params.classification as Classification }, user.id, lang, aud, { signal: controller.signal });
         traceCoachReply(answer.text);
         return answer;
       });
