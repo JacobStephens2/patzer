@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { streamSSE } from 'hono/streaming';
+import { keepAlive } from './keepAlive.js';
 import { Chess, validateFen } from 'chess.js';
 import { requireAuth } from '../auth/middleware.js';
 import { llmConfigured } from '../coach/llm.js';
@@ -55,6 +56,7 @@ router.post('/explain', async (c) => {
   const { language: _l, audience: _a, conversation_id, ...params } = parsed.data;
 
   return streamSSE(c, async (stream) => {
+    const stop = keepAlive(stream);
     try {
       // Stepping on to the next move closes this request; without the signal
       // the model went on writing (and billing) an answer nobody would read.
@@ -72,6 +74,7 @@ router.post('/explain', async (c) => {
     } catch (err) {
       await stream.writeSSE({ event: 'error', data: err instanceof Error ? err.message : String(err) });
     }
+    stop();
     await stream.writeSSE({ event: 'done', data: '' });
   });
 });
@@ -143,6 +146,7 @@ router.post('/followup', async (c) => {
 
   const { language, audience } = user.profile;
   return streamSSE(c, async (stream) => {
+    const stop = keepAlive(stream);
     try {
       const controller = new AbortController();
       stream.onAbort(() => controller.abort());
@@ -162,6 +166,7 @@ router.post('/followup', async (c) => {
     } catch (err) {
       await stream.writeSSE({ event: 'error', data: err instanceof Error ? err.message : String(err) });
     }
+    stop();
     await stream.writeSSE({ event: 'done', data: '' });
   });
 });
@@ -230,6 +235,7 @@ router.post('/hint', async (c) => {
   const aud: Audience = parsed.data.audience ?? user.profile.audience;
 
   return streamSSE(c, async (stream) => {
+    const stop = keepAlive(stream);
     try {
       const controller = new AbortController();
       stream.onAbort(() => controller.abort());
@@ -247,6 +253,7 @@ router.post('/hint', async (c) => {
     } catch (err) {
       await stream.writeSSE({ event: 'error', data: err instanceof Error ? err.message : String(err) });
     }
+    stop();
     await stream.writeSSE({ event: 'done', data: '' });
   });
 });

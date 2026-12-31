@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
+import { keepAlive } from './keepAlive.js';
 import { db } from '../db.js';
 import { requireAuth } from '../auth/middleware.js';
 import { llmConfigured } from '../coach/llm.js';
@@ -88,6 +89,7 @@ router.post('/:id/review', async (c) => {
   const audience = user.profile.audience;
 
   return streamSSE(c, async (stream) => {
+    const stop = keepAlive(stream);
     try {
       const review = await buildGameReview({
         pgn: game.pgn, analysis, language, audience, userColor, userId: user.id,
@@ -103,6 +105,8 @@ router.post('/:id/review', async (c) => {
       await stream.writeSSE({ event: 'done', data: JSON.stringify({ review }) });
     } catch (err) {
       await stream.writeSSE({ event: 'error', data: err instanceof Error ? err.message : String(err) });
+    } finally {
+      stop();
     }
   });
 });
