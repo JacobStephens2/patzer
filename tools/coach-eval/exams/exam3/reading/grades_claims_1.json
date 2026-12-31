@@ -142,7 +142,7 @@
  {
   "n": 185,
   "grade": "false",
-  "why": "Rxc2+ takes a pawn but Rxa6 restores material equality in the very next white turn."
+  "why": "Rxc2+ and Rxa6 each take a pawn. Black keeps a bishop for two pawns, with no net pawn gain."
  },
  {
   "n": 186,
@@ -476,8 +476,8 @@
  },
  {
   "n": 252,
-  "grade": "false",
-  "why": "After all exchanges White loses two knights and two bishops against two bishops and a knight, gaining a pawn."
+  "grade": "true",
+  "why": "Queens and bishops cancel. White loses both knights and Black loses one, leaving Black a knight ahead in the exchanges."
  },
  {
   "n": 253,
@@ -491,8 +491,8 @@
  },
  {
   "n": 255,
-  "grade": "false",
-  "why": "Black’s pawn on f7 can immediately capture the pawn on e6."
+  "grade": "true",
+  "why": "After a6 e6, Black’s d5 pawn is behind the passer, and Black has no e- or f-pawn."
  },
  {
   "n": 256,
@@ -552,7 +552,7 @@
  {
   "n": 267,
   "grade": "false",
-  "why": "White captures that knight but gives up a rook for a minor piece overall after the intervening tactics."
+  "why": "White takes two knights but gives up a rook and pawn. The e5 knight is part of that exchange."
  },
  {
   "n": 268,
@@ -642,7 +642,7 @@
  {
   "n": 285,
   "grade": "false",
-  "why": "White recovers material with Qxe2 and Qxe4. Black initially gains the exchange, not a free rook."
+  "why": "After Nxf4, White takes the e2 knight. Rxe4 Qxe4 then balances the remaining rook and knight captures."
  },
  {
   "n": 286,
@@ -702,7 +702,7 @@
  {
   "n": 297,
   "grade": "false",
-  "why": "White also takes Black’s bishop on f3. The two bishops and two knights cancel in the balance."
+  "why": "The bishops cancel after Bxf3 gxf3. Black gets two knights in return for the queen and rook."
  },
  {
   "n": 298,

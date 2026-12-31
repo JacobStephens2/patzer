@@ -201,11 +201,11 @@
    "reason": "minor"
   },
   "B": {
-   "false": 0,
+   "false": 2,
    "reason": "minor"
   },
   "better": "B",
-  "why": "A calls the h4 bishop loose despite g3 defending it. B explains the g5 exchange and Nxe5’s threat to c6."
+  "why": "A calls the defended h4 bishop loose. B misses White’s exchange gain after b5 and rook for two minors after g5."
  },
  {
   "n": 31,
@@ -409,11 +409,11 @@
    "reason": "wrong"
   },
   "B": {
-   "false": 0,
+   "false": 1,
    "reason": "minor"
   },
   "better": "B",
-  "why": "A calls e4 White’s pawn when White’s only pawn is on h6. B gives a viable rook maneuver to intercept the b-pawn."
+  "why": "A calls e4 White’s pawn. B correctly recommends Rc7 but the rook goes to b7 from c7, not g7."
  },
  {
   "n": 64,
