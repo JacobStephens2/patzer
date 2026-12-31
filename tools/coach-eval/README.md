@@ -9,7 +9,7 @@ The Coach explained 200 mistakes from amateur games its builders had never seen.
 | Estimated false per 1,000 (95% interval) | 89 (54–155) | 61 (24–132) |
 | False in the sample of accepted claims | 4 / 70 | 4 / 70 |
 | Model explanations with a false sentence | 36 / 40 | 16 / 40 |
-| False sentences in those 40 explanations | 65 | 20 |
+| False sentences in those 40 explanations | 67 | 20 |
 | Main / minor / wrong / missing reason in model explanations | 16 / 12 / 10 / 2 | 23 / 15 / 1 / 1 |
 | Preferred model explanation (0 ties) | 6 | 34 |
 | Main reason correct without a model (200) | 83 | 162 |

@@ -59,11 +59,19 @@ def test_explanations():
     live = exam("live_0")
     results = grades("live_0")
 
+    start = chess.Board(live[28]["fen_before"])
+    assert chess.G3 in start.attackers(chess.WHITE, chess.H4)
     _, played = replay(live[28], "line_after_played")
     _, best = replay(live[28], "line_after_best")
     assert played == Counter("pNnBrPbB")
     assert best == Counter("pNpPrBp")
+    assert results[28]["A"]["false"] >= 2
     assert results[28]["B"]["false"] >= 2
+
+    board, _ = replay(live[60], "line_after_played", 1)
+    assert board.pieces(chess.PAWN, chess.WHITE) == chess.SquareSet([chess.H6])
+    assert not any(board.is_capture(move) for move in board.legal_moves)
+    assert results[60]["A"]["false"] >= 2
 
     board, _ = replay(live[60], "line_after_best", 3)
     assert board.peek().uci() == "c7b7"

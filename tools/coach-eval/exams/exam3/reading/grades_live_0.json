@@ -197,7 +197,7 @@
  {
   "n": 28,
   "A": {
-   "false": 1,
+   "false": 2,
    "reason": "minor"
   },
   "B": {
@@ -205,7 +205,7 @@
    "reason": "minor"
   },
   "better": "B",
-  "why": "A calls the defended h4 bishop loose. B misses White’s exchange gain after b5 and rook for two minors after g5."
+  "why": "A misses g3 defending h4. B misses the exchange and rook for two minors. Both miss Nxd3 balancing Nxe5."
  },
  {
   "n": 31,
@@ -405,7 +405,7 @@
  {
   "n": 60,
   "A": {
-   "false": 1,
+   "false": 2,
    "reason": "wrong"
   },
   "B": {
@@ -413,7 +413,7 @@
    "reason": "minor"
   },
   "better": "B",
-  "why": "A calls e4 White’s pawn. B correctly recommends Rc7 but the rook goes to b7 from c7, not g7."
+  "why": "A invents White’s e4 pawn and immediate loss despite no legal capture after Re6. B misplaces the c7 rook on g7."
  },
  {
   "n": 64,
