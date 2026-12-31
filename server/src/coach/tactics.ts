@@ -52,11 +52,11 @@ function canWin(board: Chess, target: PieceRef): boolean {
     if (VALUE[move.piece] < VALUE[target.type]) return true;
     const after = new Chess(move.after);
     if (after.isAttacked(target.square, after.turn())) return false;
-    // A reply can discover a second attack on the capturer, e.g. Rxg5 Bh4
-    // opens the g-file for Rg1. Withhold the claim when the exchange is unclear.
+    // A reply can uncover a slider behind the capturer. Bh4 opens the
+    // g-file for Rg1, and Ne2+ can do the same while forcing a king move.
     return !after.moves({ verbose: true }).some((reply) => {
       const next = new Chess(reply.after);
-      return next.attackers(target.square, reply.color).length >= 2;
+      return next.attackers(target.square, reply.color).some((sq) => sq !== reply.to);
     });
   });
 }
@@ -64,11 +64,21 @@ function canWin(board: Chess, target: PieceRef): boolean {
 // Only verify the short lists a hint will name. Game review computes the
 // cheaper geometric motifs for hundreds of moves per player.
 export function hintTargets(board: Chess, candidates: PieceRef[]): PieceRef[] {
+  if (!candidates.length) return [];
   const passed = passTurn(board);
   return candidates.filter((p) => {
     const attacker = board.get(p.square)?.color === board.turn() ? passed : board;
     return attacker !== null && canWin(attacker, p);
   });
+}
+
+/** A pinned piece still controls squares geometrically. To hint at a fork,
+ *  the piece must actually be able to take both targets if given a turn. */
+export function hintFork(after: Chess, move: MoveMotifs): PieceRef[] {
+  if (!move.fork.length || move.check) return [];
+  const captures = passTurn(after)?.moves({ square: move.piece.square, verbose: true }) ?? [];
+  const targets = move.fork.filter((p) => captures.some((capture) => capture.to === p.square));
+  return targets.length >= 2 ? targets : [];
 }
 
 /** A mating move for the side to move, in SAN, or null. chess.js already

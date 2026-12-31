@@ -191,8 +191,9 @@ export async function coachExplain(
   return { ...answer, actions: coaching.actions };
 }
 
-/** Check the entire reply before sending even the first chunk. A model can
- *  invent a target square or spell out the solution across chunk boundaries. */
+/** Let the model choose the most relevant clue from the player's history
+ *  and position. Only server-authored sentences reach the player: even a
+ *  correct square can be attached to the wrong piece or a made-up capture. */
 export async function coachHint(
   fen: string,
   history: string[],
@@ -203,21 +204,21 @@ export async function coachHint(
   opts: RunOpts = {},
 ): Promise<{ actions: CoachAction[] }> {
   const coaching = await hintCoaching(fen, userId, lang, aud);
-  const sys = systemPrompt(aud, lang);
-  const usr = hintPrompt(fen, aud, lang, history, coaching.facts);
-  const answer = clean(await generate(
-    [{ role: "system", content: sys }, { role: "user", content: usr }],
-    { temperature: opts.temperature ?? 0.3, numPredict: opts.numPredict ?? 220, signal: opts.signal, purpose: "hint", userId },
-  ));
-  const { where_to_look = [], best_move_idea, evaluation_state } = coaching.facts;
-  const clues = best_move_idea ? [best_move_idea, ...where_to_look] : where_to_look;
-  const fallback = clues.slice(0, 2).join(" ") || evaluation_state;
-  const squares = answer.toLowerCase().match(/[a-h][1-8]/g) ?? [];
-  const invented = squares.some((square) => !clues.some((clue) => clue.includes(square)));
-  const P = phrases(lang);
-  const lostCapture = best_move_idea?.includes(P.hint.capture) &&
-    (!answer.includes(P.hint.capture) || answer.toLowerCase().includes(P.quiet.toLowerCase()));
-  const useFacts = !answer || invented || lostCapture;
-  await onChunk(useFacts && fallback ? fallback : answer);
+  const { where_to_look = [], best_move_idea, takeaway } = coaching.facts;
+  const clues = takeaway ? [...where_to_look, takeaway] : where_to_look;
+  let focus = clues[0];
+  if (clues.length) {
+    const sys = `${systemPrompt(aud, lang)}
+
+The server supplies the best-move idea and closing question. Select one supporting clue from FACTS.where_to_look or FACTS.takeaway that best suits the player. Copy it verbatim.`;
+    const usr = hintPrompt(fen, aud, lang, history, coaching.facts);
+    const answer = clean(await generate(
+      [{ role: "system", content: sys }, { role: "user", content: usr }],
+      { temperature: opts.temperature ?? 0.3, numPredict: opts.numPredict ?? 220, signal: opts.signal, purpose: "hint", userId },
+    ));
+    focus = clues.find((clue) => answer.includes(clue)) ?? focus;
+  }
+  const hint = aud === "kid" ? [best_move_idea || focus] : [focus, best_move_idea];
+  await onChunk([...hint, phrases(lang).hint.question].filter(Boolean).join(" "));
   return { actions: coaching.actions };
 }
