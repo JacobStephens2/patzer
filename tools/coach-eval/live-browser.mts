@@ -1,0 +1,23 @@
+// npx tsx live-browser.mts <repo root> <port> <screenshot prefix>: a live game with a slow fake model; prints each model call and whether it was stopped.
+import {createServer} from 'node:http';import {createRequire} from 'node:module';import {resolve} from 'node:path';import {rmSync} from 'node:fs';
+const [,,root,port,shot]=process.argv as string[];const {chromium}=createRequire(import.meta.url)('playwright') as any;
+const db=`${shot}.db`;for(const s of['','-wal','-shm'])rmSync(db+s,{force:true});
+process.env.PORT=port;process.env.HOST='127.0.0.1';process.env.DB_PATH=db;process.env.STOCKFISH_PATH='/usr/games/stockfish';
+let calls:any[]=[];
+const model=createServer((q,r)=>{if(q.method==='GET'){r.end(JSON.stringify({data:[{id:'fake'}]}));return}let b='';q.on('data',(d:any)=>b+=d);q.on('end',()=>{const c={t:Date.now(),state:'open',len:b.length,q:JSON.parse(b).messages.at(-1).content.replace(/\s+/g,' ').slice(0,420)};calls.push(c);r.on('close',()=>{if(c.state==='open')c.state='stopped'});
+ setTimeout(()=>{if(c.state!=='open')return;c.state='answered';const text='1. The knight takes the pawn. 2. The better move was the pawn to d4.';if(JSON.parse(b).stream){r.writeHead(200,{'Content-Type':'text/event-stream'});r.write(`data: ${JSON.stringify({choices:[{delta:{content:text}}]})}\n\ndata: [DONE]\n\n`);r.end()}else{r.setHeader('Content-Type','application/json');r.end(JSON.stringify({choices:[{message:{role:'assistant',content:text},finish_reason:'stop'}]}))}},6000)})});
+await new Promise<void>(z=>model.listen(0,'127.0.0.1',()=>z()));const mp=(model.address() as any).port;
+const log=console.log;console.log=()=>{};
+const {setSetting}=await import(resolve(root,'server/src/db.ts'));setSetting('llm_provider','vllm');setSetting('vllm_url',`http://127.0.0.1:${mp}`);setSetting('vllm_model','fake');
+await import(resolve(root,'server/src/index.ts'));await new Promise(z=>setTimeout(z,1200));
+const base=`http://127.0.0.1:${port}`;
+await fetch(base+'/api/setup/init',{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'patzer'},body:JSON.stringify({username:'alice',password:'alice-password-1',display_name:'Alice',language:'en'})});
+const {db:DB}=await import(resolve(root,'server/src/db.ts'));DB.prepare("UPDATE profiles SET coach_behavior='always_on_pedagogical'").run();
+const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1440,height:900}})).newPage();p.on('pageerror',(e:any)=>log('PAGEERR',e.message));
+p.on('request',(r:any)=>/coach/.test(r.url())&&log(((Date.now())/1000).toFixed(1),r.url().split('/api')[1],(r.postData()||'').slice(0,160)));
+await p.goto(base+'/login');await p.locator('input').first().fill('alice');await p.locator('input[type=password]').first().fill('alice-password-1');await p.keyboard.press('Enter');await p.waitForURL((u:URL)=>!u.pathname.includes('login'));
+await p.goto(base+'/play');await p.waitForTimeout(1200);await p.getByRole('button',{name:/^white$/i}).first().click().catch(()=>{});await p.getByRole('button',{name:/start/i}).last().click();await p.waitForTimeout(2500);
+const mv=async(a:string,z:string)=>{const x=(await p.locator('cg-container').first().boundingBox())!;const w=x.width/8;const at=(s:string)=>[x.x+w*('abcdefgh'.indexOf(s[0]!)+.5),x.y+w*(8-Number(s[1])+.5)] as const;await p.mouse.click(...at(a));await p.waitForTimeout(200);await p.mouse.click(...at(z))};
+await mv('f2','f3');await p.waitForTimeout(4500);await mv('g2','g4');const t0=Date.now();
+await p.waitForTimeout(3500);await p.screenshot({path:shot+'-wait.png'});await p.waitForTimeout(15000);await p.screenshot({path:shot+'-done.png'});
+log(JSON.stringify(calls.map(c=>({at:((c.t-t0)/1000).toFixed(1),state:c.state,len:c.len,q:c.q})),null,1));await b.close();process.exit(0);
