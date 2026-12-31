@@ -69,6 +69,7 @@ export interface SendResult {
 
 export async function sendMail(opts: {
   to: string;
+  replyTo?: string;
   subject: string;
   text: string;
   html: string;
@@ -80,6 +81,7 @@ export async function sendMail(opts: {
     await transport.sendMail({
       from: cfg.from,
       to: opts.to,
+      replyTo: opts.replyTo,
       subject: opts.subject,
       text: opts.text,
       html: opts.html,
@@ -128,6 +130,24 @@ function shell(title: string, bodyHtml: string): string {
 
 function button(href: string, label: string): string {
   return `<a href="${href}" style="display:inline-block;background:#0f172a;color:#fff;text-decoration:none;padding:10px 18px;border-radius:10px;font-weight:600">${label}</a>`;
+}
+
+function escapeHtml(value: string): string {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+}
+
+export function inviteRequestTemplate(name: string, email: string, message: string | undefined, link: string) {
+  return {
+    subject: `New ${BRAND} invite request`,
+    text: `Name: ${name}\nEmail: ${email}${message ? `\n\n${message}` : ''}\n\nAdmin → Invites: ${link}`,
+    html: shell(
+      'New invite request',
+      `<p><b>Name:</b> ${escapeHtml(name)}<br><b>Email:</b> ${escapeHtml(email)}</p>
+       ${message ? `<p>${escapeHtml(message).replace(/\r?\n/g, '<br>')}</p>` : ''}
+       <p>${button(escapeHtml(link), 'Manage invites')}</p>`,
+    ),
+  };
 }
 
 export function verifyEmailTemplate(displayName: string, link: string) {

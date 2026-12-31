@@ -26,6 +26,7 @@ import Players from './pages/Players';
 import PlayerProfile from './pages/PlayerProfile';
 import AdminUsers from './pages/admin/Users';
 import AdminSystem from './pages/admin/System';
+import InvitesSection from './pages/admin/Invites';
 import IncomingChallengeModal from './components/IncomingChallengeModal';
 import CommandPalette from './components/CommandPalette';
 import ShortcutsModal from './components/ShortcutsModal';
@@ -165,6 +166,7 @@ export default function App() {
     return (
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/admin/invites" element={<Login afterLogin="/admin/invites" />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         {/* Reached from emailed links — must work without an authenticated session. */}
@@ -196,6 +198,7 @@ export default function App() {
           <Route path="/players/:id" element={<PlayerProfile />} />
           <Route path="/settings" element={<SettingsPage />} />
           {user.role === 'admin' && <Route path="/admin/users" element={<AdminUsers />} />}
+          {user.role === 'admin' && <Route path="/admin/invites" element={<div className="mx-auto max-w-4xl"><InvitesSection /></div>} />}
           {user.role === 'admin' && <Route path="/admin/system" element={<AdminSystem />} />}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

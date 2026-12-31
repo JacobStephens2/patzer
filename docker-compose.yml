@@ -27,6 +27,8 @@ services:
       # Behind a reverse proxy: the public address, and Secure cookies for HTTPS.
       - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-}
       - COOKIE_SECURE=${COOKIE_SECURE:-false}
+      # Optional inbox for login-page invite requests. Defaults to admin addresses.
+      - INVITE_REQUEST_EMAIL=${INVITE_REQUEST_EMAIL:-}
       # Single sign-on through Authentik, Keycloak or any OpenID Connect
       # provider; off until OIDC_ISSUER and OIDC_CLIENT_ID are set (e.g. in a
       # .env file next to this one). Every variable is explained in docs/OIDC.md.

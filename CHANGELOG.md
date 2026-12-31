@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An explanation you have already seen is shown again without a new call.
 - A slow answer no longer fails behind a reverse proxy that closes quiet connections.
 
+### Added
+
+- Visitors can request an invite from the login page when signup is invite-only or closed and email delivery is configured. Requests go to `INVITE_REQUEST_EMAIL` or to admins with email addresses. (#13)
+
 ## [7.37.1] — 2026-12-25
 
 ### Security: password-reset links can no longer be poisoned by a spoofed Host header (#178)

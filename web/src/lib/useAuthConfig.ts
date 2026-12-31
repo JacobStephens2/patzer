@@ -5,6 +5,7 @@ export interface AuthConfig {
   signup_enabled: boolean;
   signup_mode: 'open' | 'invite' | 'closed';
   email_enabled: boolean;
+  invite_requests_enabled: boolean;
   // Single sign-on: show the SSO button; hide the password form (oidc_only);
   // the button label set by the operator (null = translated default).
   oidc_enabled: boolean;
@@ -15,14 +16,15 @@ export interface AuthConfig {
 }
 
 // Public capability probe (GET /api/auth/config). Drives whether the login page
-// shows "Sign up" / "Forgot password?" and whether signup asks for an email.
-// Fails closed (both false) so a probe error never advertises a route the
+// shows signup, password reset and invite request links, and whether signup asks for an email.
+// Fails closed so a probe error never advertises a route the
 // server would reject anyway.
 export function useAuthConfig(): { config: AuthConfig; loaded: boolean } {
   const [config, setConfig] = useState<AuthConfig>({
     signup_enabled: false,
     signup_mode: 'closed',
     email_enabled: false,
+    invite_requests_enabled: false,
     oidc_enabled: false,
     oidc_only: false,
     oidc_button_text: null,

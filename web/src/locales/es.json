@@ -60,6 +60,13 @@
     "submitting": "Iniciando sesión…",
     "invalid": "Usuario o contraseña inválidos"
   },
+  "inviteRequest": {
+    "title": "Solicitar una invitación",
+    "name": "Nombre",
+    "message": "¿De qué conoces a Jacob?",
+    "send": "Enviar solicitud",
+    "sent": "Gracias. Jacob te enviará una invitación por correo electrónico."
+  },
   "sso": {
     "signIn": "Iniciar sesión con SSO",
     "or": "o",

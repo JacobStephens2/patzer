@@ -74,9 +74,10 @@ interface FlowState {
   state: string;
   nonce: string;
   verifier: string;
+  returnToInvites?: boolean;
 }
 
-export async function beginOidcLogin(c: Context): Promise<string> {
+export async function beginOidcLogin(c: Context, returnToInvites: boolean): Promise<string> {
   let cfg: client.Configuration;
   try {
     cfg = await oidcClient();
@@ -87,6 +88,7 @@ export async function beginOidcLogin(c: Context): Promise<string> {
     state: client.randomState(),
     nonce: client.randomNonce(),
     verifier: client.randomPKCECodeVerifier(),
+    returnToInvites,
   };
   await setSignedCookie(c, FLOW_COOKIE, JSON.stringify(flow), config.sessionSecret, {
     httpOnly: true,
@@ -149,7 +151,7 @@ function pickLanguage(c: Context): Language {
   return (LANGUAGES as readonly string[]).includes(fallback ?? '') ? (fallback as Language) : 'en';
 }
 
-export async function finishOidcLogin(c: Context): Promise<{ identity: OidcIdentity; idToken: string }> {
+export async function finishOidcLogin(c: Context): Promise<{ identity: OidcIdentity; idToken: string; returnToInvites: boolean }> {
   const raw = await getSignedCookie(c, config.sessionSecret, FLOW_COOKIE);
   deleteCookie(c, FLOW_COOKIE, { path: FLOW_COOKIE_PATH });
   if (!raw) throw new OidcError('expired', 'missing or tampered flow cookie');
@@ -196,6 +198,7 @@ export async function finishOidcLogin(c: Context): Promise<{ identity: OidcIdent
 
   return {
     idToken: tokens.id_token,
+    returnToInvites: flow.returnToInvites === true,
     identity: {
       issuer: claims.iss,
       subject: claims.sub,

@@ -138,8 +138,10 @@ function post(form: { action: string; fields: Record<string, string> }, extra: R
 
 // Clicks the SSO button and gets through the provider. `sawLoginForm` tells
 // whether the provider had to ask for credentials (no session there yet).
-async function ssoLogin(account: string, { cancel = false } = {}) {
-  let { res, url } = await browse(`${BASE}/api/auth/oidc/start`);
+async function ssoLogin(account: string, { cancel = false, returnToInvites = false } = {}) {
+  const startUrl = new URL('/api/auth/oidc/start', BASE);
+  if (returnToInvites) startUrl.searchParams.set('return_to', '/admin/invites');
+  let { res, url } = await browse(startUrl.href);
   let sawLoginForm = false;
   while (url.startsWith(IDP)) {
     if (cancel && url.includes('/interaction/')) {
@@ -232,12 +234,14 @@ async function main() {
   check((await api('/api/auth/me')).json.user?.role === 'admin', 'added to the admin group: bob is an admin at his next login');
   await logout();
   ACCOUNTS.bob!.groups = ['family'];
-  await ssoLogin('bob');
+  r = await ssoLogin('bob', { returnToInvites: true });
   check((await api('/api/auth/me')).json.user?.role === 'user', 'removed from it: back to a normal user');
+  check(r.landed === `${BASE}/`, 'the invite link sends an ordinary user to the home page');
   await logout();
 
   console.log('the admin\'s user list');
-  await ssoLogin('alice');
+  r = await ssoLogin('alice', { returnToInvites: true });
+  check(r.landed === `${BASE}/admin/invites`, 'the invite link brings the admin to invite management after SSO');
   const list = (await api('/api/admin/users')).json.users as { username: string; created_via: string; sso_linked: number; email: string | null }[];
   const row = (name: string) => list.find((x) => x.username === name);
   check(row('alice')?.created_via === 'sso' && row('bob')?.created_via === 'sso', 'alice and bob are marked as created by SSO');
