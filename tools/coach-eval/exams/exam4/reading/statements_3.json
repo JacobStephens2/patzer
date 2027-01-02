@@ -1,0 +1,2102 @@
+[
+ {
+  "id": "163-8",
+  "fen_before": "r1bqkb1r/pppp1ppp/2n2n2/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 5 4",
+  "player": "black",
+  "opponent_previous_move": "Ng5",
+  "played": "d6",
+  "score_before": -8,
+  "score_after": -395,
+  "line_after_played": "d6 Nxf7 Qe7 Nxh8 Be6 d3 Bxc4 dxc4 Qe6 Nc3 O-O-O Bg5 Be7",
+  "better_line": "d5 exd5 Na5 Bb5+ c6 dxc6 bxc6 Be2 h6 Nh3 Bc5 Nc3 O-O d3 Re8 O-O Nb7 Kh1 Nd6 Bf3 Bxh3 gxh3",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A blunder \u2014 significant material or position lost."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the knight goes to f7 and attacks two pieces at once: the queen on d8 and the rook on h8 (fork)."
+   },
+   {
+    "n": 3,
+    "text": "Then the opponent wins a rook and a pawn."
+   },
+   {
+    "n": 4,
+    "text": "Better: the pawn to d5, which saves the pawn on f7."
+   },
+   {
+    "n": 5,
+    "text": "Before you move, picture the board afterwards and look for your opponent's checks and double attacks."
+   }
+  ]
+ },
+ {
+  "id": "69-32",
+  "fen_before": "rn4k1/p7/1qp3N1/1p1p2p1/3PP1b1/8/PPP2PPP/RNB1K2R b KQ - 0 16",
+  "player": "black",
+  "opponent_previous_move": "d4",
+  "played": "Qa5+",
+  "score_before": 176,
+  "score_after": -152,
+  "line_after_played": "Qa5+ c3 Nd7 Bxg5 Kf7 Nf4 Rg8 h4 dxe4 Nd2 Qc7 Nxe4 Bf5",
+  "better_line": "Qxd4 f3 Be6 h4 Nd7 hxg5 dxe4 c3 Qg7 Rh8+ Kf7 Rxa8 Qxg6 Rxa7 exf3",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A missed chance \u2014 a much stronger move was available."
+   },
+   {
+    "n": 2,
+    "text": "Better: the queen takes the pawn on d4 and threatens checkmate."
+   },
+   {
+    "n": 3,
+    "text": "Before every move, look at every capture you have and count: what do I take, and what do I lose for it?"
+   }
+  ]
+ },
+ {
+  "id": "256-24",
+  "fen_before": "rnb1k1nr/ppp3pp/8/2b1q3/N2p4/6P1/PPPPBN1P/R1BQ1RK1 b kq - 1 12",
+  "player": "black",
+  "opponent_previous_move": "Na4",
+  "played": "Bh3",
+  "score_before": -127,
+  "score_after": -659,
+  "line_after_played": "Bh3 Re1 Kf8 Bh5 Qxe1+ Qxe1 Nd7 Nxc5 Nxc5 Nxh3 Nf6 d3 Nxh5 Qf2+ Nf6",
+  "better_line": "Be7 Bh5+ g6 Bf3 Nf6 Re1 Qd6 Qe2 Nc6 Bxc6+ bxc6 d3 Kf7 Bf4 Qd7",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A blunder \u2014 significant material or position lost."
+   },
+   {
+    "n": 2,
+    "text": "The best answer to this move: the rook from f1 to e1, which takes a file without any pawns in the way."
+   },
+   {
+    "n": 3,
+    "text": "A few moves later, the queen on d1 takes the queen on e1."
+   },
+   {
+    "n": 4,
+    "text": "In the end the opponent wins a queen, and in return you win a rook."
+   },
+   {
+    "n": 5,
+    "text": "Better: the bishop from c5 to e7."
+   },
+   {
+    "n": 6,
+    "text": "Compare your move with the better one: what does each do for your pieces and your king?"
+   }
+  ]
+ },
+ {
+  "id": "63-25",
+  "fen_before": "r1b1kr2/1p2npQp/1qnpp1p1/2p3N1/p3P3/2NP4/PPP1BPPP/2KR3R w q - 0 13",
+  "player": "white",
+  "opponent_previous_move": "a4",
+  "played": "Nxa4",
+  "score_before": 471,
+  "score_after": -44,
+  "line_after_played": "Nxa4 Rxa4 a3 Rg8 Qxf7+ Kd8 Nxh7 Kc7 Nf6 Rd8 Bg4 Kb8 Bxe6 Bxe6 Qxe6 Ka7 f4 Ra5 h4 Rb5 b3 Ra5 a4 Ra6 h5",
+  "better_line": "Nxh7 a3 d4 Rg8 Nf6+ Kd8 Nxg8 axb2+ Kb1 Nxg8 dxc5 Qxc5 Qf8+ Kc7 Qxd6+ Kb6 Nb5 Qxd6 Nxd6",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A missed win \u2014 a much stronger move was available."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the rook on a8 takes back on a4, and the capture has cost more than it brought in."
+   },
+   {
+    "n": 3,
+    "text": "Better: the knight takes the pawn on h7."
+   },
+   {
+    "n": 4,
+    "text": "The move also attacks the rook on f8."
+   },
+   {
+    "n": 5,
+    "text": "Before a trade, count what goes and what comes back, and look at who is better placed afterwards."
+   }
+  ]
+ },
+ {
+  "id": "250-30",
+  "fen_before": "r1bq1rk1/3p1pp1/p1n1pP1p/6B1/1b6/2NQ1N2/PPP2PPP/R3R1K1 b - - 0 15",
+  "player": "black",
+  "opponent_previous_move": "exf6",
+  "played": "hxg5",
+  "score_before": -192,
+  "score_after": -9960,
+  "line_after_played": "hxg5 Nxg5 g6 Qh3 Re8 Qh7+ Kf8 Qxf7#",
+  "better_line": "Re8 Bh4 g6 Rad1 Bf8 Bg3 d5 Ne5 Nxe5 Bxe5 a5 Qg3 Qb6 h4 Ba6",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A blunder \u2014 significant material or position lost."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the king on g8 is checkmated in 4 moves."
+   },
+   {
+    "n": 3,
+    "text": "Better: the rook from f8 to e8, which protects the pawn on e6."
+   },
+   {
+    "n": 4,
+    "text": "Before every move, look at every check the opponent could give next, especially on the squares around your king."
+   }
+  ]
+ },
+ {
+  "id": "271-24",
+  "fen_before": "r1bqk2r/4bppp/p3p3/np1pPn2/P1pP4/2P2N2/BP2NPPP/R1BQ1RK1 b kq - 0 12",
+  "player": "black",
+  "opponent_previous_move": "a4",
+  "played": "Bb7",
+  "score_before": -7,
+  "score_after": -105,
+  "line_after_played": "Bb7 axb5 axb5 Bb1 Nb3 Rxa8 Qxa8 Bxf5 exf5 Nf4 g6 Re1 Qa1 Qc2 O-O e6 Nxc1 exf7+ Rxf7 Rxc1",
+  "better_line": "b4 g4 Nh4 Nxh4 Bxh4 f4 Rb8 f5 O-O f6 gxf6 exf6 Bxf6 Bb1 Bg7 Qc2 Qh4 Ng3 Nb3",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "The best answer to this move: the pawn takes the pawn on b5 and opens the a-file."
+   },
+   {
+    "n": 3,
+    "text": "Better: the pawn to b4, which takes space."
+   },
+   {
+    "n": 4,
+    "text": "Compare your move with the better one: what does each do for your pieces and your king?"
+   }
+  ]
+ },
+ {
+  "id": "196-28",
+  "fen_before": "r1br2k1/ppp2pbp/2n3p1/3q4/3N4/P1P1BB2/1P3PPP/R2Q1RK1 b - - 2 14",
+  "player": "black",
+  "opponent_previous_move": "Bf3",
+  "played": "Qd7",
+  "score_before": -60,
+  "score_after": -252,
+  "line_after_played": "Qd7 Nxc6 bxc6 Bxc6 Qe7 Qc1 Rb8 Bxa7 Bb7 Bxb7 Rxb7 Re1 Qd6 Be3 Be5",
+  "better_line": "Qe5 Qc1 Nxd4 cxd4 Qa5 b4 Qb6 Rd1 Bd7 Rb1 Rac8 b5 Re8 a4 Bf5 Rb3",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the knight leaves d4 and opens the line for the bishop on e3, which now attacks the pawn on a7 (discovered attack)."
+   },
+   {
+    "n": 3,
+    "text": "Then the opponent wins 2 pawns."
+   },
+   {
+    "n": 4,
+    "text": "Better: the queen from d5 to e5, which gets it out of danger."
+   },
+   {
+    "n": 5,
+    "text": "Before you move, picture the board afterwards and look for your opponent's checks and double attacks."
+   }
+  ]
+ },
+ {
+  "id": "174-50",
+  "fen_before": "2k3r1/Q1p5/3pq3/p3pp2/Pp2P3/1P1P2P1/2P2P2/2K4R b - - 1 25",
+  "player": "black",
+  "opponent_previous_move": "Qa7",
+  "played": "Kd7",
+  "score_before": -463,
+  "score_after": -657,
+  "line_after_played": "Kd7 Rh7+ Qe7 Rxe7+ Kxe7 Qxc7+ Ke6 exf5+ Kxf5 Qd7+ Kg6 Qxd6+ Kh5",
+  "better_line": "Qf7 exf5 Kd7 Qxa5 Rb8 Qa7 Rf8 Qb7 Qxf5 Qxb4 Qxf2 Kb2 Kc8 Qc4 Kb8 Rh4 Qb6 d4 Qa5",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "The position was already losing before this move, and this makes it harder still."
+   },
+   {
+    "n": 3,
+    "text": "After this move, the rook on h1 goes to h7 with check, and then the pawn on e4 threatens to take the pawn on f5."
+   },
+   {
+    "n": 4,
+    "text": "Better: the queen from e6 to f7, which stops the rook on h1 from going to h7."
+   },
+   {
+    "n": 5,
+    "text": "The move also protects the pawn on c7."
+   },
+   {
+    "n": 6,
+    "text": "After every move of your opponent, first ask what they want to do next."
+   },
+   {
+    "n": 7,
+    "text": "Then look for your own move."
+   }
+  ]
+ },
+ {
+  "id": "304-90",
+  "fen_before": "8/8/p4pkp/1p6/6P1/P1rR1KP1/2P5/8 b - - 1 45",
+  "player": "black",
+  "opponent_previous_move": "Rd3",
+  "played": "Rxc2",
+  "score_before": 316,
+  "score_after": 75,
+  "line_after_played": "Rxc2 a4 Rc6 Rd7 bxa4 Rd5 a3 Ra5 Rc3+ Kg2 Rc2+ Kf3",
+  "better_line": "Rxd3+ cxd3 Kf7 Ke4 Ke6 Kd4 Kd6 Kc3 a5 d4 Kd5 Kd3 b4 a4 b3 Kc3 Ke4 g5 hxg5 g4",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "Better: the rook takes the rook on d3 (check)."
+   },
+   {
+    "n": 3,
+    "text": "Then pieces of equal value are traded on d3."
+   },
+   {
+    "n": 4,
+    "text": "The position after that trade is better than without it."
+   },
+   {
+    "n": 5,
+    "text": "Before a trade, count what goes and what comes back, and look at who is better placed afterwards."
+   }
+  ]
+ },
+ {
+  "id": "76-20",
+  "fen_before": "r1bq1k1r/pppp2pp/2n5/2b1P3/4Q3/2p2N2/PP3PPP/RNB2RK1 b - - 0 10",
+  "player": "black",
+  "opponent_previous_move": "Qxe4",
+  "played": "Qe7",
+  "score_before": -98,
+  "score_after": -259,
+  "line_after_played": "Qe7 Nxc3 d6 Be3 Be6 Rad1 Ke8 Ng5 Bg8 Bxc5",
+  "better_line": "d5 exd6 Qe8 Nxc3 Qxe4 Nxe4 Bxd6 Nxd6 cxd6 Rd1 Bg4 Rxd6 Bxf3 gxf3 Ke7 Rd1",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the knight on b1 still attacks the pawn on c3."
+   },
+   {
+    "n": 3,
+    "text": "That threat was there before the move, and the move did not stop it."
+   },
+   {
+    "n": 4,
+    "text": "Better: the pawn to d5, which fights for the centre."
+   },
+   {
+    "n": 5,
+    "text": "After every move of your opponent, look at which of your pieces it attacks."
+   },
+   {
+    "n": 6,
+    "text": "Move that piece away, protect it, or take the attacker."
+   }
+  ]
+ },
+ {
+  "id": "58-10",
+  "fen_before": "r1b1kb1r/ppp1pppp/2n2n2/3q4/3P4/2P4P/PP3PP1/RNBQKBNR b KQkq - 0 5",
+  "player": "black",
+  "opponent_previous_move": "h3",
+  "played": "Qe6+",
+  "score_before": 60,
+  "score_after": -105,
+  "line_after_played": "Qe6+ Be2 Qf5 Nf3 e5 d5 Ne7 c4 Ng6 Nc3 Qd7 O-O Bb4 Qb3 Bd6 Re1",
+  "better_line": "Bf5 Nf3 O-O-O Nbd2 e5 Bc4 Qd6 O-O exd4 cxd4 Nxd4 Nxd4 Qxd4 Bxf7 Bb4 Qf3 Bd3 Re1 Kb8 Nb3 Qd7 Be6 Qe7",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the queen on e6 has moved again, while the bishop on c8 has not moved at all yet."
+   },
+   {
+    "n": 3,
+    "text": "Better: the bishop from c8 to f5, which gets ready to castle."
+   },
+   {
+    "n": 4,
+    "text": "In the opening, bring out a new piece with every move until your rooks see each other."
+   }
+  ]
+ },
+ {
+  "id": "215-48",
+  "fen_before": "1r4k1/3nBpbp/B2p2p1/2pP4/1q2PP2/8/P3R1PP/3Q3K b - - 0 24",
+  "player": "black",
+  "opponent_previous_move": "Bxa6",
+  "played": "Bd4",
+  "score_before": 418,
+  "score_after": -11,
+  "line_after_played": "Bd4 Bd3 Rb6 Bh4 c4 Bc2 Qc5 Ba4 Nf6 Bxf6 Bxf6 e5 Be7 Qg1 Qxg1+ Kxg1 Rb4 Bc2 Rb2 a4 Kf8 g3 dxe5",
+  "better_line": "Qa4 Re1 Qxa6 Qg4 Nf8 Qg5",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A missed win \u2014 a much stronger move was available."
+   },
+   {
+    "n": 2,
+    "text": "Better: the queen from b4 to a4, which attacks two pieces at once: the queen on d1 and the bishop on a6 (fork)."
+   },
+   {
+    "n": 3,
+    "text": "Then you win a bishop."
+   },
+   {
+    "n": 4,
+    "text": "Look for two of their pieces that one move can hit at once, or that stand on one line."
+   },
+   {
+    "n": 5,
+    "text": "Then look for the move that uses it."
+   }
+  ]
+ },
+ {
+  "id": "59-36",
+  "fen_before": "2rq1r1k/4bppp/2p1p2n/pp1pP2P/P2P4/2P2NR1/1PQN1PP1/2R3K1 b - - 5 18",
+  "player": "black",
+  "opponent_previous_move": "Kg1",
+  "played": "b4",
+  "score_before": 50,
+  "score_after": -35,
+  "line_after_played": "b4 cxb4 Bxb4 Nb3 Be7 Ne1 Nf5 Rd3 f6 Nf3 fxe5 Nxe5 Bd6",
+  "better_line": "bxa4 Qxa4 Qb6 Nb3 Ra8 Nfd2 Qb5 Qxb5 cxb5 Ra1 a4 Nc5 Kg8",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "The best answer to this move: the pawn takes the pawn on b4."
+   },
+   {
+    "n": 3,
+    "text": "Better: the pawn takes the pawn on a4."
+   },
+   {
+    "n": 4,
+    "text": "Compare your move with the better one: what does each do for your pieces and your king?"
+   }
+  ]
+ },
+ {
+  "id": "26-69",
+  "fen_before": "6k1/pp3ppp/1q2p3/4P3/8/1PN1R1P1/1P1r4/1K5R w - - 1 35",
+  "player": "white",
+  "opponent_previous_move": "Qb6",
+  "played": "Rhe1",
+  "score_before": -533,
+  "score_after": -633,
+  "line_after_played": "Rhe1 Qxb3 Nd1 Rxd1+ Rxd1 Qxd1+ Ka2 h5 Rc3 Qe2 Kb1 Kh7 Rc7 Qd1+ Rc1",
+  "better_line": "Re2 Rxe2 Nxe2 Qe3 Rd1 h5 Nf4 Qxe5 Rd8+ Kh7 Rh8+ Kxh8 Ka2 h4",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "The position was already losing before this move, and this makes it harder still."
+   },
+   {
+    "n": 3,
+    "text": "The best answer to this move: the queen takes the pawn on b3 and threatens checkmate."
+   },
+   {
+    "n": 4,
+    "text": "The move also breaks up the pawns in front of the king on b1."
+   },
+   {
+    "n": 5,
+    "text": "Better: the rook from e3 to e2, which attacks the rook on d2."
+   },
+   {
+    "n": 6,
+    "text": "When there is nothing to take, look for a move that attacks something badly protected."
+   },
+   {
+    "n": 7,
+    "text": "A check or a threat often wins it one move later."
+   }
+  ]
+ },
+ {
+  "id": "195-34",
+  "fen_before": "r4rk1/ppp2ppp/1b1q1p2/8/1PBn4/P4P1b/2P2P1P/R2QR1K1 b - - 6 17",
+  "player": "black",
+  "opponent_previous_move": "Kg1",
+  "played": "Rad8",
+  "score_before": 1171,
+  "score_after": 916,
+  "line_after_played": "Rad8 Kh1 Qc6 Qd3 Nxc2 Qe2 Nxa1 Rxa1 Rd4",
+  "better_line": "Qf4 Bf1 Nxf3+ Qxf3 Qxf3 Re2 Qg4+ Kh1 Bxf1 Rxf1 Qxe2 Kg2 Qxf1+ Kxf1 Bd4 b5 Bc5 a4 b6",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "Better: the queen from d6 to f4, which attacks the pawn on f3."
+   },
+   {
+    "n": 3,
+    "text": "A few moves later, the queen on f4 takes the queen on f3."
+   },
+   {
+    "n": 4,
+    "text": "In the end you win a rook (\u00d72) and a pawn, and in return the opponent wins a knight."
+   },
+   {
+    "n": 5,
+    "text": "When there is nothing to take, look for a move that attacks something badly protected."
+   },
+   {
+    "n": 6,
+    "text": "A check or a threat often wins it one move later."
+   }
+  ]
+ },
+ {
+  "id": "156-80",
+  "fen_before": "8/6pk/R6p/5B2/1p6/2r3P1/4rPKP/8 b - - 0 40",
+  "player": "black",
+  "opponent_previous_move": "Bxf5+",
+  "played": "Kh8",
+  "score_before": 202,
+  "score_after": -9970,
+  "line_after_played": "Kh8 Ra8+ Rc8 Rxc8+ Re8 Rxe8#",
+  "better_line": "Kg8 Bg6 Rc8 Rb6 Rb2 g4 Rf8 Bf5 Rd8 h4 Rdd2 Kg3 Rxf2",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A missed chance \u2014 a much stronger move was available."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the king on h8 is checkmated in 3 moves."
+   },
+   {
+    "n": 3,
+    "text": "Better: the king from h7 to g8."
+   },
+   {
+    "n": 4,
+    "text": "Before every move, look at every check the opponent could give next, especially on the squares around your king."
+   }
+  ]
+ },
+ {
+  "id": "202-17",
+  "fen_before": "r3kbnr/1b2pppp/p1nq4/8/2BP4/4PQ2/1P3PPP/RNB1K1NR w KQkq - 1 9",
+  "player": "white",
+  "opponent_previous_move": "Bb7",
+  "played": "Nc3",
+  "score_before": 448,
+  "score_after": 150,
+  "line_after_played": "Nc3 Nf6 Qd1 Qc7 Nf3 e6 Qe2 Be7 O-O O-O e4 Rfd8 e5 Nd7 Be3 Na5 Ba2 Nb6",
+  "better_line": "Qxf7+ Kd7 Nf3 Nf6 Be2 g5 Qb3 Rb8 Qa4 g4 Ne5+ Ke8 Nc3 Bg7 O-O h5 Rd1 h4 Nxg4",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A blunder \u2014 significant material or position lost."
+   },
+   {
+    "n": 2,
+    "text": "Better: the queen takes the pawn on f7 (check)."
+   },
+   {
+    "n": 3,
+    "text": "In the end you win 2 pawns."
+   },
+   {
+    "n": 4,
+    "text": "Before every move, look at every capture you have and count: what do I take, and what do I lose for it?"
+   }
+  ]
+ },
+ {
+  "id": "222-29",
+  "fen_before": "rn3rk1/pb1p1ppp/1p2pn2/4N1q1/P1PP4/2P4P/1B2BPP1/R2Q1RK1 w - - 3 15",
+  "player": "white",
+  "opponent_previous_move": "Qg5",
+  "played": "Bc1",
+  "score_before": 78,
+  "score_after": -9990,
+  "line_after_played": "Bc1 Qxg2#",
+  "better_line": "Bf3 Bxf3 Qxf3 Nc6 Nxd7 Rfc8 Bc1 Qg6 Nxf6+ Qxf6 Qxf6 gxf6 Bh6 Na5 c5 bxc5 Rab1 a6 dxc5 Rxc5 Rb4",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A blunder \u2014 significant material or position lost."
+   },
+   {
+    "n": 2,
+    "text": "This move lets the opponent checkmate at once: the queen takes the pawn on g2 (checkmate)."
+   },
+   {
+    "n": 3,
+    "text": "Better: the bishop from e2 to f3, which stops the checkmate threat."
+   },
+   {
+    "n": 4,
+    "text": "Before every move, look at every check the opponent could give next, especially on the squares around your king."
+   }
+  ]
+ },
+ {
+  "id": "310-17",
+  "fen_before": "rnb2rk1/ppp2ppp/4qn2/2bp4/2B5/1P2P1Q1/PBPP1PPP/RN2K1NR w KQ - 0 9",
+  "player": "white",
+  "opponent_previous_move": "d5",
+  "played": "Be2",
+  "score_before": 243,
+  "score_after": 82,
+  "line_after_played": "Be2 Nc6 Nf3 Be7 Nd4 Nxd4 Bxd4 Bd6 Qh4 Be7 O-O c5 Bb2 Ne4 Qh5 Bf6 Bxf6 Qxf6 Qxd5 Qxa1 Qxe4",
+  "better_line": "Bxd5 Qe7 Nf3 Nbd7 Bc4 Bd6 Qg5 h6 Qh4 Re8 a4 Ne5 Bxe5 Bxe5 Nxe5 Qxe5 Nc3 Bf5 O-O-O",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "Better: the bishop takes the pawn on d5 and attacks the queen on e6."
+   },
+   {
+    "n": 3,
+    "text": "In the end you win a pawn."
+   },
+   {
+    "n": 4,
+    "text": "Before every move, look at every capture you have and count: what do I take, and what do I lose for it?"
+   }
+  ]
+ },
+ {
+  "id": "16-38",
+  "fen_before": "r1br2k1/1p2bppp/p1nNp3/q7/4PQ2/PP2BP2/2PRBP1P/3R2K1 b - - 0 19",
+  "player": "black",
+  "opponent_previous_move": "gxf3",
+  "played": "Rf8",
+  "score_before": -136,
+  "score_after": -304,
+  "line_after_played": "Rf8 Nc4 Qc3 Nb6 Rb8 Qg3 Qa5 Nc4 Qh5 f4 Qg6 Nd6 b5 b4 Bb7 Nxb7 Rxb7",
+  "better_line": "Rxd6 Rxd6 e5 Qg3 Bxd6 Rxd6 Kh8 f4 exf4 Bxf4 Qe1+ Bf1 Be6 Bd2 Qxe4 Bd3 Qg4 Qxg4 Bxg4 Be4",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "The best answer to this move: the knight from d6 to c4, which attacks the queen on a5, which in this line moves to c3."
+   },
+   {
+    "n": 3,
+    "text": "Better: the rook takes the knight on d6."
+   },
+   {
+    "n": 4,
+    "text": "That piece was guarding the pawn on e4."
+   },
+   {
+    "n": 5,
+    "text": "A few moves later, the bishop on e7 takes the rook on d6."
+   },
+   {
+    "n": 6,
+    "text": "Look for two of their pieces that one move can hit at once, or that stand on one line."
+   },
+   {
+    "n": 7,
+    "text": "Then look for the move that uses it."
+   }
+  ]
+ },
+ {
+  "id": "13-63",
+  "fen_before": "2r2rk1/5pp1/b3p2p/1N1pP3/1p3P2/pP2R1P1/P1P4P/1K4R1 w - - 1 32",
+  "player": "white",
+  "opponent_previous_move": "Ba6",
+  "played": "Nd6",
+  "score_before": 76,
+  "score_after": -67,
+  "line_after_played": "Nd6 Rc6 f5 d4 Re4 d3 Rxb4 Rxc2 Ra4 Rb2+ Ka1 Re2 Rd1 d2 Rd4 exf5 R1xd2 Re1+ Rd1 Rxe5 Ra4",
+  "better_line": "Nd4 Rc7 Kc1 Rfc8 Kd2 g5 fxg5 hxg5 Rf3 Re8 h4",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the knight on d6 has no safe square left."
+   },
+   {
+    "n": 3,
+    "text": "A few moves later, the rook on c6 takes the pawn on c2."
+   },
+   {
+    "n": 4,
+    "text": "Better: the knight from b5 to d4, which gets it out of danger."
+   },
+   {
+    "n": 5,
+    "text": "The move also protects the pawn on c2."
+   },
+   {
+    "n": 6,
+    "text": "Before you move, picture the board afterwards and look for your opponent's checks and double attacks."
+   }
+  ]
+ },
+ {
+  "id": "199-11",
+  "fen_before": "rnbqk2r/ppp2ppp/3P2n1/2b5/5B2/5N2/PPP1PPPP/RN1QKB1R w KQkq - 3 6",
+  "player": "white",
+  "opponent_previous_move": "Ng6",
+  "played": "d7+",
+  "score_before": 197,
+  "score_after": 100,
+  "line_after_played": "d7+ Nxd7 Bg3 Qe7 e3 Nf6 Bd3 Nh5 Nc3 Nxg3 hxg3 Bg4 Bxg6 fxg6 Qd5",
+  "better_line": "Bg3 cxd6 a3 O-O e3 Nc6 Nc3 Be6 Nd5 Nge5 Be2 Nxf3+ Bxf3 Ne5 Be2",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "The best answer to this move: the knight takes the pawn on d7 and threatens to win the bishop on f4."
+   },
+   {
+    "n": 3,
+    "text": "What happens next: the knight on b8 takes the pawn on d7."
+   },
+   {
+    "n": 4,
+    "text": "The opponent's best answer and what follows: the opponent \u2014 the knight takes the pawn on d7, you \u2014 the bishop from f4 to g3, the opponent \u2014 the queen from d8 to e7."
+   },
+   {
+    "n": 5,
+    "text": "Better: the bishop from f4 to g3, which gets it out of danger."
+   },
+   {
+    "n": 6,
+    "text": "Compare your move with the better one: what does each do for your pieces and your king?"
+   }
+  ]
+ },
+ {
+  "id": "114-45",
+  "fen_before": "2kr3r/1pp1np2/p2q2b1/3Pp3/Q3P2N/2P3pP/PP4N1/4RRK1 w - - 0 23",
+  "player": "white",
+  "opponent_previous_move": "a6",
+  "played": "c4",
+  "score_before": -52,
+  "score_after": -298,
+  "line_after_played": "c4 Qb6+ c5 Qxc5+ Kh1 Rh7 Rc1 Qd6 Rf3 Kb8 Rb3 Rdh8 Kg1 Rxh4 Nxh4 Rxh4 Rc4",
+  "better_line": "Re3 Kb8 Rxg3 Rh7 Nxg6 Nxg6 Qc2 Rdh8 Rff3 Nf4 Nxf4 exf4",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A blunder \u2014 significant material or position lost."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the queen on d6 goes to b6 with check."
+   },
+   {
+    "n": 3,
+    "text": "In the end the opponent wins a knight (\u00d72) and a pawn, and in return you win a rook."
+   },
+   {
+    "n": 4,
+    "text": "Better: the rook from e1 to e3, which attacks the pawn on g3."
+   },
+   {
+    "n": 5,
+    "text": "Then the rook on e3 takes the pawn on g3."
+   },
+   {
+    "n": 6,
+    "text": "When there is nothing to take, look for a move that attacks something badly protected."
+   },
+   {
+    "n": 7,
+    "text": "A check or a threat often wins it one move later."
+   }
+  ]
+ },
+ {
+  "id": "292-53",
+  "fen_before": "2r3k1/5ppp/R3p3/3p4/4nP2/4PR1P/P3r3/7K w - - 5 27",
+  "player": "white",
+  "opponent_previous_move": "Rc8",
+  "played": "Rf1",
+  "score_before": -905,
+  "score_after": -9900,
+  "line_after_played": "Rf1 Ng3+ Kg1 Nxf1 Rd6 Nxe3 Rd8+ Rxd8 Kh1 d4 a3 d3 f5 exf5 a4 d2",
+  "better_line": "Kg1 h5 Rc6 Rxc6 a4 Re1+ Rf1 Rxe3",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "The position was already losing before this move, and this makes it harder still."
+   },
+   {
+    "n": 3,
+    "text": "After this move, the knight goes to g3 and attacks two pieces at once: the king on h1 and the rook on f1 (fork)."
+   },
+   {
+    "n": 4,
+    "text": "A few moves later, the knight on g3 takes the rook on f1."
+   },
+   {
+    "n": 5,
+    "text": "In the end the opponent wins a rook (\u00d72) and 2 pawns."
+   },
+   {
+    "n": 6,
+    "text": "Better: the king from h1 to g1."
+   },
+   {
+    "n": 7,
+    "text": "Before you move, picture the board afterwards and look for your opponent's checks and double attacks."
+   }
+  ]
+ },
+ {
+  "id": "84-18",
+  "fen_before": "rnb1k2r/pp3p2/2pppn1p/q5p1/1b1PP3/2NB1NB1/PPPQ1PPP/R3K2R b KQkq - 3 9",
+  "player": "black",
+  "opponent_previous_move": "Qd2",
+  "played": "Nfd7",
+  "score_before": -82,
+  "score_after": -216,
+  "line_after_played": "Nfd7 a3 Bxc3 bxc3 e5 a4 Na6 h4 g4 Nh2 Nf6 Rb1 Nh5 O-O Nc7",
+  "better_line": "Nbd7 a3 Bxc3 bxc3 e5 h4 g4 Nh2 Nb6 O-O Be6 Rfb1 Nh5 Nf1 Nxg3",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the knight on d7 has moved again, while the knight on b8 has not moved at all yet."
+   },
+   {
+    "n": 3,
+    "text": "Better: the knight from b8 to d7, which brings a new piece into the game."
+   },
+   {
+    "n": 4,
+    "text": "In the opening, bring out a new piece with every move until your rooks see each other."
+   }
+  ]
+ },
+ {
+  "id": "74-71",
+  "fen_before": "3k4/1K1nr1p1/p6p/1p1Q4/5P2/4q1P1/7P/8 w - - 6 36",
+  "player": "white",
+  "opponent_previous_move": "Qe3",
+  "played": "Qg8+",
+  "score_before": -970,
+  "score_after": -9920,
+  "line_after_played": "Qg8+ Nf8+ Kxa6 Ra7+ Kxb5 Rb7+ Kc4 Rc7+ Kb5 Qc5+ Ka4 Ra7+ Kb3 Rb7+ Ka2 Qa7#",
+  "better_line": "Qd6 Qe4+ Kxa6 b4 Ka5 b3 Qd2 Re6 g4 Qb7 Qd3 Qb6+ Ka4 b2",
+  "statements": [
+   {
+    "n": 1,
+    "text": "The position was already losing before this move, and this makes it harder still."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the king on b7 is checkmated in 8 moves."
+   },
+   {
+    "n": 3,
+    "text": "Better: the queen from d5 to d6, which puts pressure on the pawn on a6."
+   },
+   {
+    "n": 4,
+    "text": "Then the king on b7 takes the pawn on a6."
+   },
+   {
+    "n": 5,
+    "text": "Then you win a pawn."
+   },
+   {
+    "n": 6,
+    "text": "Before every move, look at every check the opponent could give next, especially on the squares around your king."
+   }
+  ]
+ },
+ {
+  "id": "27-14",
+  "fen_before": "rn1qkb1r/ppp1pppp/5n2/8/3P4/2N2Q1P/PPP2PP1/R1B1KB1R b KQkq - 0 7",
+  "player": "black",
+  "opponent_previous_move": "Qxf3",
+  "played": "Nc6",
+  "score_before": -89,
+  "score_after": -263,
+  "line_after_played": "Nc6 Bb5 Rb8 d5 a6 dxc6 axb5 Nxb5 bxc6 Qxc6+ Qd7 Nxc7+ Kd8 Qxd7+ Kxd7 Na6 Rc8 c3 e5 a4 Nd5 O-O Kc6 Rd1 Be7",
+  "better_line": "c6 Be3 e6 a3 Nd5 Bd3 Nxe3 fxe3 Qh4+ g3 Qf6 Qe2 Nd7 O-O-O O-O-O Kb1",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the bishop on f1 can go to b5, and that threatens the knight on c6."
+   },
+   {
+    "n": 3,
+    "text": "A few moves later, the pawn on d5 takes the knight on c6."
+   },
+   {
+    "n": 4,
+    "text": "In the end the opponent wins 2 pawns."
+   },
+   {
+    "n": 5,
+    "text": "Better: the pawn to c6, which stops the bishop on f1 from going to b5."
+   },
+   {
+    "n": 6,
+    "text": "Before you move, picture the board afterwards and look for your opponent's checks and double attacks."
+   }
+  ]
+ },
+ {
+  "id": "291-36",
+  "fen_before": "r4rk1/ppqb1ppp/3bpn2/3p1n2/3PP3/1P4PP/PB1NQP2/RB3RK1 b - - 0 18",
+  "player": "black",
+  "opponent_previous_move": "e4",
+  "played": "Nxg3",
+  "score_before": 484,
+  "score_after": 221,
+  "line_after_played": "Nxg3 fxg3 Nxe4 Nxe4 dxe4 Bxe4 f5 Bg2 Bxg3 Ba3 Rf7 Rac1 Qd8 Bxb7 Rb8 Bg2",
+  "better_line": "dxe4 Nxe4 Nxe4 Bxe4 Qd8 d5 e5 Rfd1 Nd4 Qd3",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the pawn on f2 takes back on g3, and the capture has cost more than it brought in."
+   },
+   {
+    "n": 3,
+    "text": "Then the opponent wins a knight, and in return you win a pawn."
+   },
+   {
+    "n": 4,
+    "text": "Better: the pawn takes the pawn on e4 and saves the knight on f5."
+   },
+   {
+    "n": 5,
+    "text": "Before a trade, count what goes and what comes back, and look at who is better placed afterwards."
+   }
+  ]
+ },
+ {
+  "id": "24-15",
+  "fen_before": "r2qk2r/pp1n1ppp/2pbpn2/3p1b2/2PP4/2N1PN2/PP2BPPP/R1BQ1RK1 w kq - 4 8",
+  "player": "white",
+  "opponent_previous_move": "Nbd7",
+  "played": "b3",
+  "score_before": 14,
+  "score_after": -52,
+  "line_after_played": "b3 Ne4 Bb2 h5 Bd3 Ndf6 Qc2 Nxc3 Bxc3 Bxd3 Qxd3 Ne4 Rac1 h4 h3 f5",
+  "better_line": "Nh4 dxc4 Bxc4 O-O Nxf5 exf5 g3 g6 Bb3 Qc7 Kh1 Rfe8 f3 c5 Nb5 Qb6 Nxd6 Qxd6 dxc5 Qxc5",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the knight on f6 can go to e4, and that threatens the knight on c3."
+   },
+   {
+    "n": 3,
+    "text": "Better: the knight from f3 to h4, which puts pressure on the bishop on f5."
+   },
+   {
+    "n": 4,
+    "text": "Before you move, picture the board afterwards and look for your opponent's checks and double attacks."
+   }
+  ]
+ },
+ {
+  "id": "149-53",
+  "fen_before": "r5k1/pb4pp/1p2P3/8/3pn3/3R2P1/PP2P1BP/7K w - - 1 27",
+  "player": "white",
+  "opponent_previous_move": "Ne4",
+  "played": "Kg1",
+  "score_before": -188,
+  "score_after": -347,
+  "line_after_played": "Kg1 Nc5 Bxb7 Nxb7 Rxd4 Nc5 Rd6 Re8 b4 Nxe6 Rd7 b5 Rxa7 Nd4 Rd7 Nxe2+ Kg2 h6 Kf3 Nc3 Rb7 Kh7 a3 Re1 Kf4 Ra1",
+  "better_line": "Rxd4 Nc5 Bxb7 Nxb7 e7 Re8 Rd7 Na5 Rxa7 Kf7 Ra6 Rb8 Ra7 Nb7",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "The best answer to this move: the knight from e4 to c5, which attacks the rook on d3."
+   },
+   {
+    "n": 3,
+    "text": "Better: the rook takes the pawn on d4."
+   },
+   {
+    "n": 4,
+    "text": "The move also attacks the knight on e4, which in this line moves to c5."
+   },
+   {
+    "n": 5,
+    "text": "Before every move, look at every capture you have and count: what do I take, and what do I lose for it?"
+   }
+  ]
+ },
+ {
+  "id": "71-40",
+  "fen_before": "2kr3r/Qpp2pp1/3p4/4p1q1/1P2P1N1/P1N2B2/3P4/n1B2RK1 b - - 2 20",
+  "player": "black",
+  "opponent_previous_move": "Bf3",
+  "played": "Nc2",
+  "score_before": -228,
+  "score_after": -562,
+  "line_after_played": "Nc2 d3 Qh4 Qa8+ Kd7 Qa4+ c6 Qxc2 Qg3+ Qg2 Qxg2+ Kxg2 Ke8 Rd1",
+  "better_line": "Rh4 Qa8+ Kd7 Qa4+ c6 Qd1 Qf4 Qe2 Rdh8 Qg2 Nb3 Ne3 Nxc1 Rxc1 Rh2 Qg4+ Qxg4+ Bxg4+ Ke7 Ne2",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the pawn on d2 goes to d3, and then the bishop on c1 threatens to take the queen on g5."
+   },
+   {
+    "n": 3,
+    "text": "A few moves later, the queen on a4 takes the knight on c2."
+   },
+   {
+    "n": 4,
+    "text": "In the end the opponent wins a knight."
+   },
+   {
+    "n": 5,
+    "text": "Better: the rook from h8 to h4, which attacks the knight on g4."
+   },
+   {
+    "n": 6,
+    "text": "Before you move, picture the board afterwards and look for your opponent's checks and double attacks."
+   }
+  ]
+ },
+ {
+  "id": "167-22",
+  "fen_before": "r1bq1rk1/pp2ppbp/2n3p1/4N3/3PpP2/2P5/PP2B1PP/R1BQ1RK1 b - - 0 11",
+  "player": "black",
+  "opponent_previous_move": "c3",
+  "played": "f6",
+  "score_before": 0,
+  "score_after": -111,
+  "line_after_played": "f6 Bc4+ e6 Nxc6 bxc6 f5 Qe8 Qe2 gxf5 Rxf5 Ba6 Rc5 Bxc4 Qxc4 Kh8 a4 e5",
+  "better_line": "Be6 Qc2 f5 Be3 Rc8 Qa4 Qc7 h4 Rfd8 Rac1 Qb6 Nc4 Qc7",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "Better: the bishop from c8 to e6, which brings a new piece into the game."
+   },
+   {
+    "n": 3,
+    "text": "Compare your move with the better one: what does each do for your pieces and your king?"
+   }
+  ]
+ },
+ {
+  "id": "219-25",
+  "fen_before": "r3k2r/pp1n1ppp/2n1p3/1B6/2pqN3/8/PPP2PPP/R2Q1RK1 w kq - 0 13",
+  "player": "white",
+  "opponent_previous_move": "Qxd4",
+  "played": "Qf3",
+  "score_before": 329,
+  "score_after": -62,
+  "line_after_played": "Qf3 O-O Bxc6 Ne5 Qa3 bxc6 Nd6 Rab8 b3 cxb3 axb3 Rfd8 Rfd1 Qc3 Re1 Rd7 Qa5 Qxa5 Rxa5 Rxd6 Raxe5 Rd5",
+  "better_line": "Qxd4 Nxd4 Bxd7+ Ke7 Rad1 Ne2+ Kh1 f5 Ng5 Rhd8 Bxe6 c3 b3 Rxd1 Rxd1",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A missed win \u2014 a much stronger move was available."
+   },
+   {
+    "n": 2,
+    "text": "The best answer to this move: short castles, which takes the king out of the middle of the board."
+   },
+   {
+    "n": 3,
+    "text": "Better: the queen takes the queen on d4."
+   },
+   {
+    "n": 4,
+    "text": "That piece was guarding the knight on d7."
+   },
+   {
+    "n": 5,
+    "text": "In the end you win a knight and a pawn."
+   },
+   {
+    "n": 6,
+    "text": "Look for two of their pieces that one move can hit at once, or that stand on one line."
+   },
+   {
+    "n": 7,
+    "text": "Then look for the move that uses it."
+   }
+  ]
+ },
+ {
+  "id": "124-55",
+  "fen_before": "r3r1k1/2p2p1p/4n1p1/3p4/6Q1/bqBP3P/1P3PP1/1R2R1K1 w - - 0 28",
+  "player": "white",
+  "opponent_previous_move": "Bxa3",
+  "played": "bxa3",
+  "score_before": -440,
+  "score_after": -546,
+  "line_after_played": "bxa3 Qxc3 Rbc1 Qg7 Rxe6 Rxe6 Qxe6 fxe6 Rc6 Qa1+ Kh2 Qe5+ g3 Rxa3",
+  "better_line": "Rxe6 Rxe6 Ra1 Ra4 Rxa3 Qxa3 bxa3 Rxg4 hxg4 Ra6 Bb4 Rc6 Bd2 Rc2 a4 Rxd2",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "The position was already losing before this move, and this makes it harder still."
+   },
+   {
+    "n": 3,
+    "text": "After this move, the queen on b3 takes the bishop on c3."
+   },
+   {
+    "n": 4,
+    "text": "Better: the rook takes the knight on e6."
+   },
+   {
+    "n": 5,
+    "text": "After every move of your opponent, first ask what they want to do next."
+   },
+   {
+    "n": 6,
+    "text": "Then look for your own move."
+   }
+  ]
+ },
+ {
+  "id": "240-10",
+  "fen_before": "rnbq1rk1/ppppppbp/5npB/8/2PP4/8/PP1QPPPP/RN2KBNR b KQ - 5 5",
+  "player": "black",
+  "opponent_previous_move": "Bh6",
+  "played": "c6",
+  "score_before": 83,
+  "score_after": -18,
+  "line_after_played": "c6 Bxg7 Kxg7 Nc3 d5 cxd5 cxd5 e3 Ne4 Nxe4 dxe4 Bc4 Nd7 h3 Nf6 Ne2 a6 O-O Bd7 Rac1 b5",
+  "better_line": "Bxh6 Qxh6 d5 Nf3 c5 dxc5 Nc6 Nc3 d4 Nd5 Be6 e4 dxe3 Qxe3 Nxd5 cxd5",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "Better: the bishop takes the bishop on h6 and attacks the queen on d2."
+   },
+   {
+    "n": 3,
+    "text": "Before every move, look at every capture you have and count: what do I take, and what do I lose for it?"
+   }
+  ]
+ },
+ {
+  "id": "127-65",
+  "fen_before": "8/5p1k/2R5/4BNpp/6P1/b3P2P/r4P2/6K1 w - - 4 33",
+  "player": "white",
+  "opponent_previous_move": "Kh7",
+  "played": "gxh5",
+  "score_before": 9980,
+  "score_after": 1084,
+  "line_after_played": "gxh5 Bf8 Rc8 Ra5 Bd4 Bg7 Nxg7 Rd5 Nf5 Rxd4 exd4 f6 d5 g4 Rc7+ Kh8 hxg4",
+  "better_line": "Rh6+ Kg8 Rh8#",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A missed chance to win faster \u2014 the position is still winning."
+   },
+   {
+    "n": 2,
+    "text": "Better: the rook from c6 to h6 (check), which leads to checkmate in 2 moves."
+   },
+   {
+    "n": 3,
+    "text": "When the enemy king is short of squares, look at every check first: there may be mate."
+   }
+  ]
+ },
+ {
+  "id": "309-77",
+  "fen_before": "8/p7/1p1k1P2/6N1/3K2np/2P5/PP4B1/8 w - - 1 39",
+  "player": "white",
+  "opponent_previous_move": "Ng4",
+  "played": "f7",
+  "score_before": 792,
+  "score_after": 575,
+  "line_after_played": "f7 Ke7 c4 a6 Bf3 Nh6 Bd5 Nf5+ Ke4 Nh6 Kf3 a5 Kf4 a4 a3 h3",
+  "better_line": "Ne4+ Kc6 f7 a6 Nf6+ Kd6 f8=Q+ Ke6 Bh3 Kf5 Bxg4+ Kg6",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "Better: the knight from g5 to e4 (check)."
+   },
+   {
+    "n": 3,
+    "text": "A few moves later, the pawn on f6 gets through to f8 and turns into a queen."
+   },
+   {
+    "n": 4,
+    "text": "In the endgame, use your king, and count the moves of every pawn race."
+   }
+  ]
+ },
+ {
+  "id": "155-28",
+  "fen_before": "r1b1r1k1/ppqn1pbp/2p3p1/2P5/1P2P3/2NB1N2/P4PPP/R2Q1RK1 b - - 0 14",
+  "player": "black",
+  "opponent_previous_move": "b4",
+  "played": "a6",
+  "score_before": 479,
+  "score_after": 84,
+  "line_after_played": "a6 Qb3 Ne5 Nxe5 Bxe5 g3 a5 Rac1 axb4 Qxb4 Bh3 Rfd1 Bg4 Rd2 Red8 Ne2 Qa5 Qxa5",
+  "better_line": "Bxc3 Ng5 Bxa1 Qxa1 Qe5 Qc1 Nf8 Kh1 Qg7 f4",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A blunder \u2014 significant material or position lost."
+   },
+   {
+    "n": 2,
+    "text": "Better: the bishop takes the knight on c3."
+   },
+   {
+    "n": 3,
+    "text": "Then the bishop on c3 takes the rook on a1."
+   },
+   {
+    "n": 4,
+    "text": "Then you win a rook."
+   },
+   {
+    "n": 5,
+    "text": "Before every move, look at every capture you have and count: what do I take, and what do I lose for it?"
+   }
+  ]
+ },
+ {
+  "id": "142-48",
+  "fen_before": "r2q1r1k/ppp3p1/2bp1n1p/3Nn3/2P1P2P/1P4P1/P2Q1NB1/3R1RK1 b - - 8 24",
+  "player": "black",
+  "opponent_previous_move": "Nd5",
+  "played": "Nxd5",
+  "score_before": 12,
+  "score_after": -50,
+  "line_after_played": "Nxd5 exd5 Bd7 Nd3 Rxf1+ Rxf1 Nxd3 Qxd3 Qe7 Qe4 Qxe4 Bxe4 Kg8 Bg6 Be8 Bf5 g5 Re1 Kf7",
+  "better_line": "Nh5 Qe3 Bd7 Nd3 Rxf1+ Rxf1 c6 Nxe5 dxe5 Qf3 cxd5 Qxh5 dxc4 Qxe5 Qb6+ Kh2 Be6 bxc4 Bxc4",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the pawn on d5 attacks the bishop on c6, which in this line moves to d7."
+   },
+   {
+    "n": 3,
+    "text": "Better: the knight from f6 to h5, which attacks the pawn on g3."
+   },
+   {
+    "n": 4,
+    "text": "When you don't know what to play, find your worst piece and give it a better square."
+   }
+  ]
+ },
+ {
+  "id": "284-25",
+  "fen_before": "r2q1rk1/pp3ppp/2n2nb1/2bp4/6P1/P3P2P/1P2NPB1/RNBQ1RK1 w - - 0 13",
+  "player": "white",
+  "opponent_previous_move": "Bxc5",
+  "played": "Qc2",
+  "score_before": 46,
+  "score_after": -763,
+  "line_after_played": "Qc2 Bxc2 Nbc3 Bb3 Nd4 Bxd4 exd4 Nxd4 Bg5 h6 Bh4",
+  "better_line": "Nbc3 Bb6 Nf4 d4 exd4 Nxd4 Nxg6 hxg6 Be3 Qd6 Bxd4 Qxd4 Qxd4 Bxd4 Rad1 Bxc3 bxc3",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A blunder \u2014 significant material or position lost."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the bishop on g6 can take the queen on c2."
+   },
+   {
+    "n": 3,
+    "text": "In the end the opponent wins a queen and a pawn."
+   },
+   {
+    "n": 4,
+    "text": "Better: the knight from b1 to c3, which puts pressure on the pawn on d5."
+   },
+   {
+    "n": 5,
+    "text": "Before you let go of a piece, ask: after this move, what can be taken, and is it protected?"
+   }
+  ]
+ },
+ {
+  "id": "232-23",
+  "fen_before": "r2qk2r/pp5p/4pn1b/3p1b2/2p4B/2N5/PPP2PPP/R2QKB1R w KQkq - 0 12",
+  "player": "white",
+  "opponent_previous_move": "Nxf6",
+  "played": "Nb5",
+  "score_before": 56,
+  "score_after": -216,
+  "line_after_played": "Nb5 O-O g4 Bg6 Bg2 Qa5+ Nc3 Ne4 O-O Nxc3 bxc3 Rae8 Rb1 Qxc3 Rxb7 Bg7 f4",
+  "better_line": "Bxc4 O-O Bd3 d4 Bxf5 dxc3 Bxe6+ Kg7 O-O cxb2 Rb1 Qxd1 Rfxd1 Rad8 Rxd8 Rxd8 f4 b6",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A blunder \u2014 significant material or position lost."
+   },
+   {
+    "n": 2,
+    "text": "The full reason only shows several moves later, but one part of it is clear."
+   },
+   {
+    "n": 3,
+    "text": "Better: the bishop takes the pawn on c4."
+   },
+   {
+    "n": 4,
+    "text": "Before every move, look at every capture you have and count: what do I take, and what do I lose for it?"
+   }
+  ]
+ },
+ {
+  "id": "86-40",
+  "fen_before": "r3r1k1/4bpp1/4pn1p/p2p4/1Pq4B/P1P2Q2/2N2PPP/R3R1K1 b - - 3 20",
+  "player": "black",
+  "opponent_previous_move": "Nc2",
+  "played": "Ne4",
+  "score_before": 522,
+  "score_after": 83,
+  "line_after_played": "Ne4 Ne3 Qc6 Bxe7 Rxe7 b5 Qc5 c4 Nd2 Qh5 Nxc4 Rac1 Rc8 Nxc4 dxc4 Qxc5 Rxc5 a4 c3 Kf1 Rec7 Re3 Rc4 Ke2 c2 Rb3",
+  "better_line": "Qxh4 Nd4 Bf8 g3 Qg5 Kg2 Qh5 Qxh5 Nxh5 Nc6",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A blunder \u2014 significant material or position lost."
+   },
+   {
+    "n": 2,
+    "text": "The best answer to this move: the knight from c2 to e3, which attacks the queen on c4, which in this line moves to c6."
+   },
+   {
+    "n": 3,
+    "text": "Better: the queen takes the bishop on h4 and gives nothing back for it."
+   },
+   {
+    "n": 4,
+    "text": "Before every move, look at every capture you have and count: what do I take, and what do I lose for it?"
+   }
+  ]
+ },
+ {
+  "id": "60-21",
+  "fen_before": "r3kbnr/pp1q1ppp/8/4p3/4PB2/8/PP3PPP/RN1QK2R w KQkq - 0 11",
+  "player": "white",
+  "opponent_previous_move": "dxe5",
+  "played": "Qxd7+",
+  "score_before": 129,
+  "score_after": 32,
+  "line_after_played": "Qxd7+ Kxd7 Bxe5 Re8 Bd4 Rxe4+ Be3 Bb4+ Ke2 Nf6 Rd1+ Ke7 Nd2 Re6 Kf1 Rd8 Nf3 a6 a3",
+  "better_line": "Bxe5 Qb5 Bc3 Nf6 Nd2 Be7 Qe2 Qc6 O-O O-O Rfe1 Rfe8 Nf1 Bf8 Ng3 b5 h3 Nd7",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "The best answer to this move: the king takes the queen on d7 and threatens to win the bishop on f4."
+   },
+   {
+    "n": 3,
+    "text": "Better: the bishop takes the pawn on e5."
+   },
+   {
+    "n": 4,
+    "text": "Before every move, look at every capture you have and count: what do I take, and what do I lose for it?"
+   }
+  ]
+ },
+ {
+  "id": "218-36",
+  "fen_before": "3Br1k1/4rppp/p7/1pb5/2n1b1Q1/2P5/P1P2PPP/2R1R1K1 b - - 7 18",
+  "player": "black",
+  "opponent_previous_move": "Bd8",
+  "played": "f5",
+  "score_before": -254,
+  "score_after": -390,
+  "line_after_played": "f5 Bxe7 fxg4 Bxc5 Kf7 Rcd1 Bf5 Rxe8 Kxe8 Rd4 Kf7 Rd8 Ke6 Bb4 a5 Bf8 Bxc2 Bxg7",
+  "better_line": "Re6 Bc7 h6 Rcd1 Bxc2 Rxe6 Rxe6 Ra1 Kh7 Bg3",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "The best answer to this move: the bishop takes the rook on e7 and attacks the bishop on c5."
+   },
+   {
+    "n": 3,
+    "text": "After this move, the king on g8 has less cover, because the pawn has left f7."
+   },
+   {
+    "n": 4,
+    "text": "Better: the rook from e7 to e6, which gets it out of danger."
+   },
+   {
+    "n": 5,
+    "text": "Castle early, and think twice before you move the pawns in front of your king."
+   }
+  ]
+ },
+ {
+  "id": "100-20",
+  "fen_before": "r2q1rk1/pp1nbpp1/4pn1p/2ppNb2/3P1P2/2P1PN2/PP2B1PP/R1BQ1RK1 b - - 5 10",
+  "player": "black",
+  "opponent_previous_move": "Ndf3",
+  "played": "cxd4",
+  "score_before": 120,
+  "score_after": 53,
+  "line_after_played": "cxd4 exd4 Ne4 Bd3 Rc8 Be3 Ndf6 Nh4 Bh7 g3 Ne8 f5 Bxh4 fxe6 Bf6 exf7+ Rxf7 Nxf7",
+  "better_line": "Ne4 Nd2 Ndf6 g4 Bh7 Bd3 c4 Bc2 b5 Qe2 b4 Nxe4 Nxe4 Nc6",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "The best answer to this move: the pawn takes the pawn on d4 and protects the knight on e5."
+   },
+   {
+    "n": 3,
+    "text": "Better: the knight from f6 to e4, which cannot be chased away by an enemy pawn."
+   },
+   {
+    "n": 4,
+    "text": "Compare your move with the better one: what does each do for your pieces and your king?"
+   }
+  ]
+ },
+ {
+  "id": "175-38",
+  "fen_before": "r2qkb1r/p2b2p1/3p2np/2pQ4/2N1P3/2Pn1N2/P4PPP/R1B2RK1 b - - 2 19",
+  "player": "black",
+  "opponent_previous_move": "Qd5",
+  "played": "Rb8",
+  "score_before": 201,
+  "score_after": -283,
+  "line_after_played": "Rb8 Qxd3 Qf6 Re1 Kf7 e5 Bf5 Nxd6+ Bxd6 Qxd6 Qxd6 exd6 Rbd8 Ne5+ Nxe5 Rxe5 Bd3",
+  "better_line": "Nxc1 Raxc1 Nf4 Qd2 g5 e5 d5 Nd6+ Bxd6 exd6 Be6 Rce1 Qxd6 h4 Kf8 hxg5 hxg5",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A missed chance \u2014 a much stronger move was available."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the queen on d5 still attacks the knight on d3."
+   },
+   {
+    "n": 3,
+    "text": "That threat was there before the move, and the move did not stop it."
+   },
+   {
+    "n": 4,
+    "text": "In the end the opponent wins a bishop and a pawn."
+   },
+   {
+    "n": 5,
+    "text": "Better: the knight takes the bishop on c1."
+   },
+   {
+    "n": 6,
+    "text": "After every move of your opponent, look at which of your pieces it attacks."
+   },
+   {
+    "n": 7,
+    "text": "Move that piece away, protect it, or take the attacker."
+   }
+  ]
+ },
+ {
+  "id": "123-59",
+  "fen_before": "2r2rk1/p4q1p/1p4pP/n2pp3/2P1n1P1/1P2QN2/P4P2/2R1RBK1 w - - 1 30",
+  "player": "white",
+  "opponent_previous_move": "Qf7",
+  "played": "Be2",
+  "score_before": 411,
+  "score_after": 233,
+  "line_after_played": "Be2 Qf4 Qxf4 Rxf4 cxd5 Rxg4+ Kh2 Re8 Rc7 Rf8 Rec1",
+  "better_line": "Nxe5 Qf4 Qxf4 Rxf4 cxd5 Re8 Nd7 Nb7 Bg2 Nbd6 f3 Nc5 Ne5",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "Better: the knight takes the pawn on e5 and attacks the queen on f7, which in this line moves to f4."
+   },
+   {
+    "n": 3,
+    "text": "Then you win 2 pawns."
+   },
+   {
+    "n": 4,
+    "text": "Before every move, look at every capture you have and count: what do I take, and what do I lose for it?"
+   }
+  ]
+ },
+ {
+  "id": "200-20",
+  "fen_before": "r3k2r/1pp2ppp/p1npbq2/2b1p3/4P3/P2Q1N1P/1PPPBPP1/R1B1K2R b KQkq - 1 10",
+  "player": "black",
+  "opponent_previous_move": "Be2",
+  "played": "O-O",
+  "score_before": 182,
+  "score_after": 113,
+  "line_after_played": "O-O c3 Qg6 Nh4 Qg5 Qg3 Qxg3 fxg3 a5 d3 d5 exd5 Bxd5 Bf3",
+  "better_line": "h5 b4 Bb6 Bb2 O-O-O O-O-O d5 exd5 Bxd5 c4 Be6 Qb3 Bd4 Nxd4 Nxd4 Qe3",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "The best answer to this move: the pawn to c3."
+   },
+   {
+    "n": 3,
+    "text": "Better: the pawn to h5."
+   },
+   {
+    "n": 4,
+    "text": "Compare your move with the better one: what does each do for your pieces and your king?"
+   }
+  ]
+ },
+ {
+  "id": "249-61",
+  "fen_before": "4r1k1/5pp1/7p/p1pP4/P1b1Pq2/2P2Nb1/2Q1RKP1/8 w - - 4 31",
+  "player": "white",
+  "opponent_previous_move": "Bg3+",
+  "played": "Kf1",
+  "score_before": -705,
+  "score_after": -9970,
+  "line_after_played": "Kf1 Qe3 Qd3 Bxd3 Ne1 Bxe2#",
+  "better_line": "Kg1 Bxe2 Qxe2 Qc1+ Qf1 Qe3+ Kh1 Qxe4 Qb5 Qh4+ Kg1 Re1+ Nxe1 Qh2+ Kf1 Qh1+ Ke2 Qxe1+ Kf3 Qxc3+ Ke4",
+  "statements": [
+   {
+    "n": 1,
+    "text": "The position was already losing before this move, and this makes it harder still."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the king on f1 is checkmated in 3 moves."
+   },
+   {
+    "n": 3,
+    "text": "Better: the king from f2 to g1."
+   },
+   {
+    "n": 4,
+    "text": "Before every move, look at every check the opponent could give next, especially on the squares around your king."
+   }
+  ]
+ },
+ {
+  "id": "47-24",
+  "fen_before": "r1b1k2r/ppp2ppp/2nb1n2/4p3/1PP5/2B2N2/P3QPPP/R3KB1R b KQkq - 0 12",
+  "player": "black",
+  "opponent_previous_move": "dxc4",
+  "played": "Nxb4",
+  "score_before": -462,
+  "score_after": -564,
+  "line_after_played": "Nxb4 c5 Nbd5 cxd6 cxd6 Bxe5 dxe5 Qxe5+ Kd8 O-O-O Bd7 Rxd5 Rc8+ Kb2 Nxd5",
+  "better_line": "e4 c5 Be7 Ne5 Nd5 Qc4 Be6 Nxc6 bxc6 Qa6 O-O Bd2 Bf6 Rc1",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "The position was already losing before this move, and this makes it harder still."
+   },
+   {
+    "n": 3,
+    "text": "The best answer to this move: the pawn to c5, which threatens to win the knight on b4."
+   },
+   {
+    "n": 4,
+    "text": "The move also attacks the bishop on d6."
+   },
+   {
+    "n": 5,
+    "text": "Better: the pawn to e4, which gets it out of danger."
+   },
+   {
+    "n": 6,
+    "text": "Compare your move with the better one: what does each do for your pieces and your king?"
+   }
+  ]
+ },
+ {
+  "id": "119-63",
+  "fen_before": "3R1bk1/1p3p1p/2p3p1/8/4KB1r/1rP4P/8/8 w - - 0 32",
+  "player": "white",
+  "opponent_previous_move": "Rxb3",
+  "played": "Kf3",
+  "score_before": -942,
+  "score_after": -1238,
+  "line_after_played": "Kf3 Rxc3+ Ke4 Rc4+ Kf3 Rcxf4+ Kg3 b5 Rd7 b4 Rb7 c5 Kg2 c4 Rb8 b3 Rb5",
+  "better_line": "Ke3 Rxc3+ Kd2 Rcxh3 Bc7 Ra4 Kc1 Ra2 Rd1 b5 Bb6",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "The position was already losing before this move, and this makes it harder still."
+   },
+   {
+    "n": 3,
+    "text": "After this move, the rook on b3 takes the pawn on c3."
+   },
+   {
+    "n": 4,
+    "text": "A few moves later, the rook on c4 takes the bishop on f4."
+   },
+   {
+    "n": 5,
+    "text": "In the end the opponent wins a bishop and a pawn."
+   },
+   {
+    "n": 6,
+    "text": "Better: the king from e4 to e3."
+   },
+   {
+    "n": 7,
+    "text": "Before you move, picture the board afterwards and look for your opponent's checks and double attacks."
+   }
+  ]
+ },
+ {
+  "id": "281-9",
+  "fen_before": "rn1qkbnr/pp2pppp/8/3p1b2/3P4/2N5/PP2PPPP/R1BQKBNR w KQkq - 2 5",
+  "player": "white",
+  "opponent_previous_move": "Bf5",
+  "played": "e3",
+  "score_before": 84,
+  "score_after": 1,
+  "line_after_played": "e3 e6 Qb3 Qc7 Bd2 Nc6 Rc1 Be7 Nf3 a6 Na4 Nf6 Nb6 Rd8 Ne5",
+  "better_line": "Qb3 Nf6 Qxb7 Nbd7 Nf3 Rb8 Qxa7 Ra8 Qb7 Rb8 Qa6 e6 e3 Bb4 Bd2 O-O",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "Better: the queen from d1 to b3, which attacks two pieces at once: the pawn on d5 and the pawn on b7 (fork)."
+   },
+   {
+    "n": 3,
+    "text": "Then the queen on b3 takes the pawn on b7."
+   },
+   {
+    "n": 4,
+    "text": "Look for two of their pieces that one move can hit at once, or that stand on one line."
+   },
+   {
+    "n": 5,
+    "text": "Then look for the move that uses it."
+   }
+  ]
+ },
+ {
+  "id": "126-17",
+  "fen_before": "r1bq1rk1/ppp1ppb1/3p1npp/3Pn3/4P3/2N1BN2/PPP1BPPP/R2QK2R w KQ - 0 9",
+  "player": "white",
+  "opponent_previous_move": "h6",
+  "played": "Qd2",
+  "score_before": 113,
+  "score_after": -19,
+  "line_after_played": "Qd2 Neg4 a4 Nxe3 Qxe3",
+  "better_line": "Nxe5 dxe5 Qd2 Kh7 O-O-O Ng4 Bc5 b6 h3 Nf6 Be3 e6 d6 cxd6 Qxd6 Qxd6 Rxd6 Ne8 Rdd1",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "Better: the knight takes the knight on e5."
+   },
+   {
+    "n": 3,
+    "text": "Then pieces of equal value are traded on e5."
+   },
+   {
+    "n": 4,
+    "text": "The position after that trade is better than without it."
+   },
+   {
+    "n": 5,
+    "text": "Before a trade, count what goes and what comes back, and look at who is better placed afterwards."
+   }
+  ]
+ },
+ {
+  "id": "125-22",
+  "fen_before": "r3k2r/ppqnppbp/2p2np1/2Pp4/1P1P4/2NBPQ1P/P4PP1/R1B2RK1 b kq - 0 11",
+  "player": "black",
+  "opponent_previous_move": "b4",
+  "played": "b6",
+  "score_before": -3,
+  "score_after": -58,
+  "line_after_played": "b6 e4 dxe4 Bxe4 Nxe4 Qxe4 O-O Bf4 e5 Bh2 f5 Qc2 f4 Ne4 exd4 Qb3+ Kh8",
+  "better_line": "e5 Qd1 O-O Rb1 Rfe8 b5 Nf8 Ne2 N6d7 Rb3 Ne6 Bc2 exd4 exd4 b6",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "Better: the pawn to e5, which fights for the centre."
+   },
+   {
+    "n": 3,
+    "text": "In the opening, bring out a new piece with every move until your rooks see each other."
+   }
+  ]
+ },
+ {
+  "id": "183-20",
+  "fen_before": "rnbq1rk1/ppp3pp/4pp2/8/2NPpP2/2P5/PP3PPP/R2QKB1R b KQ - 0 10",
+  "player": "black",
+  "opponent_previous_move": "exf4",
+  "played": "b5",
+  "score_before": -47,
+  "score_after": -108,
+  "line_after_played": "b5 Nd2 Nd7 Bxb5 Rb8 Bxd7 Qxd7 b3 Qc6 O-O f5 Nc4",
+  "better_line": "Nd7 Be2 f5 Qb3 Rb8 g3 Kh8 f3 b5 Na5",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the knight leaves c4 and opens the line for the bishop on f1, which now attacks the pawn on b5 (discovered attack)."
+   },
+   {
+    "n": 3,
+    "text": "Then the opponent wins a pawn."
+   },
+   {
+    "n": 4,
+    "text": "Better: the knight from b8 to d7, which brings a new piece into the game."
+   },
+   {
+    "n": 5,
+    "text": "Before you move, picture the board afterwards and look for your opponent's checks and double attacks."
+   }
+  ]
+ },
+ {
+  "id": "188-42",
+  "fen_before": "r4rk1/2pb1npp/1p1p1q2/p2P1p2/P1PN1P2/4P1PP/1P1BQ3/R4RK1 b - - 6 21",
+  "player": "black",
+  "opponent_previous_move": "Bd2",
+  "played": "h5",
+  "score_before": -71,
+  "score_after": -220,
+  "line_after_played": "h5 Qxh5 Rae8 Rae1 Nd8 Bc3 Qf7 Qg5 Re4 b3 Nb7 g4 fxg4 f5 Qf6 Qxf6 gxf6 Ne6 Bxe6",
+  "better_line": "Rae8 Bc3 Qg6 Kh2 Nd8 Nb5 Bxb5 axb5 Re4 Rg1 Nb7 g4 Rfe8 Rae1",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the queen on e2 can take the pawn on h5."
+   },
+   {
+    "n": 3,
+    "text": "Better: the rook from a8 to e8, which puts pressure on the pawn on e3."
+   },
+   {
+    "n": 4,
+    "text": "Before you let go of a piece, ask: after this move, what can be taken, and is it protected?"
+   }
+  ]
+ },
+ {
+  "id": "280-10",
+  "fen_before": "r1bqkb1r/ppp2ppp/2n2n2/3Pp1N1/2B5/8/PPPP1PPP/RNBQK2R b KQkq - 0 5",
+  "player": "black",
+  "opponent_previous_move": "exd5",
+  "played": "Nxd5",
+  "score_before": 0,
+  "score_after": -98,
+  "line_after_played": "Nxd5 Nxf7 Kxf7 Qf3+ Ke6 Nc3 Nb4 Bb3 c6 a3 Na6 Nxd5 cxd5 d4",
+  "better_line": "Na5 Bb5+ c6 dxc6 bxc6 Bd3 Nd5 Nf3 Bd6 O-O Nf4 Re1 Nxd3 cxd3 O-O Nxe5 c5 Nc3",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "The best answer to this move: the knight takes the pawn on f7 and takes the right to castle away from the king on e8."
+   },
+   {
+    "n": 3,
+    "text": "A few moves after this one, the king on f7 is pulled out to e6, into the open."
+   },
+   {
+    "n": 4,
+    "text": "Better: the knight from c6 to a5, which attacks the bishop on c4, which in this line moves to b5."
+   },
+   {
+    "n": 5,
+    "text": "Castle early, and think twice before you move the pawns in front of your king."
+   }
+  ]
+ },
+ {
+  "id": "129-30",
+  "fen_before": "r1bq1r2/pp2ppkp/3p1np1/2n5/2BNPP2/2N5/PPPQ2PP/4RRK1 b - - 4 15",
+  "player": "black",
+  "opponent_previous_move": "Rae1",
+  "played": "Qb6",
+  "score_before": -58,
+  "score_after": -179,
+  "line_after_played": "Qb6 e5 dxe5 fxe5 Ng8 Nd5 Qxb2 Rb1 Qa3 Nc7 Rb8 Qf4 Nh6 e6 f6 Ncb5 Qa4 Qxb8 Qxc4 Qc7",
+  "better_line": "Be6 Nxe6+ Nxe6 Qf2 Qc7 b3 a6 Nd5 Qc5 Nxf6 exf6",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "Better: the bishop from c8 to e6, which attacks the bishop on c4."
+   },
+   {
+    "n": 3,
+    "text": "When there is nothing to take, look for a move that attacks something badly protected."
+   },
+   {
+    "n": 4,
+    "text": "A check or a threat often wins it one move later."
+   }
+  ]
+ },
+ {
+  "id": "6-31",
+  "fen_before": "r1b2rk1/1p2bpp1/p2q1n1p/2ppN3/P3P3/2NP3P/1PPB1PP1/R2QR1K1 w - - 1 16",
+  "player": "white",
+  "opponent_previous_move": "Qd6",
+  "played": "Bf4",
+  "score_before": 380,
+  "score_after": 219,
+  "line_after_played": "Bf4 Qd8 exd5 Nxd5 Nxd5 Qxd5 Nc4 Qf5 Bxh6 Be6 Bd2 b5 Ne3 Qf6 Bc3 Qg5 Ng4 b4 Bd2 Qh4 Bf4",
+  "better_line": "exd5 Nxd5 Nc4 Nxc3 Nxd6 Nxd1 Rxe7 Nxb2 Bc3 Nxd3 Nxc8 Rfxc8 cxd3",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "The best answer to this move: the queen from d6 to d8."
+   },
+   {
+    "n": 3,
+    "text": "Better: the pawn takes the pawn on d5 and opens the e-file."
+   },
+   {
+    "n": 4,
+    "text": "Compare your move with the better one: what does each do for your pieces and your king?"
+   }
+  ]
+ },
+ {
+  "id": "10-64",
+  "fen_before": "8/p2b2p1/3Q1nk1/7r/4NP1p/8/Pq1N1KPP/3R4 b - - 2 32",
+  "player": "black",
+  "opponent_previous_move": "Ne4",
+  "played": "Qxa2",
+  "score_before": 554,
+  "score_after": -313,
+  "line_after_played": "Qxa2 Nxf6 gxf6 Qxd7 Rd5 Qe8+ Kg7 Qe7+ Kg6 Qe4+ Kg7 Ke2 a5 g3 hxg3 Qe7+ Kg6 hxg3 a4 g4",
+  "better_line": "Rd5 f5+ Bxf5 Kg1 Rxd6 Nxd6 Qd4+ Kh1 Bc2 N6c4 Bxd1 h3 Qd5 Kg1",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A missed win \u2014 a much stronger move was available."
+   },
+   {
+    "n": 2,
+    "text": "Better: the rook from h5 to d5, which attacks the queen on d6."
+   },
+   {
+    "n": 3,
+    "text": "In the end you win a queen and a pawn."
+   },
+   {
+    "n": 4,
+    "text": "When there is nothing to take, look for a move that attacks something badly protected."
+   },
+   {
+    "n": 5,
+    "text": "A check or a threat often wins it one move later."
+   }
+  ]
+ },
+ {
+  "id": "204-45",
+  "fen_before": "r3qrk1/3bn2p/3p2p1/Np1PbpB1/3pP3/6P1/1P1Q2BP/R4RK1 w - - 2 23",
+  "player": "white",
+  "opponent_previous_move": "Qe8",
+  "played": "Nb3",
+  "score_before": -37,
+  "score_after": -102,
+  "line_after_played": "Nb3 fxe4 Rxf8+ Kxf8 Rf1+ Kg8 Bxe4 Nf5 Bxf5 Bxf5 Nxd4 Bh3 Rc1 Qf7 Ne6 Bxe6 dxe6 Qxe6 Bh6 Re8",
+  "better_line": "Rae1 fxe4 Rxf8+ Qxf8 Bxe4 Nf5 Nc6 Re8 Qd3 h6 Bd2 Qf6 Qf3 Qf7 Nxe5",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A small inaccuracy."
+   },
+   {
+    "n": 2,
+    "text": "Better: the rook from a1 to e1, which protects the pawn on e4."
+   },
+   {
+    "n": 3,
+    "text": "Compare your move with the better one: what does each do for your pieces and your king?"
+   }
+  ]
+ },
+ {
+  "id": "294-16",
+  "fen_before": "r3k1nr/ppp2ppp/2pb1q2/8/3PP1Q1/8/PPP2PPP/RNB1K2R b KQkq - 0 8",
+  "player": "black",
+  "opponent_previous_move": "Qxg4",
+  "played": "c5",
+  "score_before": 14,
+  "score_after": -386,
+  "line_after_played": "c5 e5 Bxe5 dxe5 Qxe5+ Qe2 Qxe2+ Kxe2 O-O-O Re1 Nf6 Kf1 Rhe8 Nc3 Rxe1+ Kxe1 Re8+ Kf1",
+  "better_line": "Qxd4 Nc3 Nf6 Qxg7 Rg8 Qh6 Be5 Be3 Qb4 O-O-O Bxc3 bxc3 Qa3+ Kb1 Nxe4 Bd4 O-O-O Qxh7 Nxc3+ Bxc3 Qxc3 Rxd8+ Rxd8",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A blunder \u2014 significant material or position lost."
+   },
+   {
+    "n": 2,
+    "text": "After this move, the pawn on e4 can go to e5, and that threatens the bishop on d6."
+   },
+   {
+    "n": 3,
+    "text": "A few moves later, the pawn on d4 takes the bishop on e5."
+   },
+   {
+    "n": 4,
+    "text": "In the end the opponent wins a bishop, and in return you win 2 pawns."
+   },
+   {
+    "n": 5,
+    "text": "What happens next: the opponent wins a bishop, and in return you win 2 pawns."
+   },
+   {
+    "n": 6,
+    "text": "Better: the queen takes the pawn on d4."
+   },
+   {
+    "n": 7,
+    "text": "The move also stops the pawn on e4 from going to e5."
+   },
+   {
+    "n": 8,
+    "text": "After every move of your opponent, first ask what they want to do next."
+   },
+   {
+    "n": 9,
+    "text": "Then look for your own move."
+   }
+  ]
+ },
+ {
+  "id": "101-19",
+  "fen_before": "r2qk2r/1pp1bppp/p1np1nb1/4p1B1/2B1P1P1/P1NP1N1P/1PP2P2/R2QK2R w KQkq - 2 10",
+  "player": "white",
+  "opponent_previous_move": "Be7",
+  "played": "Nd5",
+  "score_before": 115,
+  "score_after": -77,
+  "line_after_played": "Nd5 Nxd5 exd5 b5 Ba2 Bxg5 dxc6 Bf4 Bd5 h5 Rg1 Rb8 Qe2 O-O Nd2 h4 Ne4",
+  "better_line": "Be3 h6 Ba2 Qd7 Qd2 b5 Rg1 b4 axb4 Nxb4 Bb3 c6 Nh4",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "After this move, pieces of equal value are traded on d5."
+   },
+   {
+    "n": 3,
+    "text": "The position after that trade is worse than without it."
+   },
+   {
+    "n": 4,
+    "text": "Better: the bishop from g5 to e3."
+   },
+   {
+    "n": 5,
+    "text": "Before a trade, count what goes and what comes back, and look at who is better placed afterwards."
+   }
+  ]
+ },
+ {
+  "id": "295-58",
+  "fen_before": "2rr4/1R2bk2/p6n/4pP2/6pp/PN5P/1P3PPB/1K3R2 b - - 0 29",
+  "player": "black",
+  "opponent_previous_move": "exf5",
+  "played": "Nxf5",
+  "score_before": -103,
+  "score_after": -227,
+  "line_after_played": "Nxf5 Bxe5 gxh3 gxh3 Rd5 Re1 Rb5 Rxb5 axb5 Rd1 Rg8 Nd4 Nxd4 Bxd4 Rg2 Rd3 Ke6 Kc2 Rh2 Rf3 Bd6 Kd3",
+  "better_line": "gxh3 gxh3 Rb8 Rxb8 Rxb8 Na5 Nxf5 Bxe5 Rb5 Bc3 Bxa3 Nc6 Bc5 Kc2 Ke6 Ra1 Bxf2 Rxa6",
+  "statements": [
+   {
+    "n": 1,
+    "text": "A mistake \u2014 a meaningfully better move was on the board."
+   },
+   {
+    "n": 2,
+    "text": "The best answer to this move: the bishop takes the pawn on e5 and breaks up the pawns in front of the king on f7."
+   },
+   {
+    "n": 3,
+    "text": "Better: the pawn takes the pawn on h3."
+   },
+   {
+    "n": 4,
+    "text": "A few moves later, the bishop on e7 takes the pawn on a3."
+   },
+   {
+    "n": 5,
+    "text": "In the end you win a pawn."
+   },
+   {
+    "n": 6,
+    "text": "Before every move, look at every capture you have and count: what do I take, and what do I lose for it?"
+   }
+  ]
+ }
+]

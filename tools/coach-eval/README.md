@@ -23,6 +23,7 @@ Needs Stockfish (`STOCKFISH_PATH`), Python 3 with `python-chess`, and `npm ci` i
 | `exams/exam1.json`, `exams/exam2.json` | 300 each. Used, and their misses were shown to the builders, so they are development data now |
 | `exams/exam3.json` | 200. No builder saw it before the result below. Published here, so the next claim needs new games |
 | `exams/exam3/` | Both versions' answers, the blind files, the grades so far and the key |
+| `exams/exam4.json`, `exams/exam4/` | 320, from March 2026. Only for counting false statements. Answers, readers' files and grades. Published, so the next claim needs new games |
 | `exams/habit-levels.jsonl.gz` | Input for `server/scripts/habit-levels.ts`; players are numbers |
 
 ## Exam 3 so far
@@ -36,5 +37,19 @@ Old is v7.37.1; new is the `claude/big-bets-i053ks` branch. Readers were separat
 | Preferred (31 ties) | 17 | 152 |
 | Small local model: false sentences in 20 replies | 19 | 3 |
 | Small local model: false sentences in 20 hints | 8 | 5 |
+
+## Exam 4: false statements without an AI model
+
+Readers followed `RUBRIC_STATEMENTS.md` and read every statement, with no automatic judge in between. Old figures for comparison come from exam 3: roughly 50 to 60 per 1,000.
+
+| Commit | New explanations | Statements | False | Per 1,000 (95% interval) |
+|---|---|---|---|---|
+| `b80b47c` | 300 | 811 | 11 | 14 (7 to 24) |
+| `5c68f7f` | 260 | 620 | 5 | 8 (3 to 19) |
+| `aa5c345` (`exam4.json`) | 320 | 852 | 2 | 2 (0.3 to 8.5) |
+
+Each round used games no one had seen and its errors were fixed before the next. The two from the last round are fixed in `8a7ad4b`. Another 20 statements in the last round were arguable, mostly "after this move" for something that happens one move later. Each statement had one reader, a Claude agent with python-chess.
+
+## Exam 3 leftovers
 
 **Not graded yet:** `reading/claims_0.json`, `claims_1.json` (false statements without a model) and `live_0.json` (40 explanations worded by the small model). Write `grades_<name>.json` next to them and run `python3 blind.py score exams/exam3.json exams/exam3`.

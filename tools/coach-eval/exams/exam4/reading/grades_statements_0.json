@@ -1,0 +1,41 @@
+{
+ "items_read": 64,
+ "statements_checked": 182,
+ "problems": [
+  {
+   "id": "91-69",
+   "n": 4,
+   "grade": "arguable",
+   "text": "The move also gives nothing back for it.",
+   "why": "Qxe5 itself wins the pawn for free, but the sentence follows the capture of the queen on f3, and in that line White gives up the knight on f3 for it."
+  },
+  {
+   "id": "38-40",
+   "n": 2,
+   "grade": "arguable",
+   "text": "After this move, the knight on a4 attacks the queen on b6, which in this line moves to c7.",
+   "why": "Right after Qb6 there is no knight on a4; it stands on c3 and attacks the queen only after the reply Na4."
+  },
+  {
+   "id": "38-40",
+   "n": 4,
+   "grade": "arguable",
+   "text": "The move also gives nothing back for it.",
+   "why": "In the given line Black does give the pawn back: Nxb7 wins a pawn and the material is level at the end."
+  },
+  {
+   "id": "159-49",
+   "n": 4,
+   "grade": "arguable",
+   "text": "Then the queen on d4 takes the rook on c3.",
+   "why": "The order is reversed: the queen takes the rook on c3 first, with check, and only then does the king move to d1."
+  },
+  {
+   "id": "168-13",
+   "n": 2,
+   "grade": "arguable",
+   "text": "After this move, the queen on g7 has no safe square left.",
+   "why": "Right after Qxg7 the queen still has h8, where the rook is unprotected; it has no safe square only after the reply Rh7."
+  }
+ ]
+}

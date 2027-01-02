@@ -1,0 +1,48 @@
+{
+ "items_read": 64,
+ "statements_checked": 168,
+ "problems": [
+  {
+   "id": "13-63",
+   "n": 2,
+   "grade": "false",
+   "text": "After this move, the knight on d6 has no safe square left.",
+   "why": "After Nd6 the knight is not even attacked and is guarded by the pawn on e5, it can take the rook on c8 at once, and after Rc6 it simply stays (Rxd6 exd6 costs Black a rook for a knight) and is still on d6 at the end of the line."
+  },
+  {
+   "id": "271-24",
+   "n": 2,
+   "grade": "arguable",
+   "text": "The best answer to this move: the pawn takes the pawn on b5 and opens the a-file.",
+   "why": "After axb5 Black's pawn is still on a6, so the a-file is only half-open; it opens fully only after Black recaptures with axb5."
+  },
+  {
+   "id": "174-50",
+   "n": 3,
+   "grade": "arguable",
+   "text": "After this move, the rook on h1 goes to h7 with check, and then the pawn on e4 threatens to take the pawn on f5.",
+   "why": "exf5 was already possible before Rh7+, and the real point of Rh7+ is the king and queen on the seventh rank (Qe7 Rxe7+); in the line exf5 comes only after the queen is gone."
+  },
+  {
+   "id": "142-48",
+   "n": 2,
+   "grade": "arguable",
+   "text": "After this move, the pawn on d5 attacks the bishop on c6, which in this line moves to d7.",
+   "why": "Right after Nxd5 it is Black's knight that stands on d5; a white pawn attacks c6 from there only after the unmentioned recapture exd5."
+  },
+  {
+   "id": "280-10",
+   "n": 2,
+   "grade": "arguable",
+   "text": "The best answer to this move: the knight takes the pawn on f7 and takes the right to castle away from the king on e8.",
+   "why": "Nxf7 itself does not remove the right to castle; only Black's recapture Kxf7 does."
+  },
+  {
+   "id": "295-58",
+   "n": 2,
+   "grade": "arguable",
+   "text": "The best answer to this move: the bishop takes the pawn on e5 and breaks up the pawns in front of the king on f7.",
+   "why": "The pawn on e5 is a lone pawn two ranks ahead of the king on f7, and the other kingside pawns (g4, h4) are untouched, so there is hardly a pawn cover to break up."
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "items_read": 64,
+ "statements_checked": 165,
+ "problems": [
+  {
+   "id": "242-32",
+   "n": 3,
+   "grade": "arguable",
+   "text": "After this move, the bishop on c5 attacks the queen on d6, which in this line moves to d8.",
+   "why": "After ...e5 there is a black pawn on c5 and White's bishop is still on e3; it only attacks d6 after Bxc5, which the sentence does not mention."
+  },
+  {
+   "id": "269-36",
+   "n": 2,
+   "grade": "arguable",
+   "text": "After this move, the pawn on a7 is on its own: no friendly pawn on the files next to it can guard it (isolated pawn).",
+   "why": "Right after ...g6 Black still has a pawn on b7 next to a7; a7 is isolated only after a6 bxa6 in the line."
+  },
+  {
+   "id": "11-17",
+   "n": 2,
+   "grade": "arguable",
+   "text": "After this move, the pawn on c3 is on its own: no friendly pawn on the files next to it can guard it (isolated pawn).",
+   "why": "Right after Bb5 White still has a pawn on d4 next to c3; c3 is isolated only after cxd4 Nxd4 in the line."
+  },
+  {
+   "id": "317-60",
+   "n": 2,
+   "grade": "arguable",
+   "text": "The best answer to this move: the pawn takes the pawn on f5 and gives nothing back for it.",
+   "why": "After exf5 Black can recapture with gxf5, and in the line the f-pawn is taken back on g6 (fxg6 hxg6); White only nets a pawn because a second one falls."
+  },
+  {
+   "id": "122-26",
+   "n": 3,
+   "grade": "arguable",
+   "text": "Then the king on e8 goes to c8, closer to the action.",
+   "why": "The king goes from the central e-file to c8, away from the centre and from White's king on d1 and rook on e3, so 'closer to the action' holds only in a loose sense."
+  },
+  {
+   "id": "182-23",
+   "n": 4,
+   "grade": "arguable",
+   "text": "The move also offers to trade the knight on c6.",
+   "why": "The bishop on d5 does attack the knight on c6, but that knight cannot take on d5; the piece that can take the bishop is the e6 pawn, so 'offers to trade the knight' is true only in the sense of threatening Bxc6."
+  }
+ ]
+}

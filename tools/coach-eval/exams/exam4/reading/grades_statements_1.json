@@ -1,0 +1,20 @@
+{
+ "items_read": 64,
+ "statements_checked": 170,
+ "problems": [
+  {
+   "id": "233-54",
+   "n": 3,
+   "grade": "arguable",
+   "text": "After this move, the rook on e5 cannot safely move away from the bishop on f4, because the king on b8 stands right behind (pin).",
+   "why": "Directly after 1...g4 a black pawn, not a bishop, stands on f4 and the rook is free; the pin only exists one move later, after Bxf4."
+  },
+  {
+   "id": "137-66",
+   "n": 2,
+   "grade": "arguable",
+   "text": "Better: the queen takes the pawn on b2 and gives nothing back for it.",
+   "why": "The queen on e5 was guarding d6, so after Qxb2 White takes a pawn back at once with Nxd6; Black is a clean pawn up only after the further Qxa3+."
+  }
+ ]
+}

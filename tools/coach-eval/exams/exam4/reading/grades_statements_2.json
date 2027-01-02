@@ -1,0 +1,27 @@
+{
+ "items_read": 64,
+ "statements_checked": 167,
+ "problems": [
+  {
+   "id": "146-28",
+   "n": 5,
+   "grade": "false",
+   "text": "Better: short castles, which protects the rook on h8.",
+   "why": "After O-O the rook is on f8 and h8 is empty, so no rook on h8 is protected; in the line given Ne5-d7 attacks that rook on f8 and Nxf8 wins it."
+  },
+  {
+   "id": "210-23",
+   "n": 2,
+   "grade": "arguable",
+   "text": "After this move, the king on c1 has less cover, because the pawn has left c4.",
+   "why": "The pawn only steps from c4 to c5: it still stands on the c-file in front of the king and the file stays closed, while the better move cxd5 takes it off the file altogether; c4 was hardly king cover."
+  },
+  {
+   "id": "298-33",
+   "n": 4,
+   "grade": "arguable",
+   "text": "What happens next: the opponent wins 3 pawns.",
+   "why": "Three pawns (h3, g4, d3) are gone after Nxd3, but the line goes on to Nxb2, and at its end the opponent has won four pawns."
+  }
+ ]
+}
