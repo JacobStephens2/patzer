@@ -321,6 +321,8 @@ function meetsAttack(played: Ply[], better: Ply[]): Merit[] {
   for (const target of before.pieces(best.color)) {
     const s = target.square;
     if (target.type === "k" || played[0]?.from === s || best.from === s || target.type === "p") continue;
+    // Castling takes the rook along.
+    if (after.get(s)?.type !== target.type || after.get(s)?.color !== best.color) continue;
     if (before.attacks(best.from).includes(s) || !after.attacks(best.to).includes(s) || !after.legal(best.to, s)) continue;
     if (!attacked.attacks(reply.to).includes(s) || !attacked.legal(reply.to, s) || before.bestExchange(s, reply.color) > 0) continue;
     if (attacked.exchange(reply.to, s) <= 0 && played[2]?.from !== s) continue;

@@ -397,10 +397,11 @@ export function candidates(s: Scene, far = false): Candidate[] {
     }
   }
   if (played.piece !== "p" && played.piece !== "k") {
-    // Shut in: it is still on the board at the end, but it can never leave.
+    // Shut in: it is still on the board at the end, but it can never leave. A
+    // piece that stands well guarded has a safe square: its own.
     const i = a.findIndex((p, j) => j > 0 && j <= 4 && p.color === foe && !p.check && (() => {
       const x = new Board(p.after);
-      return x.get(played.to)?.type === played.piece && x.get(played.to)?.color === mover && x.safeMoves(played.to).length === 0;
+      return x.get(played.to)?.type === played.piece && x.get(played.to)?.color === mover && x.safeMoves(played.to).length === 0 && x.bestExchange(played.to, foe) > 0;
     })());
     if (i > 0 && rankFor(played.to, mover) >= 4 && !b.some((p) => p.to === played.to && p.color === mover) && endPlayed.get(played.to)?.color === mover) {
       add("trapped_piece", "allowed", 100, "harm", { pieces: [movedTo], upto: i, at: i - 1, by: { type: a[i]!.piece, square: a[i]!.to } });

@@ -207,6 +207,16 @@ const CASES = {
     best: 'Ne7 Rc1 Bxc3 Nxc3 dxc3 Qxc3 Nd5 b6 Nxb6 Rxa8 Rxa8 Bf4 Qc6 Qg3 Kh8',
     bestOn: 'Bxh6 gxh6 Qf4 Kg8 Rc3 Nd5 Rg3+ Kf8 Qxh6+ Ke7 Qg5+ Kd7 Qg7',
   },
+  'w13-63': {
+    fen: '2r2rk1/5pp1/b3p2p/1N1pP3/1p3P2/pP2R1P1/P1P4P/1K4R1 w - - 1 32', san: 'Nd6', cls: 'mistake', cp: [76, -67],
+    reply: 'Rc6 f5 d4 Re4 d3 Rxb4 Rxc2 Ra4 Rb2+ Ka1 Re2 Rd1 d2 Rd4 exf5 R1xd2 Re1+ Rd1 Rxe5 Ra4',
+    best: 'Nd4 Rc7 Kc1 Rfc8 Kd2 g5 fxg5 hxg5 Rf3 Re8 h4',
+  },
+  'w146-28': {
+    fen: 'r3k2r/pb3pp1/3bp2p/3pN3/3P1B2/6P1/PP3P1P/RN3RK1 b kq - 5 14', san: 'O-O-O', cls: 'inaccuracy', cp: [-416, -584],
+    reply: 'Nxf7 Bxf4 gxf4 Rhf8 Nxd8 Kxd8 Nc3 Rxf4 h3 Ba6 Rfe1 Rxd4',
+    best: 'O-O Nd7 Bxf4 Nxf8 Bd6 Nd7 Rc8 Nc5 Rxc5 dxc5',
+  },
 } satisfies Record<string, Case>;
 type Id = keyof typeof CASES;
 
@@ -363,6 +373,10 @@ describe('what was read wrongly off the board', () => {
     ['u180-34', 'the pawn to f5', 'saves the pawn on h3'],
     // Ng6+ is a discovered check: the rook on e1 attacks the king.
     ['u16-64', 'the rook from a5 to d5', 'the king on e8 and the rook on h8'],
+    // The pawn on e5 guards the knight on d6, which stays there to the end.
+    ['w13-63', 'the knight from b5 to d4', 'no safe square left'],
+    // Castling takes the rook away from h8.
+    ['w146-28', 'short castles', 'the rook on h8'],
     // Of the squares next to e1 the knight sees only e2.
     ['z264-26', 'the knight from c6 to d4', 'squares next to the king'],
     // The line breaks off with a queen on g7 still to take.
