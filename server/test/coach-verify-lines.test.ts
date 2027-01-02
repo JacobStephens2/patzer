@@ -74,7 +74,7 @@ describe.each(LANGUAGES.map((lang, i) => ({ lang, i })))('the answer in $lang', 
   // the player should have done, in four of forty explanations (#27).
   it("does not take the opponent's best answer for the move that was better", async () => {
     engine = linesOf(ANSWERED);
-    const { script, ledger } = await answerFor(coach, ANSWERED, lang, 'beginner');
+    const { script, ledger } = await answerFor(coach, ANSWERED, lang, 'intermediate');
     const { answer, better } = TAILS[lang];
     const swap = (text: string) => (text.startsWith(answer) ? text.replace(answer, better) : text.startsWith(better) ? text.replace(better, answer) : text);
     const turned = script.map((l) => l.text).filter((text) => swap(text) !== text);
