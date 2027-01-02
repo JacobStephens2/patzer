@@ -1,6 +1,7 @@
 import { findReasonsWith, type Evaluate } from "./reasons-engine.js";
 import { reasonsFromLines } from "./reasons-lines.js";
 import type { HabitKind, Reason, ReasonInput } from "./reasons-types.js";
+import { countShown, sameCount } from "./story.js";
 
 export type { HabitKind, Reason, ReasonCode, ReasonInput } from "./reasons-types.js";
 export { HABIT_KINDS, REASON_CODES } from "./reasons-types.js";
@@ -20,10 +21,30 @@ export function lineReasons(input: ReasonInput): Reason[] {
  *  only what the lines and the board prove. */
 export async function findReasons(input: ReasonInput, evaluate: Evaluate): Promise<Reason[]> {
   try {
-    return await findReasonsWith(input, evaluate);
+    return (await findReasonsWith(input, evaluate)).map((r) => asShown(input, r));
   } catch {
     return lineReasons(input);
   }
+}
+
+/** A reason found deeper than the lines the player sees: who wins what is then
+ *  told as those lines have it, or not at all, and no capture is named that
+ *  only comes after them. */
+function asShown(input: ReasonInput, found: Reason): Reason {
+  const line = found.role === "allowed" ? [input.san, ...(input.replyPv ?? [])] : input.bestPv;
+  if (!line || line.length < 2) return found;
+  let r = found;
+  if (r.how?.falls && (r.at ?? 0) + (r.role === "allowed" ? 1 : 0) >= line.length) {
+    const { falls: _falls, ...how } = r.how;
+    r = { ...r, how };
+  }
+  if (!r.won) return r;
+  const claim = { won: r.won, paid: r.paid ?? [] };
+  const winner = (input.fen.split(" ")[1] === "w") === (r.role === "missed") ? "w" : "b";
+  const count = countShown(input.fen, line, winner, claim);
+  if (count && sameCount(count, claim)) return r;
+  const { won: _won, paid: _paid, far: _far, ...bare } = r;
+  return count ? { ...bare, won: count.won, paid: count.paid, far: true } : bare;
 }
 
 const HABIT: Record<Reason["code"], HabitKind | { allowed: HabitKind; missed: HabitKind }> = {

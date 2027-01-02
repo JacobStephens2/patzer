@@ -17,7 +17,7 @@ const { tellStory, winsText } = await import('../src/coach/story.js');
 const { TAILS } = await import('../src/coach/reasons-tails.js');
 const coaching = await import('../src/coach/coaching.js');
 
-interface Case { fen: string; san: string; reply: string; best: string; cp: [number, number]; cls: string }
+interface Case { fen: string; san: string; reply: string; best: string; cp: [number, number]; cls: string; replyOn?: string; bestOn?: string }
 const CASES = {
   'y194-15': {
     fen: 'r1bqkb1r/pp3pp1/2n1pn1p/3p2B1/2PN4/2N3P1/PP2PP1P/R2QKB1R w KQkq - 0 8', san: 'cxd5', cls: 'blunder', cp: [-24, -285],
@@ -179,6 +179,34 @@ const CASES = {
     reply: 'Qxd1+ Kxd1 Bxc5 Nf3 Nf6 Be3 Bxe3 fxe3 Ke7 Ke2 Rd8 Rhd1 Be6 Bxe6 fxe6 Rxd8 Rxd8 a3 Rc8 Rg1',
     best: 'Qxd8+ Kxd8 Bxc4 Bxc5 Bxf7 Nf6 Nf3 Bg4 Be3 Bxe3 fxe3 Ke7 Bb3 Rhc8 O-O',
   },
+  'u180-34': {
+    fen: 'r5rk/pppq1p2/3pb2p/2b1p3/4B2B/3P2PP/PPP1QP2/1K1R2R1 b - - 0 17', san: 'c6', cls: 'blunder', cp: [-26, -1369],
+    reply: 'Bf6+ Rg7 Qh5 Bxa2+ Kc1 Qxh3 Qxh3 h5 Qxh5+ Kg8 Qh6 Kf8 Bf5 Be6 Qxg7+ Ke8 Qg8+ Kd7 Qxf7+ Kc8 Bxe6+ Kb8 Qg8+ Kc7 Qxa8 Kb6 Bd8+ Kb5 Qxb7+ Bb6',
+    best: 'f5 Bf3 Raf8 g4 fxg4 Bxg4 Rf4 Bxe6 Qxe6 Rxg8+ Kxg8 Bg3 Rf6 Rf1 c6',
+  },
+  'u16-64': {
+    fen: '4kbnr/1p6/7p/r3Np1P/2N2K2/8/1P6/4R3 b k - 2 32', san: 'b5', cls: 'miss', cp: [445, -157],
+    reply: 'Ng6+ Ne7 Nxa5 Rh7 Nc6 Rf7 b3 b4 Kf3 f4 Re4 Rg7 Nd4 Rf7',
+    best: 'Rd5 Ne3 Rd4+ Kf3 Ne7 Ng6 Rh7 Nxf5 Rd8 Ngxe7 Bxe7 Re6 Rf7 Ke4',
+  },
+  'v99-23': {
+    fen: 'r2q1rk1/ppp2pp1/2n1p1p1/3n4/3P1B2/P1P1P3/5PPP/R2QKB1R w KQ - 0 12', san: 'Qc2', cls: 'inaccuracy', cp: [2, -89],
+    reply: 'Nxf4 exf4 Qd5 Rb1 Ne7 Rb5 Qc6 h4 Nd5 h5 Nxf4 hxg6 fxg6 Kd1',
+    best: 'Bg3 Nxc3 Qb3 Ne4 Qxb7 Nxg3 hxg3 Na5 Qb4 c6 Be2 Rb8 Qa4 Rb2 Bd3 c5 O-O cxd4 exd4 Nb3 Rab1 Rxb1 Rxb1 Nxd4 Qxa7 Nc6 Qa6 Qd5',
+    replyOn: 'Nxg2 Rg1 Nf4',
+  },
+  'v127-52': {
+    fen: '5k2/5ppp/2n1b3/1ppp2N1/8/rP1P3P/P4KP1/R4B2 b - - 3 26', san: 'Bf5', cls: 'mistake', cp: [462, 238],
+    reply: 'Rc1 c4 bxc4 dxc4 dxc4 b4 c5 Rxa2+ Ke3 b3 Ne4 Bg6 Bb5 b2 Rb1 Nb4 c6',
+    best: 'Nd4 Be2 h6 Nxe6+ fxe6 Bd1 Ke7 Ke3 Kd6 h4',
+    bestOn: 'Nf5+ Kd2 Nxh4 d4 cxd4 g3 Nf5 g4 Ne3',
+  },
+  'v129-44': {
+    fen: 'r2r2k1/2q2pp1/4p1np/bP2P3/2pp3P/2P3B1/1Q3PP1/RN2R1K1 b - - 1 22', san: 'd3', cls: 'mistake', cp: [268, 141],
+    reply: 'Nd2 Ne7 Ra3 Nf5 Kh2 Bb6 Rxa8 Rxa8 Ra1 Rc8 Qb4 g5 h5 Nxg3 fxg3 Qxe5',
+    best: 'Ne7 Rc1 Bxc3 Nxc3 dxc3 Qxc3 Nd5 b6 Nxb6 Rxa8 Rxa8 Bf4 Qc6 Qg3 Kh8',
+    bestOn: 'Bxh6 gxh6 Qf4 Kg8 Rc3 Nd5 Rg3+ Kf8 Qxh6+ Ke7 Qg5+ Kd7 Qg7',
+  },
 } satisfies Record<string, Case>;
 type Id = keyof typeof CASES;
 
@@ -194,6 +222,13 @@ async function told(id: Id, lang: Language = 'en'): Promise<string> {
     [c.fen]: [{ pv: uci(c.fen, moves(c.best)), cp: c.cp[0], mate: null, depth: 16 }],
     [g.fen()]: [{ pv: uci(g.fen(), moves(c.reply)), cp: -c.cp[1], mate: null, depth: 16 }],
   };
+  // Asked to play a line on, it goes on with the moves that came next.
+  for (const [line, on, cp] of [[[c.san, ...moves(c.reply)], c.replyOn, c.cp[1]], [moves(c.best), c.bestOn, c.cp[0]]] as const) {
+    if (!on) continue;
+    const end = new Chess(c.fen);
+    for (const m of line) end.move(m);
+    known[end.fen()] = [{ pv: uci(end.fen(), moves(on!)), cp: end.turn() === c.fen.split(' ')[1] ? cp : -cp, mate: null, depth: 12 }];
+  }
   coaching.setCoachEngine(async (fen: string) => (known[fen] ?? null) as never);
   const r = await coaching.explainCoaching({
     fen: c.fen, played_san: c.san, best_san: moves(c.best)[0]!, best_pv: moves(c.best), reply_pv: moves(c.reply), classification: c.cls as never, userId: 1, ownMove: true,
@@ -226,6 +261,15 @@ describe('who wins what is counted to the end of the line', () => {
     const text = await told(id);
     expect(text).toContain(want);
     expect(text).not.toMatch(never);
+  });
+
+  // A deeper search plays the line on, but the player can only follow what is shown.
+  it.each<[Id, RegExp]>([
+    ['v99-23', /wins 2 pawns|takes the pawn on g2/],
+    ['v127-52', /you win 2 pawns/],
+    ['v129-44', /you win a knight/],
+  ])('says nothing that only happens after the line: %s', async (id, never) => {
+    expect(await told(id)).not.toMatch(never);
   });
 
   it('a capture that only might follow is not counted', async () => {
@@ -315,6 +359,10 @@ describe('what was read wrongly off the board', () => {
     ['v157-63', 'the king from h1 to h2', 'threatens to win the rook'],
     // The last move takes the pawn on a7 as well, and nothing takes back.
     ['v271-60', 'the queen on d6 takes the rook on c7', 'in return you win a pawn'],
+    // After Bf6+ Rg7 the bishop on e6 still attacks h3, and takes there.
+    ['u180-34', 'the pawn to f5', 'saves the pawn on h3'],
+    // Ng6+ is a discovered check: the rook on e1 attacks the king.
+    ['u16-64', 'the rook from a5 to d5', 'the king on e8 and the rook on h8'],
     // Of the squares next to e1 the knight sees only e2.
     ['z264-26', 'the knight from c6 to d4', 'squares next to the king'],
     // The line breaks off with a queen on g7 still to take.

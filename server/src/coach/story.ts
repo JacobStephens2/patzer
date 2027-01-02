@@ -271,6 +271,22 @@ export function wholeCount(fen: string, moves: string[], side: Color): { won: Pi
   return at < 0 ? null : count(at + 1);
 }
 
+/** `claim` as it may be said of `moves`, the line the player can follow: kept
+ *  when that line ends with it, replaced by what the line does show, and null
+ *  when neither is certain. A count from a deeper search is no lie, but the
+ *  player who counts along on the board finds something else. */
+export function countShown(fen: string, moves: string[], side: Color, claim: { won: PieceSymbol[]; paid: PieceSymbol[] }): { won: PieceSymbol[]; paid: PieceSymbol[] } | null {
+  const whole = wholeCount(fen, moves, side);
+  if (whole) return whole.won.length && sum(whole.won) - sum(whole.paid) >= 1 ? whole : null;
+  const plies = playLine(fen, moves, moves.length).slice(0, moves.length);
+  if (plies.length < moves.length) return null;
+  const taken = (c: Color) => plies.filter((p) => p.color === c && p.captured).map((p) => p.captured!);
+  const [won, paid] = netCaptures(taken(side), taken(side === "w" ? "b" : "w"));
+  return sameCount(claim, { won, paid }) ? claim : null;
+}
+
+const sum = (types: PieceSymbol[]): number => types.reduce((n, t) => n + VALUE[t], 0);
+
 /** The same gain. A bishop counts as a knight, as in netCaptures. */
 export function sameCount(a: { won: PieceSymbol[]; paid: PieceSymbol[] }, b: { won: PieceSymbol[]; paid: PieceSymbol[] }): boolean {
   const key = (types: PieceSymbol[]) => types.map((t) => (t === "b" ? "n" : t)).sort().join();

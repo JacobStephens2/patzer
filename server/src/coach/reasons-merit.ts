@@ -71,7 +71,8 @@ export function meritsOf(line: Ply[], taken: Square | null = null): Merit[] {
     const real = targets.filter((p) => holds(p) && b1.exchange(move.to, p.square) > 0 && b0.bestExchange(p.square, c) <= 0)
       .sort((x, y) => PIECE[y.type] - PIECE[x.type]);
     const main = real[0];
-    const two = move.check && main && main.type !== "p" ? [{ type: "k" as const, square: kingAt }, main] : real.filter((p) => p.type !== "p" || main?.type === "p").slice(0, 2);
+    // In a discovered check it is another piece that attacks the king.
+    const two = move.check && seen.includes(kingAt) && main && main.type !== "p" ? [{ type: "k" as const, square: kingAt }, main] : real.filter((p) => p.type !== "p" || main?.type === "p").slice(0, 2);
     const safe = b1.bestExchange(move.to, foe) <= 0;
     for (const p of targets) {
       const pin = b1.pin(p.square);
@@ -134,7 +135,10 @@ export function meritsOf(line: Ply[], taken: Square | null = null): Merit[] {
     if (p.type === "k" || b0.inCheck(c)) continue;
     const now = p.square === move.from ? move.to : p.square;
     if (b1.get(now)?.color !== c) continue;
-    const [was, is] = [lossOf(b0, p.square), lossOf(b1, now)];
+    // In check nothing else can be taken: what counts is how it stands after.
+    const calm = move.check && next ? new Board(next.after) : b1;
+    if (calm.get(now)?.color !== c) continue;
+    const [was, is] = [lossOf(b0, p.square), lossOf(calm, now)];
     if (was > 0 && is <= 0) {
       // Safe has to mean that it stays, not that it goes one move later.
       const j = falls(now, foe, 5);
