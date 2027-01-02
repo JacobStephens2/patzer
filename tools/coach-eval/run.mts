@@ -1,10 +1,13 @@
-// npx tsx tools/coach-eval/run.mts <serverRoot> <cases.json> <out.jsonl> <version> <plain|llm> <explain,hint,followup> <from> <to> [lang] [endpoint]
+// npx tsx tools/coach-eval/run.mts <serverRoot> <cases.json> <out.jsonl> <version> <plain|llm|openrouter:MODEL> <explain,hint,followup> <from> <to> [lang] [endpoint]
 import {readFileSync,appendFileSync,writeFileSync,existsSync} from 'node:fs'; import {resolve} from 'node:path';
 const [,,root,casesF,out,version,mode,kinds,from,to,lang='en',endpoint='http://127.0.0.1:18080']=process.argv as string[];
 process.env.DB_PATH=`${out}.${from}.db`; process.env.STOCKFISH_PATH??='/usr/games/stockfish';
 const imp=(p:string)=>import(resolve(root!,p)) as Promise<any>;
 const {db,setSetting}=await imp('src/db.ts'); db.prepare(`INSERT OR IGNORE INTO users (id, username, password_hash, role) VALUES (1,'a','x','user')`).run();
 if(mode==='llm'){setSetting('llm_provider','vllm');setSetting('vllm_url',endpoint);setSetting('vllm_model','gemma3-4b');}
+// openrouter:<model> uses the paid model. The key is never given here: the cloud
+// environment's proxy puts it on the request (NODE_USE_ENV_PROXY=1), or set OPENROUTER_API_KEY.
+if(mode!.startsWith('openrouter:')){process.env.OPENROUTER_API_KEY??='sk-or-v1-placeholder';setSetting('llm_provider','openrouter');setSetting('openrouter_model',mode!.slice(11));}
 const C=await imp('src/coach/coaching.ts'); const X=await imp('src/coach/explain.ts');
 const cases=(JSON.parse(readFileSync(casesF!,'utf8')) as any[]).slice(Number(from),Number(to));
 const done=new Set(existsSync(out!)?readFileSync(out!,'utf8').split('\n').filter(Boolean).map(l=>{const r=JSON.parse(l);return r.id+r.kind+r.version+r.lang}):[]);
@@ -21,4 +24,5 @@ for(const c of cases){
    else if(k==='followup'){const q=`Why is ${c.best_san} better?`;const s=await X.coachFollowup(p,[{role:'user',text:q}],1,lang,'intermediate',new AbortController().signal);put({...base,kind:k,source:'llm',question:q,text:s,ms:Date.now()-t});}
   }catch(e){put({...base,kind:k,source:'error',text:'',error:String(e)});}
  }}
+try{console.log(JSON.stringify(db.prepare('SELECT purpose, COUNT(*) calls, SUM(input_tokens) tokens_in, SUM(output_tokens) tokens_out, SUM(cost_usd) usd FROM llm_usage GROUP BY purpose').all()));}catch{/* an old version without the table */}
 console.log('done',cases.length);process.exit(0);

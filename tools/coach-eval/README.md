@@ -9,6 +9,7 @@ Needs Stockfish (`STOCKFISH_PATH`), Python 3 with `python-chess`, and `npm ci` i
 1. **Cases.** `npx tsx tools/coach-eval/make-cases.mts games.pgn cases.json 200 0 1`. The PGN needs `[%eval]` comments, such as the public Lichess database (CC0). Use games no builder has seen, then keep the file away from whoever changes the coach.
 2. **Answers.** Run `run.mts` once per version, on the same cases:
    `npx tsx tools/coach-eval/run.mts <repo>/server cases.json new.jsonl new plain explain 0 200`.
+   For a paid model, use `openrouter:MODEL` in place of `plain`. It prints the calls, tokens and cost at the end. It needs a key for openrouter.ai: `OPENROUTER_API_KEY`, or a network secret of a cloud environment with `NODE_USE_ENV_PROXY=1`.
    `plain` is the text without an AI model. `llm` uses the model at `http://127.0.0.1:18080` (`local-model.mjs` serves a small local one).
    Check that no line has `"source":"error"`. An overloaded local model once timed out on every answer, and the file still looked complete.
 3. **Flag doubtful claims.** `judge/run_judge.sh new.jsonl out/`. The judge was written apart from the coach. Use its flags only: its score for reasons did not agree with human-style reading.
