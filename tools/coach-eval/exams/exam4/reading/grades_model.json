@@ -1,0 +1,102 @@
+{
+ "per_kind": {
+  "hint": {
+   "texts": 18,
+   "statements": 21
+  },
+  "followup": {
+   "texts": 19,
+   "statements": 48
+  },
+  "explain": {
+   "texts": 20,
+   "statements": 50
+  }
+ },
+ "problems": [
+  {
+   "id": "257-27",
+   "kind": "hint",
+   "grade": "false",
+   "text": "it attacks a loose piece (knight on b4)",
+   "why": "a3 does attack the knight, but it is not loose: pawns a5 and c5 and the queen on b6 all protect b4."
+  },
+  {
+   "id": "2-18",
+   "kind": "hint",
+   "grade": "false",
+   "text": "it attacks a loose piece (bishop on g5)",
+   "why": "h6 does attack the bishop, but it is not loose: the knight on f3 protects g5."
+  },
+  {
+   "id": "258-61",
+   "kind": "hint",
+   "grade": "false",
+   "text": "it attacks a loose piece (bishop on g7)",
+   "why": "h6 does attack the bishop, but it is not loose: the king on g8 protects g7."
+  },
+  {
+   "id": "194-22",
+   "kind": "followup",
+   "grade": "arguable",
+   "text": "In the end you win a knight and 2 pawns.",
+   "why": "At the end of the given better line Black has won a knight and one pawn (c4), not two; a second pawn falls only in other engine lines (e.g. 13...Qb4+ 14.Kc2 Qxa4+ 15.b3 Bxb3+)."
+  },
+  {
+   "id": "258-61",
+   "kind": "followup",
+   "grade": "arguable",
+   "text": "h6 — slightly worse.",
+   "why": "Stockfish gives about -2.6 to -3.1 for White after h6, and White is two pawns down facing a pawn on b2: clearly worse."
+  },
+  {
+   "id": "3-23",
+   "kind": "followup",
+   "grade": "arguable",
+   "text": "The bishop takes the pawn on h6 — slightly better.",
+   "why": "Stockfish gives about +2.2 to +2.4 for White after Bxh6, more than slightly better."
+  },
+  {
+   "id": "67-16",
+   "kind": "followup",
+   "grade": "arguable",
+   "text": "Then you win a pawn.",
+   "why": "Black does win the e4 pawn (and keeps it with best play), but in the given line White takes the d5 pawn back with Qxd5/Rxd5 and material ends level."
+  },
+  {
+   "id": "135-24",
+   "kind": "followup",
+   "grade": "arguable",
+   "text": "In the end the opponent wins a knight, and in return you win a pawn.",
+   "why": "At the end of the given line Black has two pawns for the piece (22...Rxf4 takes a second one); a knight for one pawn is right only for other or shorter lines such as 18...Qd7."
+  },
+  {
+   "id": "128-21",
+   "kind": "explain",
+   "grade": "arguable",
+   "text": "The best answer to this move: the queen from f5 to a5 (check)",
+   "why": "The double attack is real, but the given line and Stockfish (depth 24) prefer 11...Qxg4, winning a pawn; Qa5+ is only third choice, about 0.3-0.5 pawn worse, and wins nothing after 12.Nc3."
+  },
+  {
+   "id": "194-22",
+   "kind": "explain",
+   "grade": "arguable",
+   "text": "In the end you win a knight and 2 pawns.",
+   "why": "At the end of the given better line Black has won a knight and one pawn (c4), not two; a second pawn falls only in other engine lines."
+  },
+  {
+   "id": "67-16",
+   "kind": "explain",
+   "grade": "arguable",
+   "text": "Then you win a pawn.",
+   "why": "Black does win the e4 pawn (and keeps it with best play), but in the given line White takes the d5 pawn back with Qxd5/Rxd5 and material ends level."
+  },
+  {
+   "id": "135-24",
+   "kind": "explain",
+   "grade": "arguable",
+   "text": "In the end the opponent wins a knight, and in return you win a pawn.",
+   "why": "At the end of the given line Black has two pawns for the piece (22...Rxf4 takes a second one); a knight for one pawn is right only for other or shorter lines."
+  }
+ ]
+}

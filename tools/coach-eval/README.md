@@ -50,6 +50,18 @@ Readers followed `RUBRIC_STATEMENTS.md` and read every statement, with no automa
 
 Each round used games no one had seen and its errors were fixed before the next. The two from the last round are fixed in `8a7ad4b`. Another 20 statements in the last round were arguable, mostly "after this move" for something that happens one move later. Each statement had one reader, a Claude agent with python-chess.
 
+### Worded by a small local model
+
+20 of these positions, Gemma 3 4B, . Three answers timed out. One reader,  and `reading/grades_model.json`.
+
+| | Texts | Statements | False | Arguable |
+|---|---|---|---|---|
+| Hints | 18 | 21 | 3 | 0 |
+| Replies | 19 | 48 | 0 | 5 |
+| Explanations | 20 | 50 | 0 | 4 |
+
+All three false ones came from the coach's own wording: a guarded piece under attack was called loose. It did so in 32 of 320 hints and is fixed since. The sample is too small to show a rate under 10 per 1,000.
+
 ## Exam 3 leftovers
 
 **Not graded yet:** `reading/claims_0.json`, `claims_1.json` (false statements without a model) and `live_0.json` (40 explanations worded by the small model). Write `grades_<name>.json` next to them and run `python3 blind.py score exams/exam3.json exams/exam3`.

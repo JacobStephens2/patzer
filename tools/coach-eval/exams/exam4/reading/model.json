@@ -1,0 +1,572 @@
+[
+ {
+  "id": "0-18",
+  "kind": "hint",
+  "fen_before": "r4rk1/pppq1ppp/2n1bn2/2bpp3/4P3/3P1NPP/PPPN1PBK/R1BQ1R2 b - - 6 9",
+  "played": "b5",
+  "better": "dxe4",
+  "line_after_played": "b5 a4 bxa4 Rxa4 h6 exd5 Bxd5 Nb1 Nd4 Nc3 Nxf3+ Bxf3 c6 Ra5 Bxf3",
+  "better_line": "dxe4 dxe4 Rfd8 Qe2 a5 Nc4 Nd4 Nxd4 Qxd4 Ne3 Qb4 Rd1 Rxd1 Nxd1 Rd8",
+  "text": "Before you let go of a piece, ask: after this move, what can be taken, and is it protected?"
+ },
+ {
+  "id": "0-18",
+  "kind": "followup",
+  "fen_before": "r4rk1/pppq1ppp/2n1bn2/2bpp3/4P3/3P1NPP/PPPN1PBK/R1BQ1R2 b - - 6 9",
+  "played": "b5",
+  "better": "dxe4",
+  "line_after_played": "b5 a4 bxa4 Rxa4 h6 exd5 Bxd5 Nb1 Nd4 Nc3 Nxf3+ Bxf3 c6 Ra5 Bxf3",
+  "better_line": "dxe4 dxe4 Rfd8 Qe2 a5 Nc4 Nd4 Nxd4 Qxd4 Ne3 Qb4 Rd1 Rxd1 Nxd1 Rd8",
+  "text": "The pawn takes the pawn on e4 \u2014 roughly equal. Engine line: White \u2014 the pawn takes the pawn on e4, Black \u2014 the pawn to h6, White \u2014 the pawn to b3, Black \u2014 the pawn to a5."
+ },
+ {
+  "id": "64-71",
+  "kind": "hint",
+  "fen_before": "8/8/2r5/1R4P1/5k1P/4p3/PPP5/1K6 w - - 0 36",
+  "played": "Kc1",
+  "better": "Rb8",
+  "line_after_played": "Kc1 Rd6 Rb4+ Kf3 Rb3 Rd4 c4 Kf2 Rb8 Rxc4+ Kb1 e2 Re8 e1=Q+ Rxe1 Kxe1 h5",
+  "better_line": "Rb8 Re6 Rf8+ Kg3 Rf1 e2 Re1 Kf2 Rxe2+ Kxe2 a4 Ke3 a5 Kd4 b4 Re4 Kb2 Rxh4 Kb3 Kd5 g6 Rg4 a6 Rxg6 c4+ Kc6",
+  "text": "Before you let go of a piece, ask: after this move, what can be taken, and is it protected?"
+ },
+ {
+  "id": "64-71",
+  "kind": "followup",
+  "fen_before": "8/8/2r5/1R4P1/5k1P/4p3/PPP5/1K6 w - - 0 36",
+  "played": "Kc1",
+  "better": "Rb8",
+  "line_after_played": "Kc1 Rd6 Rb4+ Kf3 Rb3 Rd4 c4 Kf2 Rb8 Rxc4+ Kb1 e2 Re8 e1=Q+ Rxe1 Kxe1 h5",
+  "better_line": "Rb8 Re6 Rf8+ Kg3 Rf1 e2 Re1 Kf2 Rxe2+ Kxe2 a4 Ke3 a5 Kd4 b4 Re4 Kb2 Rxh4 Kb3 Kd5 g6 Rg4 a6 Rxg6 c4+ Kc6",
+  "text": "Better: the rook from b5 to b8, which sets up a check from f8 in this line."
+ },
+ {
+  "id": "192-8",
+  "kind": "followup",
+  "fen_before": "r1bqkbnr/pppp1ppp/2n5/8/3NP3/8/PPP2PPP/RNBQKB1R b KQkq - 0 4",
+  "played": "Nxd4",
+  "better": "Bb4+",
+  "line_after_played": "Nxd4 Qxd4 Qf6 e5 Qb6 Qxb6 axb6 Nc3 f6 Bf4 fxe5 Bxe5 d6 Nd5 Kd8 Bc3 Be6 Nf4 Bf7 Bd3 Ra4 Ne2",
+  "better_line": "Bb4+ c3 Bc5 Be2 Nf6 Nxc6 dxc6 Qxd8+ Kxd8 Bg5 Ke8 Nd2 Nd7 Bh4 f6",
+  "text": "Better: the bishop from f8 to b4 (check), which brings a new piece into the game. The bishop from f8 to b4 (check) \u2014 roughly equal. Engine line: White \u2014 the pawn to c3, Black \u2014 the bishop from b4 to c5, White \u2014 the bishop from c1 to e3, Black \u2014 the bishop from c5 to b6. Engine line: Black \u2014 the bishop from f8 to b4 (check), White \u2014 the pawn to c3, Black \u2014 the bishop from b4 to c5, White \u2014 the bishop from c1 to e3."
+ },
+ {
+  "id": "256-24",
+  "kind": "hint",
+  "fen_before": "rnb1k1nr/ppp3pp/8/2b1q3/N2p4/6P1/PPPPBN1P/R1BQ1RK1 b kq - 1 12",
+  "played": "Bh3",
+  "better": "Be7",
+  "line_after_played": "Bh3 Re1 Kf8 Bh5 Qxe1+ Qxe1 Nd7 Nxc5 Nxc5 Nxh3 Nf6 d3 Nxh5 Qf2+ Nf6",
+  "better_line": "Be7 Bh5+ g6 Bf3 Nf6 Re1 Qd6 Qe2 Nc6 Bxc6+ bxc6 d3 Kf7 Bf4 Qd7",
+  "text": "Your king has not castled yet."
+ },
+ {
+  "id": "256-24",
+  "kind": "followup",
+  "fen_before": "rnb1k1nr/ppp3pp/8/2b1q3/N2p4/6P1/PPPPBN1P/R1BQ1RK1 b kq - 1 12",
+  "played": "Bh3",
+  "better": "Be7",
+  "line_after_played": "Bh3 Re1 Kf8 Bh5 Qxe1+ Qxe1 Nd7 Nxc5 Nxc5 Nxh3 Nf6 d3 Nxh5 Qf2+ Nf6",
+  "better_line": "Be7 Bh5+ g6 Bf3 Nf6 Re1 Qd6 Qe2 Nc6 Bxc6+ bxc6 d3 Kf7 Bf4 Qd7",
+  "text": "After this move, the rook on f1 goes to e1. A few moves later, the knight on f2 takes the bishop on h3."
+ },
+ {
+  "id": "1-41",
+  "kind": "hint",
+  "fen_before": "2kr1b1r/1pp5/p1p2pb1/4p3/7p/P1NPBq2/1PPQ1P1R/5K1R w - - 4 21",
+  "played": "Rxh4",
+  "better": "Qe2",
+  "line_after_played": "Rxh4 Qxh1+ Rxh1 Rxh1+ Kg2 Rh7 Qe2 Bh5 f3 b6 Kf1 Kb7 Qg2 f5 Qg5",
+  "better_line": "Qe2 Qf5 Rxh4 Rxh4 Rxh4 Qe6 f4 Bd6 Ke1 Re8 Kd1 b6 fxe5 Bxe5",
+  "text": "What the engine's best move does: it attacks a loose piece (queen on f3)."
+ },
+ {
+  "id": "1-41",
+  "kind": "followup",
+  "fen_before": "2kr1b1r/1pp5/p1p2pb1/4p3/7p/P1NPBq2/1PPQ1P1R/5K1R w - - 4 21",
+  "played": "Rxh4",
+  "better": "Qe2",
+  "line_after_played": "Rxh4 Qxh1+ Rxh1 Rxh1+ Kg2 Rh7 Qe2 Bh5 f3 b6 Kf1 Kb7 Qg2 f5 Qg5",
+  "better_line": "Qe2 Qf5 Rxh4 Rxh4 Rxh4 Qe6 f4 Bd6 Ke1 Re8 Kd1 b6 fxe5 Bxe5",
+  "text": "Then the rook on h2 takes the pawn on h4. The queen from d2 to e2 \u2014 slightly worse. Engine line: Black \u2014 the queen from f3 to f5, White \u2014 the rook takes the pawn on h4, Black \u2014 the rook takes the rook on h4, White \u2014 the rook takes the rook on h4. Engine line: White \u2014 the queen from d2 to e2, Black \u2014 the queen from f3 to f5, White \u2014 the rook takes the pawn on h4, Black \u2014 the rook takes the rook on h4."
+ },
+ {
+  "id": "65-50",
+  "kind": "hint",
+  "fen_before": "6r1/pp5k/2pp3p/4bP2/8/2PN4/PP4PP/5R1K b - - 3 25",
+  "played": "Rf8",
+  "better": "Rg5",
+  "line_after_played": "Rf8 g4 Rg8 Rg1 a5 h3 Bf6 Kg2 a4 Re1 a3 b3 Bxc3 Re6",
+  "better_line": "Rg5 g3 Kg7 Kg2 Kf7 Nxe5+ dxe5 h4 Rg8 Rd1 Ke7 f6+ Ke6 f7 Rf8 Rf1 h5 Rf3",
+  "text": "Before you let go of a piece, ask: after this move, what can be taken, and is it protected?"
+ },
+ {
+  "id": "65-50",
+  "kind": "followup",
+  "fen_before": "6r1/pp5k/2pp3p/4bP2/8/2PN4/PP4PP/5R1K b - - 3 25",
+  "played": "Rf8",
+  "better": "Rg5",
+  "line_after_played": "Rf8 g4 Rg8 Rg1 a5 h3 Bf6 Kg2 a4 Re1 a3 b3 Bxc3 Re6",
+  "better_line": "Rg5 g3 Kg7 Kg2 Kf7 Nxe5+ dxe5 h4 Rg8 Rd1 Ke7 f6+ Ke6 f7 Rf8 Rf1 h5 Rf3",
+  "text": "Rg5 \u2014 slightly worse. Engine line: White \u2014 the rook from f1 to f3, Black \u2014 the king from h7 to g7, White \u2014 the knight from d3 to f2, Black \u2014 the pawn to h5."
+ },
+ {
+  "id": "129-30",
+  "kind": "hint",
+  "fen_before": "r1bq1r2/pp2ppkp/3p1np1/2n5/2BNPP2/2N5/PPPQ2PP/4RRK1 b - - 4 15",
+  "played": "Qb6",
+  "better": "Be6",
+  "line_after_played": "Qb6 e5 dxe5 fxe5 Ng8 Nd5 Qxb2 Rb1 Qa3 Nc7 Rb8 Qf4 Nh6 e6 f6 Ncb5 Qa4 Qxb8 Qxc4 Qc7",
+  "better_line": "Be6 Nxe6+ Nxe6 Qf2 Qc7 b3 a6 Nd5 Qc5 Nxf6 exf6",
+  "text": "What the engine's best move does: it attacks a loose piece (bishop on c4)."
+ },
+ {
+  "id": "129-30",
+  "kind": "followup",
+  "fen_before": "r1bq1r2/pp2ppkp/3p1np1/2n5/2BNPP2/2N5/PPPQ2PP/4RRK1 b - - 4 15",
+  "played": "Qb6",
+  "better": "Be6",
+  "line_after_played": "Qb6 e5 dxe5 fxe5 Ng8 Nd5 Qxb2 Rb1 Qa3 Nc7 Rb8 Qf4 Nh6 e6 f6 Ncb5 Qa4 Qxb8 Qxc4 Qc7",
+  "better_line": "Be6 Nxe6+ Nxe6 Qf2 Qc7 b3 a6 Nd5 Qc5 Nxf6 exf6",
+  "text": "The bishop from c8 to e6 \u2014 roughly equal. Engine line: White \u2014 the knight takes the bishop on e6 (check), Black \u2014 the knight takes the knight on e6, White \u2014 the knight from c3 to d5, Black \u2014 the rook from a8 to c8."
+ },
+ {
+  "id": "193-25",
+  "kind": "hint",
+  "fen_before": "r3kbnr/2p2pp1/2npq2p/1p2p3/1p2P3/P1PP1N1P/3N1PP1/R1BQ1RK1 w kq - 0 13",
+  "played": "c4",
+  "better": "cxb4",
+  "line_after_played": "c4 bxc4 Nxc4 Be7 Bb2 bxa3 Nxa3 Nf6 d4 Qd7 Nc4 O-O dxe5 dxe5 Rxa8 Rxa8 Nfxe5",
+  "better_line": "cxb4 Be7 Bb2 Qd7 d4 Nxd4 Nxd4 exd4 Nf3 Bf6 Bxd4 Bxd4 Qxd4 f6 Qd3 Ne7",
+  "text": "What the engine's best move does: it involves a capture."
+ },
+ {
+  "id": "193-25",
+  "kind": "followup",
+  "fen_before": "r3kbnr/2p2pp1/2npq2p/1p2p3/1p2P3/P1PP1N1P/3N1PP1/R1BQ1RK1 w kq - 0 13",
+  "played": "c4",
+  "better": "cxb4",
+  "line_after_played": "c4 bxc4 Nxc4 Be7 Bb2 bxa3 Nxa3 Nf6 d4 Qd7 Nc4 O-O dxe5 dxe5 Rxa8 Rxa8 Nfxe5",
+  "better_line": "cxb4 Be7 Bb2 Qd7 d4 Nxd4 Nxd4 exd4 Nf3 Bf6 Bxd4 Bxd4 Qxd4 f6 Qd3 Ne7",
+  "text": "The pawn takes the pawn on b4 \u2014 slightly better. Engine line: Black \u2014 the queen from e6 to d7, White \u2014 the bishop from c1 to b2, Black \u2014 the bishop from f8 to e7, White \u2014 the pawn to a4."
+ },
+ {
+  "id": "257-27",
+  "kind": "hint",
+  "fen_before": "r1b1k2r/1p3pp1/1q1bpn2/p1pP3p/1n6/1QN1BNP1/PP2PPBP/R2R2K1 w kq - 0 14",
+  "played": "dxe6",
+  "better": "a3",
+  "line_after_played": "dxe6 Bxe6 Qa3 O-O Rac1 Rad8 Ng5 Bf5 Qb3 Ng4 Na4 Qc7 Nxc5 Nxe3 Nxb7 Bxg3 Rxc7 Rxd1+ Qxd1 Bxf2+ Kxf2 Nxd1+ Kg3",
+  "better_line": "a3 Ng4 Na4 Qc7 axb4 axb4 dxe6 Bxe6 Qd3 Be7",
+  "text": "What the engine's best move does: it attacks a loose piece (knight on b4)."
+ },
+ {
+  "id": "257-27",
+  "kind": "followup",
+  "fen_before": "r1b1k2r/1p3pp1/1q1bpn2/p1pP3p/1n6/1QN1BNP1/PP2PPBP/R2R2K1 w kq - 0 14",
+  "played": "dxe6",
+  "better": "a3",
+  "line_after_played": "dxe6 Bxe6 Qa3 O-O Rac1 Rad8 Ng5 Bf5 Qb3 Ng4 Na4 Qc7 Nxc5 Nxe3 Nxb7 Bxg3 Rxc7 Rxd1+ Qxd1 Bxf2+ Kxf2 Nxd1+ Kg3",
+  "better_line": "a3 Ng4 Na4 Qc7 axb4 axb4 dxe6 Bxe6 Qd3 Be7",
+  "text": "a3 \u2014 clearly better. Engine line: Black \u2014 the pawn takes the pawn on d5, White \u2014 the pawn takes the knight on b4, Black \u2014 the pawn to d4, White \u2014 the knight takes the pawn on d4."
+ },
+ {
+  "id": "2-18",
+  "kind": "hint",
+  "fen_before": "1r1q1rk1/ppp2ppp/2nbpn2/3p1bB1/3P4/1QP1PN1P/PP1N1PP1/R3KB1R b KQ - 0 9",
+  "played": "Be7",
+  "better": "h6",
+  "line_after_played": "Be7 g4 Bg6 Nh4 Be4 Ng2 Bxg2 Bxg2 Nd7 Bf4 Bd6 O-O Bxf4 exf4",
+  "better_line": "h6 Bxf6 Qxf6 Be2 b6 O-O Ne7 c4 c5 Rfc1 Rfd8 Qc3 cxd4",
+  "text": "What the engine's best move does: it attacks a loose piece (bishop on g5)."
+ },
+ {
+  "id": "2-18",
+  "kind": "followup",
+  "fen_before": "1r1q1rk1/ppp2ppp/2nbpn2/3p1bB1/3P4/1QP1PN1P/PP1N1PP1/R3KB1R b KQ - 0 9",
+  "played": "Be7",
+  "better": "h6",
+  "line_after_played": "Be7 g4 Bg6 Nh4 Be4 Ng2 Bxg2 Bxg2 Nd7 Bf4 Bd6 O-O Bxf4 exf4",
+  "better_line": "h6 Bxf6 Qxf6 Be2 b6 O-O Ne7 c4 c5 Rfc1 Rfd8 Qc3 cxd4",
+  "text": "Better: the pawn to h6, which attacks the bishop on g5, which in this line moves to f4."
+ },
+ {
+  "id": "66-55",
+  "kind": "hint",
+  "fen_before": "2q2rk1/4ppbp/3p2p1/B2P4/P7/QP6/5PPP/4NnK1 w - - 0 28",
+  "played": "Kxf1",
+  "better": "Qb4",
+  "line_after_played": "Kxf1 Qa6+ Kg1 Qxa5 b4 Qxd5 b5 Qd2 Qe3 Qb2 Nf3 Qa1+ Qe1 Qxa4 b6 Qb5",
+  "better_line": "Qb4 Nxh2 Kxh2 Qf5 Bb6 Rc8 Qd2 Be5+ g3 Bc3 Qe3 Qxd5",
+  "text": "The opponent has a poorly defended piece: knight on f1."
+ },
+ {
+  "id": "66-55",
+  "kind": "followup",
+  "fen_before": "2q2rk1/4ppbp/3p2p1/B2P4/P7/QP6/5PPP/4NnK1 w - - 0 28",
+  "played": "Kxf1",
+  "better": "Qb4",
+  "line_after_played": "Kxf1 Qa6+ Kg1 Qxa5 b4 Qxd5 b5 Qd2 Qe3 Qb2 Nf3 Qa1+ Qe1 Qxa4 b6 Qb5",
+  "better_line": "Qb4 Nxh2 Kxh2 Qf5 Bb6 Rc8 Qd2 Be5+ g3 Bc3 Qe3 Qxd5",
+  "text": "The best answer to this move: the queen from c8 to a6 (check), which attacks two pieces at once: the king on f1 and the bishop on a5. Better: the queen from a3 to b4. Then the knight on f1 has no safe square left."
+ },
+ {
+  "id": "130-26",
+  "kind": "hint",
+  "fen_before": "r4rk1/p1p1nppp/2p3q1/1pb1PB2/8/2N3P1/PPP1QP1P/R1B2RK1 b - - 0 13",
+  "played": "Qxf5",
+  "better": "Nxf5",
+  "line_after_played": "Qxf5 Kg2 Bd4 f4 Bxc3 bxc3 Nd5 c4 bxc4 Qxc4 Rab8 Qd3 Qxd3 cxd3 Rfd8 Rf2 Nb4 Ba3 Nxd3 Rc2",
+  "better_line": "Nxf5 Bf4 Nd4 Qd3 Nxc2 Qxg6 hxg6 Rac1 Nd4 Kg2 Bb6 Rfd1 Ne6 Ne4",
+  "text": "Under attack and not safe: queen on g6. What the engine's best move does: it involves a capture; it rescues a threatened piece (queen on g6)."
+ },
+ {
+  "id": "130-26",
+  "kind": "followup",
+  "fen_before": "r4rk1/p1p1nppp/2p3q1/1pb1PB2/8/2N3P1/PPP1QP1P/R1B2RK1 b - - 0 13",
+  "played": "Qxf5",
+  "better": "Nxf5",
+  "line_after_played": "Qxf5 Kg2 Bd4 f4 Bxc3 bxc3 Nd5 c4 bxc4 Qxc4 Rab8 Qd3 Qxd3 cxd3 Rfd8 Rf2 Nb4 Ba3 Nxd3 Rc2",
+  "better_line": "Nxf5 Bf4 Nd4 Qd3 Nxc2 Qxg6 hxg6 Rac1 Nd4 Kg2 Bb6 Rfd1 Ne6 Ne4",
+  "text": "Then you win a bishop and a pawn. The knight takes the bishop on f5 \u2014 roughly equal. Engine line: White \u2014 the bishop from c1 to f4, Black \u2014 the knight from f5 to d4, White \u2014 the queen from e2 to e4, Black \u2014 the knight takes the pawn on c2. Engine line: Black \u2014 the knight takes the bishop on f5, White \u2014 the bishop from c1 to f4, Black \u2014 the knight from f5 to d4, White \u2014 the queen from e2 to e4."
+ },
+ {
+  "id": "194-22",
+  "kind": "hint",
+  "fen_before": "r1b1k2r/p2n1ppp/1qp1p3/3pP3/N4B2/5N2/PPP1KbPP/R2Q3R b kq - 1 11",
+  "played": "Qb5+",
+  "better": "Ba6+",
+  "line_after_played": "Qb5+ Kxf2 Qxa4 Qc1 c5 Re1 Bb7 c3 O-O b3 Qb5 Qd2 a5 Rab1 d4 cxd4 a4",
+  "better_line": "Ba6+ c4 Bxc4+ Kd2 Qb4+ Kc2 Bb5 Bg5 Qxa4+ b3 Qa3 Bc1 Qf8 a4 Ba6 Bd2 Bb6 Kb2",
+  "text": "Under attack and not safe: queen on b6. Your king has not castled yet. What the engine's best move does: it develops a piece."
+ },
+ {
+  "id": "194-22",
+  "kind": "followup",
+  "fen_before": "r1b1k2r/p2n1ppp/1qp1p3/3pP3/N4B2/5N2/PPP1KbPP/R2Q3R b kq - 1 11",
+  "played": "Qb5+",
+  "better": "Ba6+",
+  "line_after_played": "Qb5+ Kxf2 Qxa4 Qc1 c5 Re1 Bb7 c3 O-O b3 Qb5 Qd2 a5 Rab1 d4 cxd4 a4",
+  "better_line": "Ba6+ c4 Bxc4+ Kd2 Qb4+ Kc2 Bb5 Bg5 Qxa4+ b3 Qa3 Bc1 Qf8 a4 Ba6 Bd2 Bb6 Kb2",
+  "text": "In the end you win a knight and 2 pawns. The bishop from c8 to a6 (check) \u2014 clearly better. Engine line: White \u2014 the pawn to c4, Black \u2014 the bishop takes the pawn on c4 (check), White \u2014 the king from e2 to d2, Black \u2014 the queen from b6 to b4 (check)."
+ },
+ {
+  "id": "258-61",
+  "kind": "hint",
+  "fen_before": "3r2k1/p5b1/4p1p1/1p4PP/8/1N6/Pp6/1K5R w - - 0 31",
+  "played": "hxg6",
+  "better": "h6",
+  "line_after_played": "hxg6 Rd5 Na5 Rxg5 Rd1 Bf6 Nb7 Bc3 Nd6 b4 a3 a5 Ka2",
+  "better_line": "h6 Bf8 Na5 Rd5 Nc6 Rxg5 Nd8 Rh5 Rxh5 gxh5 Nxe6 Be7",
+  "text": "The opponent has a poorly defended piece: pawn on g6. What the engine\u2019s best move does: it attacks a loose piece (bishop on g7)."
+ },
+ {
+  "id": "258-61",
+  "kind": "followup",
+  "fen_before": "3r2k1/p5b1/4p1p1/1p4PP/8/1N6/Pp6/1K5R w - - 0 31",
+  "played": "hxg6",
+  "better": "h6",
+  "line_after_played": "hxg6 Rd5 Na5 Rxg5 Rd1 Bf6 Nb7 Bc3 Nd6 b4 a3 a5 Ka2",
+  "better_line": "h6 Bf8 Na5 Rd5 Nc6 Rxg5 Nd8 Rh5 Rxh5 gxh5 Nxe6 Be7",
+  "text": "h6 \u2014 slightly worse. Engine line: Black \u2014 the bishop from g7 to h8, White \u2014 the knight from b3 to c5, Black \u2014 the king from g8 to f7, White \u2014 the rook from h1 to e1."
+ },
+ {
+  "id": "3-23",
+  "kind": "hint",
+  "fen_before": "rn1q1rk1/pp2bpp1/2p2n1p/3pN1B1/3P4/6N1/PPP2PPP/R2Q1RK1 w - - 0 12",
+  "played": "Be3",
+  "better": "Bxh6",
+  "line_after_played": "Be3 Re8 Re1 Nbd7 Bf4 Bf8 Qf3 Re6 Rad1 Nxe5 dxe5 Qe8 Nf5 Ne4 Qg4 Rg6 Qh5 Bc5 Be3",
+  "better_line": "Bxh6 Nbd7 Nf5 gxh6 Qf3 Nxe5 dxe5 Kh7 exf6 Bxf6 Rfe1",
+  "text": "What the engine's best move does: it involves a capture."
+ },
+ {
+  "id": "3-23",
+  "kind": "followup",
+  "fen_before": "rn1q1rk1/pp2bpp1/2p2n1p/3pN1B1/3P4/6N1/PPP2PPP/R2Q1RK1 w - - 0 12",
+  "played": "Be3",
+  "better": "Bxh6",
+  "line_after_played": "Be3 Re8 Re1 Nbd7 Bf4 Bf8 Qf3 Re6 Rad1 Nxe5 dxe5 Qe8 Nf5 Ne4 Qg4 Rg6 Qh5 Bc5 Be3",
+  "better_line": "Bxh6 Nbd7 Nf5 gxh6 Qf3 Nxe5 dxe5 Kh7 exf6 Bxf6 Rfe1",
+  "text": "Then the king on g8 loses the cover of the pawn on h6. The bishop takes the pawn on h6 \u2014 slightly better. Engine line: Black \u2014 the pawn takes the bishop on h6, White \u2014 the knight from g3 to f5, Black \u2014 the knight from b8 to d7, White \u2014 the queen from d1 to d2."
+ },
+ {
+  "id": "67-16",
+  "kind": "hint",
+  "fen_before": "r1bqkb1r/ppp2pp1/3p1n1p/4n3/2BNPP2/8/PPPN2PP/R1BQ1RK1 b kq - 0 8",
+  "played": "Neg4",
+  "better": "Nxc4",
+  "line_after_played": "Neg4 Re1 g5 N2f3 Nh5 h3 gxf4 hxg4 Bxg4 Qd3 Qd7 e5 O-O-O e6 fxe6 Bxe6 Bxe6 Nxe6",
+  "better_line": "Nxc4 Nxc4 Nxe4 Qe2 d5 Nd2 Bc5 Nxe4 Bxd4+ Nf2+ Qe7 Qd2 Qc5 Rd1 Bf6 Qxd5 Qxd5 Rxd5 Be6 Rd1 Be7",
+  "text": "Still at home: bishop on c8, bishop on f8. Development comes first. Your king has not castled yet. What the engine's best move does: it involves a capture. Now, looking at the board, what do you see that could be improved?"
+ },
+ {
+  "id": "67-16",
+  "kind": "followup",
+  "fen_before": "r1bqkb1r/ppp2pp1/3p1n1p/4n3/2BNPP2/8/PPPN2PP/R1BQ1RK1 b kq - 0 8",
+  "played": "Neg4",
+  "better": "Nxc4",
+  "line_after_played": "Neg4 Re1 g5 N2f3 Nh5 h3 gxf4 hxg4 Bxg4 Qd3 Qd7 e5 O-O-O e6 fxe6 Bxe6 Bxe6 Nxe6",
+  "better_line": "Nxc4 Nxc4 Nxe4 Qe2 d5 Nd2 Bc5 Nxe4 Bxd4+ Nf2+ Qe7 Qd2 Qc5 Rd1 Bf6 Qxd5 Qxd5 Rxd5 Be6 Rd1 Be7",
+  "text": "Better: the knight takes the bishop on c4. Then the knight on d2 has two jobs, taking back on c4 and guarding the pawn on e4, and cannot do both (overloaded defender). Then you win a pawn."
+ },
+ {
+  "id": "135-24",
+  "kind": "hint",
+  "fen_before": "r2q1rk1/1p2bppp/p2p1n2/2pPn3/P3P1b1/2N2P2/1P1NB1PP/R1BQ1RK1 b - - 0 12",
+  "played": "Bh5",
+  "better": "Bd7",
+  "line_after_played": "Bh5 g4 Bg6 f4 Nexg4 Bxg4 Nxg4 Qxg4 f5 Qe2 fxe4 Ndxe4 Bf5 Ng3 Bh3 Re1 Bf6 Nce4 Bd4+ Be3 Rxf4 Bxd4 cxd4 Ra3",
+  "better_line": "Bd7 f4 Ng6 a5 Bb5 Ra3 Bxe2 Nxe2 Re8 Ng3 Nd7 Nc4 b5 axb6 Nxb6",
+  "text": "Before you let go of a piece, ask: after this move, what can be taken, and is it protected?"
+ },
+ {
+  "id": "135-24",
+  "kind": "followup",
+  "fen_before": "r2q1rk1/1p2bppp/p2p1n2/2pPn3/P3P1b1/2N2P2/1P1NB1PP/R1BQ1RK1 b - - 0 12",
+  "played": "Bh5",
+  "better": "Bd7",
+  "line_after_played": "Bh5 g4 Bg6 f4 Nexg4 Bxg4 Nxg4 Qxg4 f5 Qe2 fxe4 Ndxe4 Bf5 Ng3 Bh3 Re1 Bf6 Nce4 Bd4+ Be3 Rxf4 Bxd4 cxd4 Ra3",
+  "better_line": "Bd7 f4 Ng6 a5 Bb5 Ra3 Bxe2 Nxe2 Re8 Ng3 Nd7 Nc4 b5 axb6 Nxb6",
+  "text": "A few moves later, the bishop on e2 takes the knight on g4. In the end the opponent wins a knight, and in return you win a pawn. Better: the bishop from g4 to d7, which gets it out of danger."
+ },
+ {
+  "id": "199-11",
+  "kind": "hint",
+  "fen_before": "rnbqk2r/ppp2ppp/3P2n1/2b5/5B2/5N2/PPP1PPPP/RN1QKB1R w KQkq - 3 6",
+  "played": "d7+",
+  "better": "Bg3",
+  "line_after_played": "d7+ Nxd7 Bg3 Qe7 e3 Nf6 Bd3 Nh5 Nc3 Nxg3 hxg3 Bg4 Bxg6 fxg6 Qd5",
+  "better_line": "Bg3 cxd6 a3 O-O e3 Nc6 Nc3 Be6 Nd5 Nge5 Be2 Nxf3+ Bxf3 Ne5 Be2",
+  "text": "Still at home: knight on b1, bishop on f1. Development comes first. Your king has not castled yet. Considering your current position, what is the most important thing to achieve right now?"
+ },
+ {
+  "id": "199-11",
+  "kind": "followup",
+  "fen_before": "rnbqk2r/ppp2ppp/3P2n1/2b5/5B2/5N2/PPP1PPPP/RN1QKB1R w KQkq - 3 6",
+  "played": "d7+",
+  "better": "Bg3",
+  "line_after_played": "d7+ Nxd7 Bg3 Qe7 e3 Nf6 Bd3 Nh5 Nc3 Nxg3 hxg3 Bg4 Bxg6 fxg6 Qd5",
+  "better_line": "Bg3 cxd6 a3 O-O e3 Nc6 Nc3 Be6 Nd5 Nge5 Be2 Nxf3+ Bxf3 Ne5 Be2",
+  "text": "What happens next: the knight on b8 takes the pawn on d7. The opponent's best answer and what follows: the opponent \u2014 the knight takes the pawn on d7, you \u2014 the bishop from f4 to g3, the opponent \u2014 short castles."
+ },
+ {
+  "id": "263-72",
+  "kind": "hint",
+  "fen_before": "8/2R3pp/5k2/8/2p5/8/n1P4P/7K b - - 3 36",
+  "played": "c3",
+  "better": "Nb4",
+  "line_after_played": "c3 Rc4 Nc1 Kg2 g5 Kf2 Kf5 Ke3 h5 Rxc3 Na2 Rc4 g4 Rc5+ Kg6 Kf4 Nb4",
+  "better_line": "Nb4 Rxc4 Nd5 Kg1 Ne3 Rc3 Nf5 Kf2 Ke5 Rc5+ Ke4 Rc4+ Kd5 Ra4 h5 Ke2 Ke5 Kd3",
+  "text": "Before you let go of a piece, ask: after this move, what can be taken, and is it protected?"
+ },
+ {
+  "id": "263-72",
+  "kind": "followup",
+  "fen_before": "8/2R3pp/5k2/8/2p5/8/n1P4P/7K b - - 3 36",
+  "played": "c3",
+  "better": "Nb4",
+  "line_after_played": "c3 Rc4 Nc1 Kg2 g5 Kf2 Kf5 Ke3 h5 Rxc3 Na2 Rc4 g4 Rc5+ Kg6 Kf4 Nb4",
+  "better_line": "Nb4 Rxc4 Nd5 Kg1 Ne3 Rc3 Nf5 Kf2 Ke5 Rc5+ Ke4 Rc4+ Kd5 Ra4 h5 Ke2 Ke5 Kd3",
+  "text": "The knight from a2 to b4 \u2014 clearly worse. Engine line: White \u2014 the rook takes the pawn on c4, Black \u2014 the knight from b4 to d5, White \u2014 the king from h1 to g1, Black \u2014 the knight from d5 to e3. Engine line: Black \u2014 the knight from a2 to b4, White \u2014 the rook takes the pawn on c4, Black \u2014 the knight from b4 to d5, White \u2014 the king from h1 to g1."
+ },
+ {
+  "id": "0-18",
+  "kind": "explain",
+  "fen_before": "r4rk1/pppq1ppp/2n1bn2/2bpp3/4P3/3P1NPP/PPPN1PBK/R1BQ1R2 b - - 6 9",
+  "played": "b5",
+  "better": "dxe4",
+  "line_after_played": "b5 a4 bxa4 Rxa4 h6 exd5 Bxd5 Nb1 Nd4 Nc3 Nxf3+ Bxf3 c6 Ra5 Bxf3",
+  "better_line": "dxe4 dxe4 Rfd8 Qe2 a5 Nc4 Nd4 Nxd4 Qxd4 Ne3 Qb4 Rd1 Rxd1 Nxd1 Rd8",
+  "text": "That was a small mistake, you need to be more careful there. The better move is to take the pawn on e4, attacking the knight on f3. Before every move, look at every capture you have and count: what do I take, and what do I lose for it?"
+ },
+ {
+  "id": "64-71",
+  "kind": "explain",
+  "fen_before": "8/8/2r5/1R4P1/5k1P/4p3/PPP5/1K6 w - - 0 36",
+  "played": "Kc1",
+  "better": "Rb8",
+  "line_after_played": "Kc1 Rd6 Rb4+ Kf3 Rb3 Rd4 c4 Kf2 Rb8 Rxc4+ Kb1 e2 Re8 e1=Q+ Rxe1 Kxe1 h5",
+  "better_line": "Rb8 Re6 Rf8+ Kg3 Rf1 e2 Re1 Kf2 Rxe2+ Kxe2 a4 Ke3 a5 Kd4 b4 Re4 Kb2 Rxh4 Kb3 Kd5 g6 Rg4 a6 Rxg6 c4+ Kc6",
+  "text": "That was a small mistake. After this move, the rook on c6 gets to d6, on a file without any pawns in the way. It\u2019s better to move your rook from b5 to b8. When you don't know what to play, find your worst piece and give it a better square."
+ },
+ {
+  "id": "128-21",
+  "kind": "explain",
+  "fen_before": "rn2kbnr/pppb1ppp/4p3/5qB1/N1P5/3P1N2/PP2BPPP/R2QK2R w KQkq - 7 11",
+  "played": "g4",
+  "better": "d4",
+  "line_after_played": "g4 Qxg4 d4 Qf5 Bd3 Qh3 Rg1 f6 Be3 Nc6 a3 O-O-O d5 Qh5 dxc6 Bxc6",
+  "better_line": "d4 Be7 Be3 Qa5+ Nc3 Nf6 O-O c6 Bd3 O-O a3 Qc7 Qd2 Rd8 b4 a5 Bf4",
+  "text": "You missed a chance \u2013 a much better move was available on the board. The best answer to this move: the queen from f5 to a5 (check), which attacks two pieces at once: the king on e1 and the knight on a4. Better: the pawn to d4, which fights for the centre. In the opening, bring out a new piece with every move until your rooks see each other."
+ },
+ {
+  "id": "192-8",
+  "kind": "explain",
+  "fen_before": "r1bqkbnr/pppp1ppp/2n5/8/3NP3/8/PPP2PPP/RNBQKB1R b KQkq - 0 4",
+  "played": "Nxd4",
+  "better": "Bb4+",
+  "line_after_played": "Nxd4 Qxd4 Qf6 e5 Qb6 Qxb6 axb6 Nc3 f6 Bf4 fxe5 Bxe5 d6 Nd5 Kd8 Bc3 Be6 Nf4 Bf7 Bd3 Ra4 Ne2",
+  "better_line": "Bb4+ c3 Bc5 Be2 Nf6 Nxc6 dxc6 Qxd8+ Kxd8 Bg5 Ke8 Nd2 Nd7 Bh4 f6",
+  "text": "That was a small mistake, you need to be more careful. The best answer to this move: the queen takes the knight on d4 and puts pressure on the pawn on d7. Better: the bishop from f8 to b4 (check), which brings a new piece into the game. In the opening, bring out a new piece with every move until your rooks see each other."
+ },
+ {
+  "id": "256-24",
+  "kind": "explain",
+  "fen_before": "rnb1k1nr/ppp3pp/8/2b1q3/N2p4/6P1/PPPPBN1P/R1BQ1RK1 b kq - 1 12",
+  "played": "Bh3",
+  "better": "Be7",
+  "line_after_played": "Bh3 Re1 Kf8 Bh5 Qxe1+ Qxe1 Nd7 Nxc5 Nxc5 Nxh3 Nf6 d3 Nxh5 Qf2+ Nf6",
+  "better_line": "Be7 Bh5+ g6 Bf3 Nf6 Re1 Qd6 Qe2 Nc6 Bxc6+ bxc6 d3 Kf7 Bf4 Qd7",
+  "text": "A blunder \u2014 significant material or position lost. The full reason only shows several moves later, but one part of it is clear. After this move, the rook on f1 goes to e1. A few moves later, the knight on f2 takes the bishop on h3. You should have moved the bishop from c5 to e7. Before you move, picture the board afterwards and look for your opponent's checks and double attacks."
+ },
+ {
+  "id": "1-41",
+  "kind": "explain",
+  "fen_before": "2kr1b1r/1pp5/p1p2pb1/4p3/7p/P1NPBq2/1PPQ1P1R/5K1R w - - 4 21",
+  "played": "Rxh4",
+  "better": "Qe2",
+  "line_after_played": "Rxh4 Qxh1+ Rxh1 Rxh1+ Kg2 Rh7 Qe2 Bh5 f3 b6 Kf1 Kb7 Qg2 f5 Qg5",
+  "better_line": "Qe2 Qf5 Rxh4 Rxh4 Rxh4 Qe6 f4 Bd6 Ke1 Re8 Kd1 b6 fxe5 Bxe5",
+  "text": "That was a small mistake, you need to be more careful. Moving your queen from d2 to e2 is a much better idea. Then, your rook on h2 can take the pawn on h4. When there is nothing to take, look for a move that attacks something badly protected. A check or a threat often wins it one move later."
+ },
+ {
+  "id": "65-50",
+  "kind": "explain",
+  "fen_before": "6r1/pp5k/2pp3p/4bP2/8/2PN4/PP4PP/5R1K b - - 3 25",
+  "played": "Rf8",
+  "better": "Rg5",
+  "line_after_played": "Rf8 g4 Rg8 Rg1 a5 h3 Bf6 Kg2 a4 Re1 a3 b3 Bxc3 Re6",
+  "better_line": "Rg5 g3 Kg7 Kg2 Kf7 Nxe5+ dxe5 h4 Rg8 Rd1 Ke7 f6+ Ke6 f7 Rf8 Rf1 h5 Rf3",
+  "text": "That was a small mistake, you need to be more careful. The best answer to this move: the pawn to g4, which stops the pawn on h6 from going to h5. Moving your rook from g8 to g5 would have been better. Compare your move with the better one: what does each do for your pieces and your king?"
+ },
+ {
+  "id": "129-30",
+  "kind": "explain",
+  "fen_before": "r1bq1r2/pp2ppkp/3p1np1/2n5/2BNPP2/2N5/PPPQ2PP/4RRK1 b - - 4 15",
+  "played": "Qb6",
+  "better": "Be6",
+  "line_after_played": "Qb6 e5 dxe5 fxe5 Ng8 Nd5 Qxb2 Rb1 Qa3 Nc7 Rb8 Qf4 Nh6 e6 f6 Ncb5 Qa4 Qxb8 Qxc4 Qc7",
+  "better_line": "Be6 Nxe6+ Nxe6 Qf2 Qc7 b3 a6 Nd5 Qc5 Nxf6 exf6",
+  "text": "That was a mistake \u2014 a better move was available on the board. Better: the bishop from c8 to e6, which attacks the bishop on c4. When there is nothing to take, look for a move that attacks something badly protected. A check or a threat often wins it one move later."
+ },
+ {
+  "id": "193-25",
+  "kind": "explain",
+  "fen_before": "r3kbnr/2p2pp1/2npq2p/1p2p3/1p2P3/P1PP1N1P/3N1PP1/R1BQ1RK1 w kq - 0 13",
+  "played": "c4",
+  "better": "cxb4",
+  "line_after_played": "c4 bxc4 Nxc4 Be7 Bb2 bxa3 Nxa3 Nf6 d4 Qd7 Nc4 O-O dxe5 dxe5 Rxa8 Rxa8 Nfxe5",
+  "better_line": "cxb4 Be7 Bb2 Qd7 d4 Nxd4 Nxd4 exd4 Nf3 Bf6 Bxd4 Bxd4 Qxd4 f6 Qd3 Ne7",
+  "text": "That was a small mistake, you need to be more careful. The better move is to take the pawn on b4. Before every move, look at every capture you have and count: what do I take, and what do I lose for it?"
+ },
+ {
+  "id": "257-27",
+  "kind": "explain",
+  "fen_before": "r1b1k2r/1p3pp1/1q1bpn2/p1pP3p/1n6/1QN1BNP1/PP2PPBP/R2R2K1 w kq - 0 14",
+  "played": "dxe6",
+  "better": "a3",
+  "line_after_played": "dxe6 Bxe6 Qa3 O-O Rac1 Rad8 Ng5 Bf5 Qb3 Ng4 Na4 Qc7 Nxc5 Nxe3 Nxb7 Bxg3 Rxc7 Rxd1+ Qxd1 Bxf2+ Kxf2 Nxd1+ Kg3",
+  "better_line": "a3 Ng4 Na4 Qc7 axb4 axb4 dxe6 Bxe6 Qd3 Be7",
+  "text": "A blunder \u2014 significant material or position lost. The best answer to this move: the bishop takes the pawn on e6 and attacks the queen on b3, which in this line moves to a3. Moving the pawn to a3 attacks the knight on b4, which is a much better idea. Then the pawn on a3 takes the knight on b4. When there is nothing to take, look for a move that attacks something badly protected. A check or a threat often wins it one move later."
+ },
+ {
+  "id": "2-18",
+  "kind": "explain",
+  "fen_before": "1r1q1rk1/ppp2ppp/2nbpn2/3p1bB1/3P4/1QP1PN1P/PP1N1PP1/R3KB1R b KQ - 0 9",
+  "played": "Be7",
+  "better": "h6",
+  "line_after_played": "Be7 g4 Bg6 Nh4 Be4 Ng2 Bxg2 Bxg2 Nd7 Bf4 Bd6 O-O Bxf4 exf4",
+  "better_line": "h6 Bxf6 Qxf6 Be2 b6 O-O Ne7 c4 c5 Rfc1 Rfd8 Qc3 cxd4",
+  "text": "That was a small inaccuracy on your part. The best way to respond is to move the pawn to g4. Better: the pawn to h6, which attacks the bishop on g5, which in this line moves to f4. When you don't know what to play, find your worst piece and give it a better square."
+ },
+ {
+  "id": "66-55",
+  "kind": "explain",
+  "fen_before": "2q2rk1/4ppbp/3p2p1/B2P4/P7/QP6/5PPP/4NnK1 w - - 0 28",
+  "played": "Kxf1",
+  "better": "Qb4",
+  "line_after_played": "Kxf1 Qa6+ Kg1 Qxa5 b4 Qxd5 b5 Qd2 Qe3 Qb2 Nf3 Qa1+ Qe1 Qxa4 b6 Qb5",
+  "better_line": "Qb4 Nxh2 Kxh2 Qf5 Bb6 Rc8 Qd2 Be5+ g3 Bc3 Qe3 Qxd5",
+  "text": "That was a small mistake, you need to be more careful. The best answer to this move: the queen from c8 to a6 (check), which attacks two pieces at once: the king on f1 and the bishop on a5. Better: the queen from a3 to b4. Then the knight on f1 has no safe square left. Then you win a knight, and in return the opponent wins 2 pawns. Look for two of their pieces that one move can hit at once, or that stand on one line. Then look for the move that uses it."
+ },
+ {
+  "id": "130-26",
+  "kind": "explain",
+  "fen_before": "r4rk1/p1p1nppp/2p3q1/1pb1PB2/8/2N3P1/PPP1QP1P/R1B2RK1 b - - 0 13",
+  "played": "Qxf5",
+  "better": "Nxf5",
+  "line_after_played": "Qxf5 Kg2 Bd4 f4 Bxc3 bxc3 Nd5 c4 bxc4 Qxc4 Rab8 Qd3 Qxd3 cxd3 Rfd8 Rf2 Nb4 Ba3 Nxd3 Rc2",
+  "better_line": "Nxf5 Bf4 Nd4 Qd3 Nxc2 Qxg6 hxg6 Rac1 Nd4 Kg2 Bb6 Rfd1 Ne6 Ne4",
+  "text": "That was a small mistake, you need to be more careful. The knight should have taken the bishop on f5, it\u2019s a better idea. Then you win a bishop and a pawn. When you don't know what to play, find your worst piece and give it a better square."
+ },
+ {
+  "id": "194-22",
+  "kind": "explain",
+  "fen_before": "r1b1k2r/p2n1ppp/1qp1p3/3pP3/N4B2/5N2/PPP1KbPP/R2Q3R b kq - 1 11",
+  "played": "Qb5+",
+  "better": "Ba6+",
+  "line_after_played": "Qb5+ Kxf2 Qxa4 Qc1 c5 Re1 Bb7 c3 O-O b3 Qb5 Qd2 a5 Rab1 d4 cxd4 a4",
+  "better_line": "Ba6+ c4 Bxc4+ Kd2 Qb4+ Kc2 Bb5 Bg5 Qxa4+ b3 Qa3 Bc1 Qf8 a4 Ba6 Bd2 Bb6 Kb2",
+  "text": "A blunder \u2014 significant material or position lost. Better: the bishop from c8 to a6 (check). In the end you win a knight and 2 pawns. When there is nothing to take, look for a move that attacks something badly protected. A check or a threat often wins it one move later."
+ },
+ {
+  "id": "258-61",
+  "kind": "explain",
+  "fen_before": "3r2k1/p5b1/4p1p1/1p4PP/8/1N6/Pp6/1K5R w - - 0 31",
+  "played": "hxg6",
+  "better": "h6",
+  "line_after_played": "hxg6 Rd5 Na5 Rxg5 Rd1 Bf6 Nb7 Bc3 Nd6 b4 a3 a5 Ka2",
+  "better_line": "h6 Bf8 Na5 Rd5 Nc6 Rxg5 Nd8 Rh5 Rxh5 gxh5 Nxe6 Be7",
+  "text": "That was a mistake \u2014 a better move was available on the board. The best answer to this move: the rook from d8 to d5, which attacks the pawn on g5. Better: the pawn to h6, which attacks the bishop on g7, which in this line moves to h8. When you don't know what to play, find your worst piece and give it a better square."
+ },
+ {
+  "id": "3-23",
+  "kind": "explain",
+  "fen_before": "rn1q1rk1/pp2bpp1/2p2n1p/3pN1B1/3P4/6N1/PPP2PPP/R2Q1RK1 w - - 0 12",
+  "played": "Be3",
+  "better": "Bxh6",
+  "line_after_played": "Be3 Re8 Re1 Nbd7 Bf4 Bf8 Qf3 Re6 Rad1 Nxe5 dxe5 Qe8 Nf5 Ne4 Qg4 Rg6 Qh5 Bc5 Be3",
+  "better_line": "Bxh6 Nbd7 Nf5 gxh6 Qf3 Nxe5 dxe5 Kh7 exf6 Bxf6 Rfe1",
+  "text": "A missed chance \u2014 a much stronger move was available. The bishop could have taken the pawn on h6. Then the king on g8 loses the cover of the pawn on h6. Castle early, and think twice before you move the pawns in front of your king."
+ },
+ {
+  "id": "67-16",
+  "kind": "explain",
+  "fen_before": "r1bqkb1r/ppp2pp1/3p1n1p/4n3/2BNPP2/8/PPPN2PP/R1BQ1RK1 b kq - 0 8",
+  "played": "Neg4",
+  "better": "Nxc4",
+  "line_after_played": "Neg4 Re1 g5 N2f3 Nh5 h3 gxf4 hxg4 Bxg4 Qd3 Qd7 e5 O-O-O e6 fxe6 Bxe6 Bxe6 Nxe6",
+  "better_line": "Nxc4 Nxc4 Nxe4 Qe2 d5 Nd2 Bc5 Nxe4 Bxd4+ Nf2+ Qe7 Qd2 Qc5 Rd1 Bf6 Qxd5 Qxd5 Rxd5 Be6 Rd1 Be7",
+  "text": "A blunder \u2014 significant material or position lost. The full reason only shows several moves later, but one part of it is clear. Better would be for your knight to take the bishop on c4. Then the knight on d2 has two jobs, taking back on c4 and guarding the pawn on e4, and cannot do both (overloaded defender). Then you win a pawn. Look for two of their pieces that one move can hit at once, or that stand on one line. Then look for the move that uses it."
+ },
+ {
+  "id": "135-24",
+  "kind": "explain",
+  "fen_before": "r2q1rk1/1p2bppp/p2p1n2/2pPn3/P3P1b1/2N2P2/1P1NB1PP/R1BQ1RK1 b - - 0 12",
+  "played": "Bh5",
+  "better": "Bd7",
+  "line_after_played": "Bh5 g4 Bg6 f4 Nexg4 Bxg4 Nxg4 Qxg4 f5 Qe2 fxe4 Ndxe4 Bf5 Ng3 Bh3 Re1 Bf6 Nce4 Bd4+ Be3 Rxf4 Bxd4 cxd4 Ra3",
+  "better_line": "Bd7 f4 Ng6 a5 Bb5 Ra3 Bxe2 Nxe2 Re8 Ng3 Nd7 Nc4 b5 axb6 Nxb6",
+  "text": "That was a small mistake. After this move, the pawn on g2 can go to g4, and that threatens the bishop on h5. Later, the bishop on e2 will capture your knight on g4. In the end the opponent wins a knight, and in return you win a pawn. It would have been better to move your bishop from g4 to d7, getting it out of danger. Before you move, picture the board afterwards and look for your opponent's checks and double attacks."
+ },
+ {
+  "id": "199-11",
+  "kind": "explain",
+  "fen_before": "rnbqk2r/ppp2ppp/3P2n1/2b5/5B2/5N2/PPP1PPPP/RN1QKB1R w KQkq - 3 6",
+  "played": "d7+",
+  "better": "Bg3",
+  "line_after_played": "d7+ Nxd7 Bg3 Qe7 e3 Nf6 Bd3 Nh5 Nc3 Nxg3 hxg3 Bg4 Bxg6 fxg6 Qd5",
+  "better_line": "Bg3 cxd6 a3 O-O e3 Nc6 Nc3 Be6 Nd5 Nge5 Be2 Nxf3+ Bxf3 Ne5 Be2",
+  "text": "That was a small mistake, you need to be more careful. The best answer to this move: the knight takes the pawn on d7 and threatens to win the bishop on f4. What happens next: the knight on b8 takes the pawn on d7. The opponent will respond by taking your pawn on d7, and you will move your bishop to g3. Moving your bishop to g3 is better, it gets it out of danger. Compare your move with the better one: what does each do for your pieces and your king?"
+ },
+ {
+  "id": "263-72",
+  "kind": "explain",
+  "fen_before": "8/2R3pp/5k2/8/2p5/8/n1P4P/7K b - - 3 36",
+  "played": "c3",
+  "better": "Nb4",
+  "line_after_played": "c3 Rc4 Nc1 Kg2 g5 Kf2 Kf5 Ke3 h5 Rxc3 Na2 Rc4 g4 Rc5+ Kg6 Kf4 Nb4",
+  "better_line": "Nb4 Rxc4 Nd5 Kg1 Ne3 Rc3 Nf5 Kf2 Ke5 Rc5+ Ke4 Rc4+ Kd5 Ra4 h5 Ke2 Ke5 Kd3",
+  "text": "A small inaccuracy. The knight from a2 to b4 would have attacked the pawn on c2. When there is nothing to take, look for a move that attacks something badly protected. A check or a threat often wins it one move later."
+ }
+]
