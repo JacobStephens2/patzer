@@ -279,7 +279,7 @@ const PHRASES: Record<Language, Phrases> = {
       check: "it gives check", castles: "it brings the king to safety", develops: "it develops a piece",
       wins: (p) => `it wins material (${p})`, fork: (ps) => `it attacks two pieces at once (${ps})`,
       trades: (p) => `it is a trade — the opponent takes back (${p})`,
-      saves: (p) => `it rescues a threatened piece (${p})`, threatens: (p) => `it attacks a loose piece (${p})`,
+      saves: (p) => `it rescues a threatened piece (${p})`, threatens: (p) => `it threatens a piece (${p})`,
     },
     quiet: "a quiet move that improves the position",
     takeaway: {
@@ -330,7 +330,7 @@ const PHRASES: Record<Language, Phrases> = {
       check: "تهدد الملك بكش", castles: "تنقل الملك إلى الأمان", develops: "تطور قطعة",
       wins: (p) => `تكسب قطعًا (${p})`, fork: (ps) => `تهاجم قطعتين في وقت واحد (${ps})`,
       trades: (p) => `تبادل للقطع — يسترد الخصم القطعة (${p})`,
-      saves: (p) => `تنقذ قطعة مهددة (${p})`, threatens: (p) => `تهاجم قطعة ضعيفة الحماية (${p})`,
+      saves: (p) => `تنقذ قطعة مهددة (${p})`, threatens: (p) => `تهدد قطعة (${p})`,
     },
     quiet: "نقلة هادئة تحسن الوضعية",
     takeaway: {
@@ -382,7 +382,7 @@ const PHRASES: Record<Language, Phrases> = {
       check: "کیش می‌دهد", castles: "شاه را به جای امن می‌برد", develops: "یک مهره را گسترش می‌دهد",
       wins: (p) => `مهره می‌برد (${p})`, fork: (ps) => `هم‌زمان به دو مهره حمله می‌کند (${ps})`,
       trades: (p) => `یک تعویض است — حریف مهره را پس می‌گیرد (${p})`,
-      saves: (p) => `مهرهٔ در خطر را نجات می‌دهد (${p})`, threatens: (p) => `به مهره‌ای که خوب دفاع نشده حمله می‌کند (${p})`,
+      saves: (p) => `مهرهٔ در خطر را نجات می‌دهد (${p})`, threatens: (p) => `مهره‌ای را تهدید می‌کند (${p})`,
     },
     quiet: "حرکتی آرام که موقعیت را بهتر می‌کند",
     takeaway: {
@@ -433,7 +433,7 @@ const PHRASES: Record<Language, Phrases> = {
       check: "дава шах", castles: "скрива царя на сигурно", develops: "развива фигура",
       wins: (p) => `печели материал (${p})`, fork: (ps) => `напада две фигури едновременно (${ps})`,
       trades: (p) => `това е размяна — противникът взема обратно (${p})`,
-      saves: (p) => `спасява застрашена фигура (${p})`, threatens: (p) => `напада слабо защитена фигура (${p})`,
+      saves: (p) => `спасява застрашена фигура (${p})`, threatens: (p) => `заплашва фигура (${p})`,
     },
     quiet: "тих ход, който подобрява позицията",
     takeaway: {
@@ -484,7 +484,7 @@ const PHRASES: Record<Language, Phrases> = {
       check: "da jaque", castles: "pone al rey a salvo", develops: "desarrolla una pieza",
       wins: (p) => `gana material (${p})`, fork: (ps) => `ataca dos piezas a la vez (${ps})`,
       trades: (p) => `es un cambio: el rival recaptura (${p})`,
-      saves: (p) => `salva una pieza amenazada (${p})`, threatens: (p) => `ataca una pieza mal defendida (${p})`,
+      saves: (p) => `salva una pieza amenazada (${p})`, threatens: (p) => `amenaza una pieza (${p})`,
     },
     quiet: "una jugada tranquila que mejora la posición",
     takeaway: {
@@ -535,7 +535,7 @@ const PHRASES: Record<Language, Phrases> = {
       check: "er gibt Schach", castles: "er bringt den König in Sicherheit", develops: "er entwickelt eine Figur",
       wins: (p) => `er gewinnt Material (${p})`, fork: (ps) => `er greift zwei Figuren gleichzeitig an (${ps})`,
       trades: (p) => `das ist ein Abtausch — der Gegner schlägt zurück (${p})`,
-      saves: (p) => `er rettet eine bedrohte Figur (${p})`, threatens: (p) => `er greift eine schlecht gedeckte Figur an (${p})`,
+      saves: (p) => `er rettet eine bedrohte Figur (${p})`, threatens: (p) => `er bedroht eine Figur (${p})`,
     },
     quiet: "ein ruhiger Zug, der die Stellung verbessert",
     takeaway: {
@@ -586,7 +586,7 @@ const PHRASES: Record<Language, Phrases> = {
       check: "он объявляет шах", castles: "он уводит короля в безопасность", develops: "он развивает фигуру",
       wins: (p) => `он выигрывает материал (${p})`, fork: (ps) => `он нападает сразу на две фигуры (${ps})`,
       trades: (p) => `это размен — соперник берёт обратно (${p})`,
-      saves: (p) => `он спасает фигуру под ударом (${p})`, threatens: (p) => `он нападает на плохо защищённую фигуру (${p})`,
+      saves: (p) => `он спасает фигуру под ударом (${p})`, threatens: (p) => `он угрожает фигуре (${p})`,
     },
     quiet: "спокойный ход, улучшающий позицию",
     takeaway: {
@@ -637,7 +637,7 @@ const PHRASES: Record<Language, Phrases> = {
       check: "il donne échec", castles: "il met le roi à l'abri", develops: "il développe une pièce",
       wins: (p) => `il gagne du matériel (${p})`, fork: (ps) => `il attaque deux pièces à la fois (${ps})`,
       trades: (p) => `c'est un échange : l'adversaire reprend (${p})`,
-      saves: (p) => `il sauve une pièce menacée (${p})`, threatens: (p) => `il attaque une pièce mal défendue (${p})`,
+      saves: (p) => `il sauve une pièce menacée (${p})`, threatens: (p) => `il menace une pièce (${p})`,
     },
     quiet: "un coup tranquille qui améliore la position",
     takeaway: {
@@ -688,7 +688,7 @@ const PHRASES: Record<Language, Phrases> = {
       check: "він оголошує шах", castles: "він ховає короля в безпечне місце", develops: "він розвиває фігуру",
       wins: (p) => `він виграє матеріал (${p})`, fork: (ps) => `він нападає одразу на дві фігури (${ps})`,
       trades: (p) => `це розмін — суперник забирає назад (${p})`,
-      saves: (p) => `він рятує фігуру під ударом (${p})`, threatens: (p) => `він нападає на слабко захищену фігуру (${p})`,
+      saves: (p) => `він рятує фігуру під ударом (${p})`, threatens: (p) => `він загрожує фігурі (${p})`,
     },
     quiet: "спокійний хід, що покращує позицію",
     takeaway: {

@@ -36,7 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Coach hints check whether a loose piece can be taken safely and describe captures without naming the target in all nine languages. (#19)
+- Coach hints check whether a loose piece can be taken safely, no longer call a guarded piece loose, and describe captures without naming the target in all nine languages. (#19)
 - The Coach counts who won what to the end of the engine's line, and leaves the count out when the line breaks off in the middle of an exchange. Before, it could name a piece that is won back two moves later. (#27)
 - The Coach no longer says that a move protects a piece when it only takes the attacker, threatens a piece that is guarded again once a check is answered, opens a file that still has a pawn on it, or takes a pawn "on" an empty square when it captures en passant. A move that allows checkmate in a lost game is no longer called a small inaccuracy. (#27)
 - An AI model that tells the opponent's best answer as the move you should have played is corrected, in all nine languages. (#27)

@@ -538,7 +538,7 @@ describe('explainCoaching — the facts behind a blunder', () => {
   it('praises a good move for what it does, with no takeaway or next steps', async () => {
     const c = await coaching.explainCoaching({ ...blunderInput, played_san: 'g6', classification: 'best' }, 'en', 'beginner');
     expect(c.facts.tone).toBe('praise');
-    expect((c.facts.why as string[])[0]).toBe('the pawn to g6: it stops the checkmate threat; it attacks a loose piece (queen on h5).');
+    expect((c.facts.why as string[])[0]).toBe('the pawn to g6: it stops the checkmate threat; it threatens a piece (queen on h5).');
     expect(c.facts.better_move).toBeNull();
     expect(c.facts.takeaway).toBeNull();
     expect(c.actions).toEqual([]);
@@ -1035,6 +1035,17 @@ describe('POST /hint', () => {
     const withoutRook = fen.replace('3K2R1', '3K4');
     const { facts } = await coaching.hintCoaching(withoutRook, 2, 'en', 'beginner');
     expect(facts.where_to_look).toEqual([expect.stringContaining('pawn on g5')]);
+  });
+
+  it('does not call a piece loose that is attacked but guarded, in any language', async () => {
+    // …h6 hits the bishop on g5, and the knight on f3 guards it.
+    const fen = '1r1q1rk1/ppp2ppp/2nbpn2/3p1bB1/3P4/1QP1PN1P/PP1N1PP1/R3KB1R b KQ - 0 9';
+    ENGINE[fen] = [{ cp: 0, mate: null, pv: ['h7h6'] }];
+    for (const lang of LANGUAGES) {
+      const { facts } = await coaching.hintCoaching(fen, 2, lang, 'beginner');
+      expect(facts.best_move_idea).toContain('g5');
+      expect(facts.best_move_idea).not.toMatch(/loose|ضعيفة|دفاع نشده|слабо|mal d[eé]f|schlecht|плохо/);
+    }
   });
 
   it('describes Kxe5 as a capture without naming the move or target in any language', async () => {
