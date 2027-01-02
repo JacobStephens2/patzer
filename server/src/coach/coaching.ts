@@ -7,7 +7,7 @@ import { pieceNames, ruPlural, ukPlural, verdictPhrase } from "./locales.js";
 import { sanToNatural } from "./moves.js";
 import { evaluationStateNatural } from "./facts-utils.js";
 import { mistakeKind, missedInTrainer, playerMemory, weakestPhase, type MistakeKind, type PlayerMemory } from "./memory.js";
-import { VALUE, moveMotifs, positionFeatures, type MoveMotifs, type PieceRef } from "./tactics.js";
+import { VALUE, hintFork, hintTargets, moveMotifs, positionFeatures, type MoveMotifs, type PieceRef } from "./tactics.js";
 import { startCoachSpan } from "./traces.js";
 import { habitLine, habitTip } from "./habits-text.js";
 import { SMALL, lossOf } from "./reasons-share.js";
@@ -251,6 +251,8 @@ interface Phrases {
   greatFinds: (n: number) => string;
   trainer: (n: number, m: string) => string;
   hint: {
+    capture: string;
+    question: string;
     mateAvailable: string; mateThreat: string; inCheck: string;
     ourHanging: (ps: string) => string; theirHanging: (ps: string) => string;
     undeveloped: (ps: string) => string; notCastled: string; topIdea: (r: string) => string;
@@ -297,6 +299,8 @@ const PHRASES: Record<Language, Phrases> = {
     greatFinds: (n) => `Your recent games have ${n} great or brilliant moves.`,
     trainer: (n, m) => `This exact position is in your opening trainer (missed ${n}×); the right move there is ${m}.`,
     hint: {
+      capture: "it involves a capture",
+      question: "What changes for your pieces after each move you’re considering?",
       mateAvailable: "There is a checkmate for you in this position.",
       mateThreat: "The opponent threatens checkmate on the next move.",
       inCheck: "Your king is in check.",
@@ -346,6 +350,8 @@ const PHRASES: Record<Language, Phrases> = {
     greatFinds: (n) => `في مبارياتك الأخيرة ${n} نقلة رائعة أو عبقرية.`,
     trainer: (n, m) => `هذه الوضعية موجودة في مدرب الافتتاحيات لديك (أخطأت فيها ${n} مرة)؛ النقلة الصحيحة هي ${m}.`,
     hint: {
+      capture: "تتضمن أخذ قطعة",
+      question: "كيف تتغير وضعية قطعك بعد كل نقلة تفكر فيها؟",
       mateAvailable: "لديك فرصة كش مات في هذه الوضعية.",
       mateThreat: "يهدد الخصم بكش مات في النقلة التالية.",
       inCheck: "ملكك في وضع كش.",
@@ -396,6 +402,8 @@ const PHRASES: Record<Language, Phrases> = {
     greatFinds: (n) => `در بازی‌های اخیرت ${n} حرکت عالی یا درخشان داشته‌ای.`,
     trainer: (n, m) => `همین موقعیت در تمرین‌دهندهٔ گشایش تو هست (${n} بار اشتباه)؛ حرکت درست آنجا ${m} است.`,
     hint: {
+      capture: "شامل گرفتن مهره است",
+      question: "بعد از هر حرکتی که در نظر داری، وضعیت مهره‌هایت چه تغییری می‌کند؟",
       mateAvailable: "در این موقعیت برای تو یک مات وجود دارد.",
       mateThreat: "حریف تهدید می‌کند در حرکت بعد مات کند.",
       inCheck: "شاه تو کیش است.",
@@ -445,6 +453,8 @@ const PHRASES: Record<Language, Phrases> = {
     greatFinds: (n) => `В последните ти партии има ${n} страхотни или брилянтни хода.`,
     trainer: (n, m) => `Тази позиция е в тренажора ти за дебюти (пропусната ${n} пъти); верният ход там е ${m}.`,
     hint: {
+      capture: "включва вземане",
+      question: "Какво се променя за фигурите ти след всеки ход, който обмисляш?",
       mateAvailable: "В тази позиция имаш мат.",
       mateThreat: "Противникът заплашва мат със следващия ход.",
       inCheck: "Царят ти е в шах.",
@@ -494,6 +504,8 @@ const PHRASES: Record<Language, Phrases> = {
     greatFinds: (n) => `En tus partidas recientes hay ${n} jugadas geniales o brillantes.`,
     trainer: (n, m) => `Esta posición está en tu entrenador de aperturas (fallada ${n} veces); la jugada correcta es ${m}.`,
     hint: {
+      capture: "incluye una captura",
+      question: "¿Qué cambia para tus piezas después de cada jugada que estás considerando?",
       mateAvailable: "En esta posición tienes mate.",
       mateThreat: "El rival amenaza mate en la próxima jugada.",
       inCheck: "Tu rey está en jaque.",
@@ -543,6 +555,8 @@ const PHRASES: Record<Language, Phrases> = {
     greatFinds: (n) => `In deinen letzten Partien stehen ${n} großartige oder brillante Züge.`,
     trainer: (n, m) => `Diese Stellung steht in deinem Eröffnungstrainer (${n}× verpasst); richtig ist dort ${m}.`,
     hint: {
+      capture: "er ist ein Schlagzug",
+      question: "Was ändert sich für deine Figuren nach jedem Zug, den du erwägst?",
       mateAvailable: "In dieser Stellung hast du ein Matt.",
       mateThreat: "Der Gegner droht im nächsten Zug Matt.",
       inCheck: "Dein König steht im Schach.",
@@ -592,6 +606,8 @@ const PHRASES: Record<Language, Phrases> = {
     greatFinds: (n) => `В твоих последних партиях ${n} ${ruPlural(n, "отличный или блестящий ход", "отличных или блестящих хода", "отличных или блестящих ходов")}.`,
     trainer: (n, m) => `Эта позиция есть в твоём тренажёре дебютов (ошибок: ${n}); правильный ход там — ${m}.`,
     hint: {
+      capture: "он связан со взятием",
+      question: "Что изменится для твоих фигур после каждого хода, который ты рассматриваешь?",
       mateAvailable: "В этой позиции у тебя есть мат.",
       mateThreat: "Соперник угрожает матом следующим ходом.",
       inCheck: "Твоему королю объявлен шах.",
@@ -641,6 +657,8 @@ const PHRASES: Record<Language, Phrases> = {
     greatFinds: (n) => `Vos parties récentes comptent ${n} très bons coups ou coups brillants.`,
     trainer: (n, m) => `Cette position est dans votre entraîneur d'ouvertures (manquée ${n} fois) ; le bon coup y est : ${m}.`,
     hint: {
+      capture: "il implique une prise",
+      question: "Qu’est-ce qui change pour vos pièces après chacun des coups que vous envisagez ?",
       mateAvailable: "Il y a un mat pour vous dans cette position.",
       mateThreat: "L'adversaire menace mat au prochain coup.",
       inCheck: "Votre roi est en échec.",
@@ -690,6 +708,8 @@ const PHRASES: Record<Language, Phrases> = {
     greatFinds: (n) => `У твоїх останніх партіях ${n} ${ukPlural(n, "чудовий або блискучий хід", "чудові або блискучі ходи", "чудових або блискучих ходів")}.`,
     trainer: (n, m) => `Ця позиція є у твоєму тренажері дебютів (помилок: ${n}); правильний хід там — ${m}.`,
     hint: {
+      capture: "він передбачає взяття",
+      question: "Що зміниться для твоїх фігур після кожного ходу, який ти розглядаєш?",
       mateAvailable: "У цій позиції ти можеш поставити мат.",
       mateThreat: "Суперник загрожує матом наступним ходом.",
       inCheck: "Твоєму королю оголошено шах.",
@@ -1245,31 +1265,50 @@ function whiteCp(line: EngineLine, fen: string): number {
 
 // ─── Hint ───────────────────────────────────────────────────────────────────
 
-export async function hintCoaching(fen: string, userId: number, lang: Language, aud: Audience): Promise<{ facts: Record<string, unknown>; actions: CoachAction[] }> {
+type HintFacts = Record<string, unknown> & {
+  where_to_look?: string[];
+  best_move_idea?: string | null;
+  takeaway?: string | null;
+};
+
+export async function hintCoaching(fen: string, userId: number, lang: Language, aud: Audience): Promise<{ facts: HintFacts; actions: CoachAction[] }> {
   const P = phrases(lang);
   const f = positionFeatures(fen);
   if (!f) return { facts: {}, actions: [] };
+  const board = new Chess(fen);
+  const [lines] = await evaluateCoachPositions([{ fen, n: 1 }]);
+  const best = lines?.[0]?.pv[0];
+  const san = best ? uciToSan(fen, best) : null;
+  const m = san ? moveMotifs(fen, san) : null;
+  // Keep both ends of the engine move out of the clues, including any
+  // hanging piece the move saves or captures.
+  const from = best?.slice(0, 2);
+  const ours = hintTargets(board, f.ourHanging.filter((p) => p.square !== from));
+  const theirs = hintTargets(board, f.theirHanging.filter((p) => p.square !== m?.piece.square));
+  const undeveloped = f.undeveloped.filter((p) => p.square !== from);
   const look: string[] = [];
   if (f.inCheck) look.push(P.hint.inCheck);
   if (f.mateAvailable) look.push(P.hint.mateAvailable);
   if (f.mateThreat) look.push(P.hint.mateThreat);
-  if (f.ourHanging.length) look.push(P.hint.ourHanging(pieceList(f.ourHanging.slice(0, 2), lang, aud)));
-  if (f.theirHanging.length) look.push(P.hint.theirHanging(pieceList(f.theirHanging.slice(0, 2), lang, aud)));
-  if (f.undeveloped.length >= 2) look.push(P.hint.undeveloped(pieceList(f.undeveloped, lang, aud)));
+  if (ours.length) look.push(P.hint.ourHanging(pieceList(ours.slice(0, 2), lang, aud)));
+  if (theirs.length) look.push(P.hint.theirHanging(pieceList(theirs.slice(0, 2), lang, aud)));
+  if (undeveloped.length >= 2) look.push(P.hint.undeveloped(pieceList(undeveloped, lang, aud)));
   if (f.castling === "available" && f.phase !== "endgame" && Number(fen.split(" ")[5] ?? 1) >= 5) look.push(P.hint.notCastled);
 
   // What the best move achieves — never the move itself.
-  const [lines] = await evaluateCoachPositions([{ fen, n: 1 }]);
   let idea: string | null = null;
   let state: string | null = null;
+  if (m) {
+    board.move(m.san);
+    const threatens = hintTargets(board, m.threatens);
+    const fork = hintFork(board, m);
+    const saves = m.saves.filter((p) => ours.some((target) => target.square === p.square));
+    const reasons = moveReasons({ ...m, captured: null, threatens, saves, fork }, lang, aud).filter((r) => r !== P.reasons.mate);
+    if (m.captured) reasons.unshift(P.hint.capture);
+    // Filtering an uncertain tactic can also leave the list empty.
+    if (reasons.length) idea = P.hint.topIdea(reasons.join("; "));
+  }
   if (lines?.[0]) {
-    const san = lines[0].pv[0] ? uciToSan(fen, lines[0].pv[0]) : null;
-    const m = san ? moveMotifs(fen, san) : null;
-    if (m) {
-      // A capture names its target, which gives the move away on its own.
-      const reasons = moveReasons({ ...m, captured: null }, lang, aud).filter((r) => r !== P.reasons.mate);
-      idea = P.hint.topIdea(reasons.length ? reasons.join("; ") : P.quiet);
-    }
     const cp = cpForMover(lines[0]);
     state = evaluationStateNatural(cpToWinPct(cp), lang);
   }
