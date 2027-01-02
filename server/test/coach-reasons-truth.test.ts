@@ -139,6 +139,16 @@ const CASES = {
     reply: 'Rd8 Rxd8+ Qxd8 h3 g6 Nh4 g5 Ng6+ Kg7 Nxh8 Kxh8 a5 Bf8 Qb3 Qd7 h4',
     best: 'Nh4 Rd8 Ng6+ Kg8 Rxd8+ Qxd8 h4 Qe8 h5 Qe6 Qe4 Bf8 Qxb7 f5 Qxa7 Qd6 g3 Qd1+ Kg2 Qd5+ Kg1 Kh7 Qb8',
   },
+  'z40-23': {
+    fen: 'rn2k1nr/pp3pp1/2p2q1p/b1P5/6b1/P1NBBN2/1P3PPP/R2QK2R w KQkq - 1 12', san: 'b4', cls: 'blunder', cp: [143, -270],
+    reply: 'Qxc3+ Kf1 Bxf3 gxf3 Bc7 Rc1 Qf6 Rc4 Nd7 Re4+ Ne7 Qe2 Be5 f4 Bc3 Qc2 O-O-O Rxe7 Qxe7',
+    best: 'O-O Bxf3 gxf3 Bxc3 bxc3 Nd7 Bd4 Qg5+ Kh1 O-O-O Rg1 Qd5 Be4 Qh5 Bxg7 Nxc5',
+  },
+  'y189-19': {
+    fen: 'r2q1rk1/pppbppbp/6p1/1B1pn2n/3P4/4PN1P/PPPN1PPB/R2Q1RK1 w - - 3 10', san: 'Bxd7', cls: 'mistake', cp: [203, 67],
+    reply: 'Nxf3+ Nxf3 Qxd7 c4 dxc4 Rc1 Qd5 Qc2 b5 b3 cxb3 Qxb3 Qxb3 axb3 Nf6 Rxc7 a5 Rxe7',
+    best: 'dxe5 Bxb5 g4 Bxf1 Qxf1 Nf6 exf6 Bxf6 Qb5 b6 a4 Bg7 Kg2',
+  },
 } satisfies Record<string, Case>;
 type Id = keyof typeof CASES;
 
@@ -259,6 +269,10 @@ describe('what was read wrongly off the board', () => {
     ['z43-50', 'the queen takes the pawn on a7', 'pulls the king'],
     // Qh2+ puts the mate on g7 off by one move. Bxe5 stops it.
     ['z74-46', 'the queen from h1 to h2 (check)', 'stops the checkmate'],
+    // b4 itself took the pawn on b2 away from c3; before, the queen could not take.
+    ['z40-23', 'the knight on c3', 'That threat was there before'],
+    // Nd2 and Qd1 guard the knight on f3: there it could only be traded.
+    ['y189-19', 'the pawn takes the knight on e5', 'saves the knight on f3'],
     // Of the squares next to e1 the knight sees only e2.
     ['z264-26', 'the knight from c6 to d4', 'squares next to the king'],
     // The line breaks off with a queen on g7 still to take.

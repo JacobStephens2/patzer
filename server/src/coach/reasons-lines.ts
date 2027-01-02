@@ -259,7 +259,10 @@ function whyLoose(input: ReasonInput, played: Ply, hit: Ply): Mechanism {
   const before = new Board(input.fen);
   const now = before.get(victim.square);
   if (!now || now.color === winner) return { ...base, code: "hanging_piece" };
-  if (before.bestExchange(victim.square, winner) > 0) {
+  // Another piece could take there already, but this one could not: then the
+  // threat "still" there is not the one that is carried out.
+  const could = before.attacks(hit.from).includes(victim.square) ? before.exchange(hit.from, victim.square) : before.bestExchange(victim.square, winner);
+  if (could > 0) {
     // In check the player had no free choice, so "you ignored it" is unfair.
     return { ...base, code: before.inCheck(opposite(winner)) ? "hanging_piece" : "ignored_threat" };
   }

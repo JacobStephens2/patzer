@@ -364,7 +364,11 @@ export function barred(played: Ply[], better: Ply[], idle: Ply[]): Merit[] {
     if (!stopped) continue;
     const meant = idle.slice(0, 4).some((p) => p.color === foe && p.piece === r.piece && p.to === r.to);
     const w = best.capturedOn === from ? 43 : (meant ? 78 : i === 1 ? 56 : 40) + (r.check ? 8 : 0) - (i - 1) * 2;
-    if (r.capturedOn && b1.get(r.capturedOn)?.color === mover) out.push({ kind: guardsNow(b0, b1, r.capturedOn, mover) ? "guards" : "saves", weight: w, pieces: [{ type: r.captured!, square: r.capturedOn }], squares: [] });
+    if (r.capturedOn && b1.get(r.capturedOn)?.color === mover) {
+      // A piece that could only be traded needs no saving.
+      const kind = guardsNow(b0, b1, r.capturedOn, mover) ? "guards" as const : price(b0) < 0 ? "saves" as const : null;
+      if (kind) out.push({ kind, weight: w, pieces: [{ type: r.captured!, square: r.capturedOn }], squares: [] });
+    }
     else if (!r.captured) out.push({ kind: "bars", weight: w, pieces: [{ type: r.piece, square: from }], squares: [r.to] });
   }
   return out;
