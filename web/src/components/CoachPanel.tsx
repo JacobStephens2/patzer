@@ -11,6 +11,14 @@ import { ThinkingDots } from './Spinner';
 
 const MUTE_STORAGE_KEY = 'coach.mute';
 
+/** Explanations already written in this tab. Game Review explains a move each
+ *  time it comes on the board, so stepping back and forth through a game used
+ *  to pay the model again for every move, for words it had just written. */
+const writtenExplanations = new Map<string, { text: string; actions: CoachAction[] }>();
+const MAX_WRITTEN = 300;
+
+export function forgetWrittenExplanations() { writtenExplanations.clear(); }
+
 type CoachRequest = { url: string; body: Record<string, unknown> };
 export type { CoachAction } from '../lib/coachStream';
 
@@ -83,7 +91,13 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDr
   const abortRef = useRef<AbortController | null>(null);
   const timerRef = useRef<number | null>(null);
 
-  async function ask() {
+  // Explanations only: advice before a move is a nudge that may vary. The
+  // player's language and level are part of the key, as the words depend on them.
+  const explanationKey = request?.url === '/api/coach/explain' && !traceConversation
+    ? JSON.stringify([user?.id, user?.profile.language, user?.profile.audience, request.body])
+    : null;
+
+  async function ask({ reuse = false } = {}) {
     if (!request) return;
     cancelSpeak(); setSpeaking(false);
     abortRef.current?.abort();
@@ -93,8 +107,22 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDr
     const { url, body } = request;
     setLastBody(body);
     try {
-      const answer = await readCoachStream(url, { ...body, conversation_id: traceConversation }, ac.signal, { onText: setText, onActions: setActions });
-      if (ac.signal.aborted) return;
+      const written = reuse && explanationKey ? writtenExplanations.get(explanationKey) : undefined;
+      let answer: string;
+      if (written) {
+        answer = written.text;
+        setText(written.text); setActions(written.actions);
+      } else {
+        let nextSteps: CoachAction[] = [];
+        answer = await readCoachStream(url, { ...body, conversation_id: traceConversation }, ac.signal, {
+          onText: setText, onActions: (a) => { nextSteps = a; setActions(a); },
+        });
+        if (ac.signal.aborted) return;
+        if (explanationKey && stripReasoning(answer).trim()) {
+          if (writtenExplanations.size >= MAX_WRITTEN) writtenExplanations.delete(writtenExplanations.keys().next().value!);
+          writtenExplanations.set(explanationKey, { text: answer, actions: nextSteps });
+        }
+      }
       setAnswerReady(!!stripReasoning(answer).trim());
       if (autoPlay && answer.trim() && user?.profile.tts_enabled && !mutedRef.current) {
         playTts(answer);
@@ -132,7 +160,7 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDr
   useEffect(() => {
     if (!autoPlay || !request || muted || answerReady) return;
     if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => { void ask(); }, debounceMs);
+    timerRef.current = window.setTimeout(() => { void ask({ reuse: true }); }, debounceMs);
     return () => { if (timerRef.current) clearTimeout(timerRef.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoPlay, muted]);
@@ -203,7 +231,7 @@ function CoachExplanation({ request, autoPlay, debounceMs = 600, compact, hintDr
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {!autoPlay && request && (
-            <button onClick={ask} disabled={busy} className="btn-secondary text-xs">
+            <button onClick={() => { void ask(); }} disabled={busy} className="btn-secondary text-xs">
               {t('coach.askExplain', { cls: '?' })}
             </button>
           )}

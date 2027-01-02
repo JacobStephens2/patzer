@@ -4,7 +4,7 @@ import type { Audience, Language } from "../types.js";
 import { evaluationStateNatural } from "./facts-utils.js";
 import { deForm, frForm, pieceNames, ruForm, ruPlural, ukForm, ukPlural } from "./locales.js";
 import { sanToNatural } from "./moves.js";
-import { Board, atRest, believable, playLine } from "./reasons-board.js";
+import { Board, atRest, believable, pawnsLoose, playLine, type Ply } from "./reasons-board.js";
 import { VALUE } from "./tactics.js";
 
 // What actually happens after a move. The coach used to look one ply ahead, so
@@ -81,7 +81,7 @@ const TEXT: Record<Language, StoryText> = {
     but: ", and in return ", and: " and ",
     swap: (a, b) => `it is a trade: ${a} for ${b}`,
     even: "the pieces are traded evenly", nothing: "nobody loses a piece right away",
-    state: (s) => `your position is then: ${s}`,
+    state: (s) => `your position is ${s}`,
     after: (r) => `What happens next: ${r}.`, then: (r) => `Then ${r}.`,
     takesBack: (p) => `this takes back: the other side had just captured ${p}`, pawns: (n) => `${n} pawns`,
   },
@@ -241,6 +241,58 @@ export function netCaptures(a: PieceSymbol[], b: PieceSymbol[]): [PieceSymbol[],
   return [left, right];
 }
 
+/** Who has won what once the whole line is played, or null when that is not
+ *  certain. Counted at its last quiet point and never half-way: a knight won on
+ *  move three is not "in the end you win a knight" when the line goes on to
+ *  trade it for a rook. Only the engine's own moves count, and the recapture
+ *  that answers the last of them; what else playLine adds is a guess. */
+export function wholeCount(fen: string, moves: string[], side: Color): { won: PieceSymbol[]; paid: PieceSymbol[] } | null {
+  const supplied = moves.length;
+  const plies = playLine(fen, moves, supplied);
+  if (plies.length < supplied) return null;
+  const last = plies[supplied - 1];
+  const back = last?.captured && plies[supplied]?.capturedOn === last.to ? 1 : 0;
+  const line = plies.slice(0, supplied + back);
+  if (!line.length || line.some((p) => p.promotion || p.mate)) return null;
+  const count = (n: number) => {
+    const taken = (c: Color) => plies.slice(0, n).filter((p) => p.color === c && p.captured).map((p) => p.captured!);
+    const [won, paid] = netCaptures(taken(side), taken(side === "w" ? "b" : "w"));
+    return { won, paid };
+  };
+  // The line may break off in a new exchange: then it must come out level, as
+  // far as it goes or with the recaptures that are due. A pawn taken with the
+  // very last move says nothing yet when the taker can be taken.
+  const risky = last?.captured === "p" && new Board(last.after).attackers(last.to, last.color === "w" ? "b" : "w").length > 0;
+  const ends = [line.length, plies.length, ...(risky ? [supplied - 1] : [])].map(count);
+  // A pawn may dangle somewhere, but not the piece that has just taken.
+  const quiet = (p: Ply, i: number) => atRest(p) || (pawnsLoose(p)
+    && !(p.captured && i === line.length - 1 && new Board(p.after).loose(p.color).some((l) => l.square === p.to)));
+  const at = line.map((p, i) => ends.some((e) => sameCount(e, count(i + 1))) && quiet(p, i)).lastIndexOf(true);
+  return at < 0 ? null : count(at + 1);
+}
+
+/** `claim` as it may be said of `moves`, the line the player can follow: kept
+ *  when that line ends with it, replaced by what the line does show, and null
+ *  when neither is certain. A count from a deeper search is no lie, but the
+ *  player who counts along on the board finds something else. */
+export function countShown(fen: string, moves: string[], side: Color, claim: { won: PieceSymbol[]; paid: PieceSymbol[] }): { won: PieceSymbol[]; paid: PieceSymbol[] } | null {
+  const whole = wholeCount(fen, moves, side);
+  if (whole) return whole.won.length && sum(whole.won) - sum(whole.paid) >= 1 ? whole : null;
+  const plies = playLine(fen, moves, moves.length).slice(0, moves.length);
+  if (plies.length < moves.length) return null;
+  const taken = (c: Color) => plies.filter((p) => p.color === c && p.captured).map((p) => p.captured!);
+  const [won, paid] = netCaptures(taken(side), taken(side === "w" ? "b" : "w"));
+  return sameCount(claim, { won, paid }) ? claim : null;
+}
+
+const sum = (types: PieceSymbol[]): number => types.reduce((n, t) => n + VALUE[t], 0);
+
+/** The same gain. A bishop counts as a knight, as in netCaptures. */
+export function sameCount(a: { won: PieceSymbol[]; paid: PieceSymbol[] }, b: { won: PieceSymbol[]; paid: PieceSymbol[] }): boolean {
+  const key = (types: PieceSymbol[]) => types.map((t) => (t === "b" ? "n" : t)).sort().join();
+  return key(a.won) === key(b.won) && key(a.paid) === key(b.paid);
+}
+
 export interface StoryInput {
   fen: string;
   /** The line in SAN, starting with the move being explained. */
@@ -276,6 +328,7 @@ export function tellStory(input: StoryInput, lang: Language, aud: Audience): Sto
   const sideOf = (c: Color): Side => (input.player === null ? (c === "w" ? "white" : "black") : c === input.player ? "you" : "opponent");
 
   const plies = playLine(input.fen, input.line, FAR_PLIES).slice(0, input.line.length);
+  const whole = wholeCount(input.fen, input.line, input.player ?? "w");
   if (!plies.length) return null;
   const quiet = plies.map(atRest);
   // Stop where nothing is left to take, for either side, and nothing that was
@@ -319,6 +372,9 @@ export function tellStory(input: StoryInput, lang: Language, aud: Audience): Sto
   }
 
   const last = moves[moves.length - 1]!;
+  // What the rest of the line trades off is not what this one wins.
+  const shownCount = netCaptures(...([input.player ?? "w", input.player === "b" ? "w" : "b"] as const).map((c) => moves.filter((m) => m.color === c && m.captured).map((m) => m.captured!)) as [PieceSymbol[], PieceSymbol[]]);
+  const lasts = plies.some((p) => p.promotion) || (!!whole && sameCount(whole, { won: shownCount[0], paid: shownCount[1] }));
   const first: Color = input.player ?? "w";
   const second: Color = first === "w" ? "b" : "w";
   const sum = (types: PieceSymbol[]) => types.reduce((n, t) => n + VALUE[t], 0);
@@ -339,7 +395,10 @@ export function tellStory(input: StoryInput, lang: Language, aud: Audience): Sto
     // Unlike pieces of the same worth are a bargain for one of the two, so the
     // score may lie further from the count.
     const swap = end >= 0 && sum(a) >= 3 && Math.abs(sum(a) - sum(b)) < 2 && moves.slice(0, 3).some((m) => m.captured);
-    if (certain || (swap && input.whiteCp != null && Math.abs(input.whiteCp / 100 - leadNow) < 4)) {
+    if (!lasts) {
+      // The moves stay worth showing; who won what is left to the score.
+      gain.w = gain.b = 0;
+    } else if (certain || (swap && input.whiteCp != null && Math.abs(input.whiteCp / 100 - leadNow) < 4)) {
       uneven = swap;
       const [own, theirs] = plies[0]!.color === first ? [a, b] : [b, a];
       if (theirs.length && !own.length) lost = theirs;

@@ -7,12 +7,13 @@ import { pieceNames, ruPlural, ukPlural, verdictPhrase } from "./locales.js";
 import { sanToNatural } from "./moves.js";
 import { evaluationStateNatural } from "./facts-utils.js";
 import { mistakeKind, missedInTrainer, playerMemory, weakestPhase, type MistakeKind, type PlayerMemory } from "./memory.js";
-import { VALUE, moveMotifs, positionFeatures, type MoveMotifs, type PieceRef } from "./tactics.js";
+import { VALUE, hintFork, hintTargets, mateInOne, moveMotifs, positionFeatures, type MoveMotifs, type PieceRef } from "./tactics.js";
 import { startCoachSpan } from "./traces.js";
-import { habitTip } from "./reasons-tips.js";
+import { habitLine, habitTip } from "./habits-text.js";
 import { SMALL, lossOf } from "./reasons-share.js";
 import { TELLING, alsoText, answerText, balanceOf, balanceText, betterText, harvest, countOf, takenBody, takenText, fallText, soonText, findReasons, habitOf, meritsOfBoth, moveWithMerit, moveWithMerits, plainReasons, reasonText, runnerTip, stormText, type Merit, type Reason, type ReasonInput } from "./reasons.js";
 import { passFen, playLine } from "./reasons-board.js";
+import { TAILS } from "./reasons-tails.js";
 import { pieceInList, storyFacts, storyText, tellStory, type Story } from "./story.js";
 
 // What turns the coach from a narrator into a coach. For the move being
@@ -251,6 +252,8 @@ interface Phrases {
   greatFinds: (n: number) => string;
   trainer: (n: number, m: string) => string;
   hint: {
+    capture: string;
+    question: string;
     mateAvailable: string; mateThreat: string; inCheck: string;
     ourHanging: (ps: string) => string; theirHanging: (ps: string) => string;
     undeveloped: (ps: string) => string; notCastled: string; topIdea: (r: string) => string;
@@ -276,7 +279,7 @@ const PHRASES: Record<Language, Phrases> = {
       check: "it gives check", castles: "it brings the king to safety", develops: "it develops a piece",
       wins: (p) => `it wins material (${p})`, fork: (ps) => `it attacks two pieces at once (${ps})`,
       trades: (p) => `it is a trade — the opponent takes back (${p})`,
-      saves: (p) => `it rescues a threatened piece (${p})`, threatens: (p) => `it attacks a loose piece (${p})`,
+      saves: (p) => `it rescues a threatened piece (${p})`, threatens: (p) => `it threatens a piece (${p})`,
     },
     quiet: "a quiet move that improves the position",
     takeaway: {
@@ -297,6 +300,8 @@ const PHRASES: Record<Language, Phrases> = {
     greatFinds: (n) => `Your recent games have ${n} great or brilliant moves.`,
     trainer: (n, m) => `This exact position is in your opening trainer (missed ${n}×); the right move there is ${m}.`,
     hint: {
+      capture: "it involves a capture",
+      question: "What changes for your pieces after each move you’re considering?",
       mateAvailable: "There is a checkmate for you in this position.",
       mateThreat: "The opponent threatens checkmate on the next move.",
       inCheck: "Your king is in check.",
@@ -325,7 +330,7 @@ const PHRASES: Record<Language, Phrases> = {
       check: "تهدد الملك بكش", castles: "تنقل الملك إلى الأمان", develops: "تطور قطعة",
       wins: (p) => `تكسب قطعًا (${p})`, fork: (ps) => `تهاجم قطعتين في وقت واحد (${ps})`,
       trades: (p) => `تبادل للقطع — يسترد الخصم القطعة (${p})`,
-      saves: (p) => `تنقذ قطعة مهددة (${p})`, threatens: (p) => `تهاجم قطعة ضعيفة الحماية (${p})`,
+      saves: (p) => `تنقذ قطعة مهددة (${p})`, threatens: (p) => `تهدد قطعة (${p})`,
     },
     quiet: "نقلة هادئة تحسن الوضعية",
     takeaway: {
@@ -346,6 +351,8 @@ const PHRASES: Record<Language, Phrases> = {
     greatFinds: (n) => `في مبارياتك الأخيرة ${n} نقلة رائعة أو عبقرية.`,
     trainer: (n, m) => `هذه الوضعية موجودة في مدرب الافتتاحيات لديك (أخطأت فيها ${n} مرة)؛ النقلة الصحيحة هي ${m}.`,
     hint: {
+      capture: "تتضمن أخذ قطعة",
+      question: "كيف تتغير وضعية قطعك بعد كل نقلة تفكر فيها؟",
       mateAvailable: "لديك فرصة كش مات في هذه الوضعية.",
       mateThreat: "يهدد الخصم بكش مات في النقلة التالية.",
       inCheck: "ملكك في وضع كش.",
@@ -375,7 +382,7 @@ const PHRASES: Record<Language, Phrases> = {
       check: "کیش می‌دهد", castles: "شاه را به جای امن می‌برد", develops: "یک مهره را گسترش می‌دهد",
       wins: (p) => `مهره می‌برد (${p})`, fork: (ps) => `هم‌زمان به دو مهره حمله می‌کند (${ps})`,
       trades: (p) => `یک تعویض است — حریف مهره را پس می‌گیرد (${p})`,
-      saves: (p) => `مهرهٔ در خطر را نجات می‌دهد (${p})`, threatens: (p) => `به مهره‌ای که خوب دفاع نشده حمله می‌کند (${p})`,
+      saves: (p) => `مهرهٔ در خطر را نجات می‌دهد (${p})`, threatens: (p) => `مهره‌ای را تهدید می‌کند (${p})`,
     },
     quiet: "حرکتی آرام که موقعیت را بهتر می‌کند",
     takeaway: {
@@ -396,6 +403,8 @@ const PHRASES: Record<Language, Phrases> = {
     greatFinds: (n) => `در بازی‌های اخیرت ${n} حرکت عالی یا درخشان داشته‌ای.`,
     trainer: (n, m) => `همین موقعیت در تمرین‌دهندهٔ گشایش تو هست (${n} بار اشتباه)؛ حرکت درست آنجا ${m} است.`,
     hint: {
+      capture: "شامل گرفتن مهره است",
+      question: "بعد از هر حرکتی که در نظر داری، وضعیت مهره‌هایت چه تغییری می‌کند؟",
       mateAvailable: "در این موقعیت برای تو یک مات وجود دارد.",
       mateThreat: "حریف تهدید می‌کند در حرکت بعد مات کند.",
       inCheck: "شاه تو کیش است.",
@@ -424,7 +433,7 @@ const PHRASES: Record<Language, Phrases> = {
       check: "дава шах", castles: "скрива царя на сигурно", develops: "развива фигура",
       wins: (p) => `печели материал (${p})`, fork: (ps) => `напада две фигури едновременно (${ps})`,
       trades: (p) => `това е размяна — противникът взема обратно (${p})`,
-      saves: (p) => `спасява застрашена фигура (${p})`, threatens: (p) => `напада слабо защитена фигура (${p})`,
+      saves: (p) => `спасява застрашена фигура (${p})`, threatens: (p) => `заплашва фигура (${p})`,
     },
     quiet: "тих ход, който подобрява позицията",
     takeaway: {
@@ -445,6 +454,8 @@ const PHRASES: Record<Language, Phrases> = {
     greatFinds: (n) => `В последните ти партии има ${n} страхотни или брилянтни хода.`,
     trainer: (n, m) => `Тази позиция е в тренажора ти за дебюти (пропусната ${n} пъти); верният ход там е ${m}.`,
     hint: {
+      capture: "включва вземане",
+      question: "Какво се променя за фигурите ти след всеки ход, който обмисляш?",
       mateAvailable: "В тази позиция имаш мат.",
       mateThreat: "Противникът заплашва мат със следващия ход.",
       inCheck: "Царят ти е в шах.",
@@ -473,7 +484,7 @@ const PHRASES: Record<Language, Phrases> = {
       check: "da jaque", castles: "pone al rey a salvo", develops: "desarrolla una pieza",
       wins: (p) => `gana material (${p})`, fork: (ps) => `ataca dos piezas a la vez (${ps})`,
       trades: (p) => `es un cambio: el rival recaptura (${p})`,
-      saves: (p) => `salva una pieza amenazada (${p})`, threatens: (p) => `ataca una pieza mal defendida (${p})`,
+      saves: (p) => `salva una pieza amenazada (${p})`, threatens: (p) => `amenaza una pieza (${p})`,
     },
     quiet: "una jugada tranquila que mejora la posición",
     takeaway: {
@@ -494,6 +505,8 @@ const PHRASES: Record<Language, Phrases> = {
     greatFinds: (n) => `En tus partidas recientes hay ${n} jugadas geniales o brillantes.`,
     trainer: (n, m) => `Esta posición está en tu entrenador de aperturas (fallada ${n} veces); la jugada correcta es ${m}.`,
     hint: {
+      capture: "incluye una captura",
+      question: "¿Qué cambia para tus piezas después de cada jugada que estás considerando?",
       mateAvailable: "En esta posición tienes mate.",
       mateThreat: "El rival amenaza mate en la próxima jugada.",
       inCheck: "Tu rey está en jaque.",
@@ -522,7 +535,7 @@ const PHRASES: Record<Language, Phrases> = {
       check: "er gibt Schach", castles: "er bringt den König in Sicherheit", develops: "er entwickelt eine Figur",
       wins: (p) => `er gewinnt Material (${p})`, fork: (ps) => `er greift zwei Figuren gleichzeitig an (${ps})`,
       trades: (p) => `das ist ein Abtausch — der Gegner schlägt zurück (${p})`,
-      saves: (p) => `er rettet eine bedrohte Figur (${p})`, threatens: (p) => `er greift eine schlecht gedeckte Figur an (${p})`,
+      saves: (p) => `er rettet eine bedrohte Figur (${p})`, threatens: (p) => `er bedroht eine Figur (${p})`,
     },
     quiet: "ein ruhiger Zug, der die Stellung verbessert",
     takeaway: {
@@ -543,6 +556,8 @@ const PHRASES: Record<Language, Phrases> = {
     greatFinds: (n) => `In deinen letzten Partien stehen ${n} großartige oder brillante Züge.`,
     trainer: (n, m) => `Diese Stellung steht in deinem Eröffnungstrainer (${n}× verpasst); richtig ist dort ${m}.`,
     hint: {
+      capture: "er ist ein Schlagzug",
+      question: "Was ändert sich für deine Figuren nach jedem Zug, den du erwägst?",
       mateAvailable: "In dieser Stellung hast du ein Matt.",
       mateThreat: "Der Gegner droht im nächsten Zug Matt.",
       inCheck: "Dein König steht im Schach.",
@@ -571,7 +586,7 @@ const PHRASES: Record<Language, Phrases> = {
       check: "он объявляет шах", castles: "он уводит короля в безопасность", develops: "он развивает фигуру",
       wins: (p) => `он выигрывает материал (${p})`, fork: (ps) => `он нападает сразу на две фигуры (${ps})`,
       trades: (p) => `это размен — соперник берёт обратно (${p})`,
-      saves: (p) => `он спасает фигуру под ударом (${p})`, threatens: (p) => `он нападает на плохо защищённую фигуру (${p})`,
+      saves: (p) => `он спасает фигуру под ударом (${p})`, threatens: (p) => `он угрожает фигуре (${p})`,
     },
     quiet: "спокойный ход, улучшающий позицию",
     takeaway: {
@@ -592,6 +607,8 @@ const PHRASES: Record<Language, Phrases> = {
     greatFinds: (n) => `В твоих последних партиях ${n} ${ruPlural(n, "отличный или блестящий ход", "отличных или блестящих хода", "отличных или блестящих ходов")}.`,
     trainer: (n, m) => `Эта позиция есть в твоём тренажёре дебютов (ошибок: ${n}); правильный ход там — ${m}.`,
     hint: {
+      capture: "он связан со взятием",
+      question: "Что изменится для твоих фигур после каждого хода, который ты рассматриваешь?",
       mateAvailable: "В этой позиции у тебя есть мат.",
       mateThreat: "Соперник угрожает матом следующим ходом.",
       inCheck: "Твоему королю объявлен шах.",
@@ -620,7 +637,7 @@ const PHRASES: Record<Language, Phrases> = {
       check: "il donne échec", castles: "il met le roi à l'abri", develops: "il développe une pièce",
       wins: (p) => `il gagne du matériel (${p})`, fork: (ps) => `il attaque deux pièces à la fois (${ps})`,
       trades: (p) => `c'est un échange : l'adversaire reprend (${p})`,
-      saves: (p) => `il sauve une pièce menacée (${p})`, threatens: (p) => `il attaque une pièce mal défendue (${p})`,
+      saves: (p) => `il sauve une pièce menacée (${p})`, threatens: (p) => `il menace une pièce (${p})`,
     },
     quiet: "un coup tranquille qui améliore la position",
     takeaway: {
@@ -641,6 +658,8 @@ const PHRASES: Record<Language, Phrases> = {
     greatFinds: (n) => `Vos parties récentes comptent ${n} très bons coups ou coups brillants.`,
     trainer: (n, m) => `Cette position est dans votre entraîneur d'ouvertures (manquée ${n} fois) ; le bon coup y est : ${m}.`,
     hint: {
+      capture: "il implique une prise",
+      question: "Qu’est-ce qui change pour vos pièces après chacun des coups que vous envisagez ?",
       mateAvailable: "Il y a un mat pour vous dans cette position.",
       mateThreat: "L'adversaire menace mat au prochain coup.",
       inCheck: "Votre roi est en échec.",
@@ -669,7 +688,7 @@ const PHRASES: Record<Language, Phrases> = {
       check: "він оголошує шах", castles: "він ховає короля в безпечне місце", develops: "він розвиває фігуру",
       wins: (p) => `він виграє матеріал (${p})`, fork: (ps) => `він нападає одразу на дві фігури (${ps})`,
       trades: (p) => `це розмін — суперник забирає назад (${p})`,
-      saves: (p) => `він рятує фігуру під ударом (${p})`, threatens: (p) => `він нападає на слабко захищену фігуру (${p})`,
+      saves: (p) => `він рятує фігуру під ударом (${p})`, threatens: (p) => `він загрожує фігурі (${p})`,
     },
     quiet: "спокійний хід, що покращує позицію",
     takeaway: {
@@ -690,6 +709,8 @@ const PHRASES: Record<Language, Phrases> = {
     greatFinds: (n) => `У твоїх останніх партіях ${n} ${ukPlural(n, "чудовий або блискучий хід", "чудові або блискучі ходи", "чудових або блискучих ходів")}.`,
     trainer: (n, m) => `Ця позиція є у твоєму тренажері дебютів (помилок: ${n}); правильний хід там — ${m}.`,
     hint: {
+      capture: "він передбачає взяття",
+      question: "Що зміниться для твоїх фігур після кожного ходу, який ти розглядаєш?",
       mateAvailable: "У цій позиції ти можеш поставити мат.",
       mateThreat: "Суперник загрожує матом наступним ходом.",
       inCheck: "Твоєму королю оголошено шах.",
@@ -944,6 +965,10 @@ async function explainWith(session: CoachSession, input: ExplainCoachingInput, l
   // move was the opponent's own, that side is the reader.
   const theirMove = view === "opponent";
   const allowsMate = tone === "correct" && !theirMove && !!played?.allowsMate;
+  // "A small inaccuracy" is the grade when the game was lost anyway, but nobody
+  // calls a move small that gets mated. That it was lost is the verdict then.
+  const getsMated = tone === "correct" && input.ownMove && input.classification === "inaccuracy" && cpBefore !== null && cpBefore <= LOST
+    && (allowsMate || (mainReason?.role === "allowed" && mainReason.mateIn !== undefined));
   // What the better move does that this one does not, and what the answer does.
   const merits = tone === "correct" && !isBest && fenAfter && !allowsMate
     ? await sidesOf(session, { fen: input.fen, san: input.played_san, reply: replyLine ?? [], best: betterLine ?? [bestSan], taken: lost?.square }) : { better: [], answer: [], storm: null };
@@ -983,13 +1008,19 @@ async function explainWith(session: CoachSession, input: ExplainCoachingInput, l
     const m = moveMotifs(fen, san);
     // No news when the played move stopped that mate as well.
     if (m && played?.stopsMate) m.stopsMate = false;
+    // A check can put the mate off by one move and leave the threat standing.
+    const answer = m?.stopsMate && /\+$/.test(san) && san === betterLine?.[0] ? playLine(fen, betterLine, 2)[1] : null;
+    const pass = answer && passFen(answer.after);
+    if (m && pass && mateInOne(new Chess(pass))) m.stopsMate = false;
     if (m?.captured && lost?.square === m.captured.square) m.captured = null;
     return moveWithMerit(nat(san, fen), m, reach(fen, san), lang, aud);
   };
 
   const named = (fen: string, san: string, list: Merit[]) => moveWithMerits(nat(san, fen), san.includes("x"), list, lang, aud);
   /** At most two merits, and only strong ones next to the first. */
-  const choose = (list: Merit[], least: number, most = 2) => list.filter((m, i) => m.weight >= (i ? Math.max(least, 58) : least) && !(i && m.kind === "flees")).slice(0, most);
+  const choose = (list: Merit[], least: number, most = 2) => list.filter((m, i) => m.weight >= (i ? Math.max(least, 58) : least) && !(i && m.kind === "flees")
+    // "Stops the king from going to h7" and "cuts it off from h7" are one thing.
+    && !(m.squares[0] && list.slice(0, i).some((n) => n.squares[0] === m.squares[0] && n.pieces[0]?.square === m.pieces[0]?.square))).slice(0, most);
   /** A piece the reason has named already is not news. */
   const news = (list: Merit[], r: Reason | null) => {
     const said = new Set([...(r?.pieces ?? []), ...(r?.how ? [r.how.takes, r.how.hit?.target, r.how.falls?.target] : [])].map((p) => p?.square));
@@ -1057,7 +1088,8 @@ async function explainWith(session: CoachSession, input: ExplainCoachingInput, l
   if (played) {
     if (tone === "correct") {
       const answer = answerFor();
-      if (cpBefore !== null && cpBefore <= LOST) why.push(P.alreadyLost);
+      if (getsMated) { /* the verdict says it */ }
+      else if (cpBefore !== null && cpBefore <= LOST) why.push(P.alreadyLost);
       else if (mainReason?.part && !allowsMate && !answer) why.push(P.partOnly);
       if (allowsMate) why.push(P.allowsMate(nat(played.allowsMate!, fenAfter!)));
       else if (mainReason) {
@@ -1080,9 +1112,14 @@ async function explainWith(session: CoachSession, input: ExplainCoachingInput, l
         // The better move and its reason are one thought, so one sentence.
         if (missed && bestSan) {
           const idea = withResult(betterText(missed.code === "hanging_piece" && ideal.length > missed.line.length ? { ...missed, line: ideal } : missed, nat(bestSan, input.fen), lang, aud, view), "missed", missed);
-          why.push(idea);
           const more = choose(news(merits.better, missed), extraThreshold(missed), 1)[0];
-          if (more && !ends && (!more.pieces.length || more.pieces.some((p) => !idea.includes(p.square)))) why.push(alsoText(more, lang, aud));
+          if (more && !ends && (!more.pieces.length || more.pieces.some((p) => !idea.includes(p.square)))) {
+            // Said with the move itself when something later comes next:
+            // "The move also …" would point at that.
+            const bare = `${TAILS[lang].better} ${nat(bestSan, input.fen)}.`;
+            if (idea.startsWith(`${bare} `)) why.push(`${TAILS[lang].better} ${named(input.fen, bestSan, [more])}.${idea.slice(bare.length)}`);
+            else why.push(idea, alsoText(more, lang, aud));
+          } else why.push(idea);
         }
       }
       // A loose pawn is not the story when the line wins a bishop.
@@ -1155,9 +1192,13 @@ async function explainWith(session: CoachSession, input: ExplainCoachingInput, l
   const kind = guess === "hung_piece" && costsNothing ? null : guess;
   const history: string[] = [];
   let memory: PlayerMemory | null = null;
+  let sameHabit = false;
   if (input.ownMove) {
     memory = playerMemory(input.userId);
-    if (kind && memory.gamesReviewed >= 3 && memory.mistakeGames[kind] >= 2) {
+    sameHabit = memory.habit !== null && mainReason !== null && habitOf(mainReason) === memory.habit.kind;
+    // One name for one habit: the coach says what the Plan page's card says.
+    if (sameHabit) history.push(habitLine(memory.habit!, lang));
+    else if (!memory.habit && kind && memory.gamesReviewed >= 3 && memory.mistakeGames[kind] >= 2) {
       history.push(P.pattern(memory.mistakeGames[kind], memory.gamesReviewed, P.kind[kind]));
     }
     const wp = weakestPhase(memory);
@@ -1180,10 +1221,10 @@ async function explainWith(session: CoachSession, input: ExplainCoachingInput, l
 
   // The rule of thumb belongs to the reason that was given, not to a guess.
   const rule = (): string | null => {
-    if (played?.allowsMate) return aud === "kid" ? habitTip("allowed_mate", lang, aud) : P.takeaway.allowed_mate;
-    if (mainReason?.code === "mate" && aud !== "kid") return P.takeaway[mainReason.role === "allowed" ? "allowed_mate" : "missed_mate"];
-    if ((mainReason?.code === "passed_pawn" || mainReason?.code === "promotion") && positionFeatures(input.fen)?.phase !== "endgame") return runnerTip(lang);
-    if (mainReason?.code === "undeveloped" && positionFeatures(input.fen)?.phase !== "opening") return P.takeaway.positional;
+    if (played?.allowsMate && !sameHabit) return aud === "kid" ? habitTip("allowed_mate", lang, aud) : P.takeaway.allowed_mate;
+    if (mainReason?.code === "mate" && !sameHabit && aud !== "kid") return P.takeaway[mainReason.role === "allowed" ? "allowed_mate" : "missed_mate"];
+    if ((mainReason?.code === "passed_pawn" || mainReason?.code === "promotion") && !sameHabit && positionFeatures(input.fen)?.phase !== "endgame") return runnerTip(lang);
+    if (mainReason?.code === "undeveloped" && !sameHabit && positionFeatures(input.fen)?.phase !== "opening") return P.takeaway.positional;
     if (mainReason) return habitTip(habitOf(mainReason), lang, aud);
     return kind ? P.takeaway[kind] : P.takeaway.positional;
   };
@@ -1191,7 +1232,7 @@ async function explainWith(session: CoachSession, input: ExplainCoachingInput, l
   return {
     facts: {
       tone,
-      verdict: input.classification !== "miss" ? verdictPhrase(input.classification, lang)
+      verdict: getsMated ? bare2(P.alreadyLost) : input.classification !== "miss" ? verdictPhrase(input.classification, lang)
         : cpAfter !== null && cpAfter >= WON ? P.stillWinning : cpBefore !== null && cpBefore < WINNING ? P.goodChance : verdictPhrase(input.classification, lang),
       why,
       // A bare list of moves teaches nothing next to a reason; it stays in the
@@ -1241,31 +1282,50 @@ function whiteCp(line: EngineLine, fen: string): number {
 
 // ─── Hint ───────────────────────────────────────────────────────────────────
 
-export async function hintCoaching(fen: string, userId: number, lang: Language, aud: Audience): Promise<{ facts: Record<string, unknown>; actions: CoachAction[] }> {
+type HintFacts = Record<string, unknown> & {
+  where_to_look?: string[];
+  best_move_idea?: string | null;
+  takeaway?: string | null;
+};
+
+export async function hintCoaching(fen: string, userId: number, lang: Language, aud: Audience): Promise<{ facts: HintFacts; actions: CoachAction[] }> {
   const P = phrases(lang);
   const f = positionFeatures(fen);
   if (!f) return { facts: {}, actions: [] };
+  const board = new Chess(fen);
+  const [lines] = await evaluateCoachPositions([{ fen, n: 1 }]);
+  const best = lines?.[0]?.pv[0];
+  const san = best ? uciToSan(fen, best) : null;
+  const m = san ? moveMotifs(fen, san) : null;
+  // Keep both ends of the engine move out of the clues, including any
+  // hanging piece the move saves or captures.
+  const from = best?.slice(0, 2);
+  const ours = hintTargets(board, f.ourHanging.filter((p) => p.square !== from));
+  const theirs = hintTargets(board, f.theirHanging.filter((p) => p.square !== m?.piece.square));
+  const undeveloped = f.undeveloped.filter((p) => p.square !== from);
   const look: string[] = [];
   if (f.inCheck) look.push(P.hint.inCheck);
   if (f.mateAvailable) look.push(P.hint.mateAvailable);
   if (f.mateThreat) look.push(P.hint.mateThreat);
-  if (f.ourHanging.length) look.push(P.hint.ourHanging(pieceList(f.ourHanging.slice(0, 2), lang, aud)));
-  if (f.theirHanging.length) look.push(P.hint.theirHanging(pieceList(f.theirHanging.slice(0, 2), lang, aud)));
-  if (f.undeveloped.length >= 2) look.push(P.hint.undeveloped(pieceList(f.undeveloped, lang, aud)));
+  if (ours.length) look.push(P.hint.ourHanging(pieceList(ours.slice(0, 2), lang, aud)));
+  if (theirs.length) look.push(P.hint.theirHanging(pieceList(theirs.slice(0, 2), lang, aud)));
+  if (undeveloped.length >= 2) look.push(P.hint.undeveloped(pieceList(undeveloped, lang, aud)));
   if (f.castling === "available" && f.phase !== "endgame" && Number(fen.split(" ")[5] ?? 1) >= 5) look.push(P.hint.notCastled);
 
   // What the best move achieves — never the move itself.
-  const [lines] = await evaluateCoachPositions([{ fen, n: 1 }]);
   let idea: string | null = null;
   let state: string | null = null;
+  if (m) {
+    board.move(m.san);
+    const threatens = hintTargets(board, m.threatens);
+    const fork = hintFork(board, m);
+    const saves = m.saves.filter((p) => ours.some((target) => target.square === p.square));
+    const reasons = moveReasons({ ...m, captured: null, threatens, saves, fork }, lang, aud).filter((r) => r !== P.reasons.mate);
+    if (m.captured) reasons.unshift(P.hint.capture);
+    // Filtering an uncertain tactic can also leave the list empty.
+    if (reasons.length) idea = P.hint.topIdea(reasons.join("; "));
+  }
   if (lines?.[0]) {
-    const san = lines[0].pv[0] ? uciToSan(fen, lines[0].pv[0]) : null;
-    const m = san ? moveMotifs(fen, san) : null;
-    if (m) {
-      // A capture names its target, which gives the move away on its own.
-      const reasons = moveReasons({ ...m, captured: null }, lang, aud).filter((r) => r !== P.reasons.mate);
-      idea = P.hint.topIdea(reasons.length ? reasons.join("; ") : P.quiet);
-    }
     const cp = cpForMover(lines[0]);
     state = evaluationStateNatural(cpToWinPct(cp), lang);
   }
@@ -1275,10 +1335,13 @@ export async function hintCoaching(fen: string, userId: number, lang: Language, 
   const history: string[] = [];
   let topKind: MistakeKind | null = null;
   if (memory.gamesReviewed >= 3) {
-    const [k, n] = (Object.entries(memory.mistakeGames) as [MistakeKind, number][]).sort((a, b) => b[1] - a[1])[0]!;
-    if (n >= 2) {
-      topKind = k;
-      history.push(P.pattern(n, memory.gamesReviewed, P.kind[k]));
+    if (memory.habit) history.push(habitLine(memory.habit, lang));
+    else {
+      const [k, n] = (Object.entries(memory.mistakeGames) as [MistakeKind, number][]).sort((a, b) => b[1] - a[1])[0]!;
+      if (n >= 2) {
+        topKind = k;
+        history.push(P.pattern(n, memory.gamesReviewed, P.kind[k]));
+      }
     }
     const wp = weakestPhase(memory);
     if (wp && wp.weak === f.phase) history.push(P.weakPhase(P.phase[wp.weak], wp.weakAcc, P.phase[wp.best], wp.bestAcc));
@@ -1291,7 +1354,7 @@ export async function hintCoaching(fen: string, userId: number, lang: Language, 
       where_to_look: look,
       best_move_idea: idea,
       player_history: history,
-      takeaway: topKind ? P.takeaway[topKind] : null,
+      takeaway: memory.habit ? habitTip(memory.habit.kind, lang, aud) : topKind ? P.takeaway[topKind] : null,
     },
     actions: [],
   };

@@ -1,6 +1,6 @@
 import { Chess, type Color, type Square } from "chess.js";
 import { Board, PIECE, distance, fileOf, opposite, passFen, playLine, rankFor, squareAt, type Ply } from "./reasons-board.js";
-import { atHome, isPassed, openFile, scope, shield } from "./reasons-position.js";
+import { atHome, isPassed, openFile, reaches, scope, shield } from "./reasons-position.js";
 import { mateInOne, type PieceRef } from "./tactics.js";
 
 // What a move does on the board: what it attacks, saves, stops, opens. Said of
@@ -64,10 +64,15 @@ export function meritsOf(line: Ply[], taken: Square | null = null): Merit[] {
   if (!gone && !castles) {
     const seen = b1.attacks(move.to);
     const targets = b1.pieces(foe).filter((p) => p.type !== "k" && seen.includes(p.square) && b1.legal(move.to, p.square));
-    const real = targets.filter((p) => b1.exchange(move.to, p.square) > 0 && b0.bestExchange(p.square, c) <= 0)
+    // In check nothing can take back: what is attacked has to be loose after
+    // the check is answered too.
+    const answered = move.check && next ? new Board(next.after) : null;
+    const holds = (p: PieceRef) => !answered || answered.get(p.square)?.type !== p.type || answered.get(p.square)?.color !== foe || answered.bestExchange(p.square, c) > 0;
+    const real = targets.filter((p) => holds(p) && b1.exchange(move.to, p.square) > 0 && b0.bestExchange(p.square, c) <= 0)
       .sort((x, y) => PIECE[y.type] - PIECE[x.type]);
     const main = real[0];
-    const two = move.check && main && main.type !== "p" ? [{ type: "k" as const, square: kingAt }, main] : real.filter((p) => p.type !== "p" || main?.type === "p").slice(0, 2);
+    // In a discovered check it is another piece that attacks the king.
+    const two = move.check && seen.includes(kingAt) && main && main.type !== "p" ? [{ type: "k" as const, square: kingAt }, main] : real.filter((p) => p.type !== "p" || main?.type === "p").slice(0, 2);
     const safe = b1.bestExchange(move.to, foe) <= 0;
     for (const p of targets) {
       const pin = b1.pin(p.square);
@@ -106,18 +111,22 @@ export function meritsOf(line: Ply[], taken: Square | null = null): Merit[] {
   // one attacker more.
   if (!move.check && !gone) {
     const loose = b1.pieces(foe).find((p) => p.type !== "k" && !out.some((m) => m.pieces.some((q) => q.square === p.square) && m.weight > 40)
-      && b0.get(p.square)?.type === p.type && b0.bestExchange(p.square, c) <= 0 && b1.bestExchange(p.square, c) > 0 && (p.type !== "p" || falls(p.square, c, 5) > 0));
+      && b0.get(p.square)?.type === p.type && (!b0.inCheck(c) || move.captured) && b0.bestExchange(p.square, c) <= 0
+      // Two rooks for the queen is a trade, not a rook won.
+      && b1.bestExchange(p.square, c) >= (p.type === "p" ? 1 : 2) && (p.type !== "p" || falls(p.square, c, 5) > 0));
     if (loose) add("aims", loose.type === "p" ? 58 : 72 + PIECE[loose.type], [loose]);
   }
   // An enemy piece that had a way out and has none now, and pays for it.
   for (const p of b1.pieces(foe)) {
-    if (p.type === "p" || p.type === "k" || move.check) continue;
+    if (p.type === "p" || p.type === "k" || move.check || gone) continue;
     if (b1.safeMoves(p.square).length || !b0.safeMoves(p.square).length) continue;
     const i = falls(p.square, c, 10);
     const attacked = b1.bestExchange(p.square, c) > 0;
     // It may also sell itself for less, right where it stands or next door.
-    const sold = line.findIndex((q, j) => j <= 7 && q.color === foe && q.from === p.square && !!q.captured && PIECE[q.captured] < PIECE[p.type] && line[j + 1]?.capturedOn === q.to);
-    if (attacked || (i > 0 && !(line[i + 1]?.capturedOn === line[i]!.to && PIECE[line[i]!.piece] >= PIECE[p.type])) || sold > 0) add("cages", 84, [p]);
+    // Only under attack: otherwise it was free to stay, and the sale is a sacrifice.
+    const sold = !b1.attackers(p.square, c).length ? -1 : line.findIndex((q, j) => j <= 7 && q.color === foe && q.from === p.square && !!q.captured && PIECE[q.captured] < PIECE[p.type] && line[j + 1]?.capturedOn === q.to);
+    // A piece that is never touched where it stands was not caged there.
+    if (attacked || (i > 0 && line[i]!.to === p.square && !(line[i + 1]?.capturedOn === line[i]!.to && PIECE[line[i]!.piece] >= PIECE[p.type])) || sold > 0) add("cages", 84, [p]);
   }
 
   // ── What it protects ──
@@ -126,7 +135,10 @@ export function meritsOf(line: Ply[], taken: Square | null = null): Merit[] {
     if (p.type === "k" || b0.inCheck(c)) continue;
     const now = p.square === move.from ? move.to : p.square;
     if (b1.get(now)?.color !== c) continue;
-    const [was, is] = [lossOf(b0, p.square), lossOf(b1, now)];
+    // In check nothing else can be taken: what counts is how it stands after.
+    const calm = move.check && next ? new Board(next.after) : b1;
+    if (calm.get(now)?.color !== c) continue;
+    const [was, is] = [lossOf(b0, p.square), lossOf(calm, now)];
     if (was > 0 && is <= 0) {
       // Safe has to mean that it stays, not that it goes one move later.
       const j = falls(now, foe, 5);
@@ -142,21 +154,29 @@ export function meritsOf(line: Ply[], taken: Square | null = null): Merit[] {
   // ── The other king ──
   if (!endgame && next) {
     const cover = shield(b0, foe);
-    if (next.piece === "k" && rankFor(next.to, foe) >= 2 && b1.pieces(c).some((p) => p.type === "q" || p.type === "r")) add("pulls", 74, [{ type: "k", square: next.from }], [next.to]);
+    // Only a check, or a piece offered to it, pulls a king anywhere.
+    if (next.piece === "k" && (move.check || next.capturedOn === move.to) && rankFor(next.to, foe) >= 2 && b1.pieces(c).some((p) => p.type === "q" || p.type === "r")) add("pulls", 74, [{ type: "k", square: next.from }], [next.to]);
     else if (cover.length && kingOnWing(kingAt)) {
       if (move.capturedOn && cover.includes(move.capturedOn)) add("strips", 58, [{ type: "k", square: kingAt }]);
       else if (move.captured && next.capturedOn === move.to && next.piece === "p" && cover.includes(next.from)) add("strips", 60, [{ type: "k", square: kingAt }]);
     }
   }
 
-  if (next?.piece === "k" && !next.san.startsWith("O-O") && b1.pieces(c).some((p) => p.type === "q") && rights(next.before, foe) && !rights(next.after, foe)) add("uncastles", 62, [{ type: "k", square: next.from }]);
+  // A king that walks off, or takes back where another piece could, gave the
+  // right away itself.
+  const onlyKing = () => {
+    const replies = new Chess(move.after).moves({ verbose: true });
+    return (move.check ? replies : replies.filter((m) => m.to === move.to)).every((m) => m.piece === "k");
+  };
+  if (next?.piece === "k" && !next.san.startsWith("O-O") && (move.check || next.capturedOn === move.to) && onlyKing() && b1.pieces(c).some((p) => p.type === "q") && rights(next.before, foe) && !rights(next.after, foe)) add("uncastles", 62, [{ type: "k", square: next.from }]);
   // A capture that nothing answers.
   if (move.captured && move.to !== taken && !gone && !line.slice(1, 6).some((p) => p.color === foe && p.captured)
     && b0.exchange(move.from, move.capturedOn!) >= PIECE[move.captured]) add("free", 66);
   if (!gone && !castles && minorOrMore(move.piece) && !endgame && !out.some((m) => m.pieces[0]?.type === "k")) {
     const ring = b1.attacks(kingAt).filter((s) => b1.get(s)?.color !== foe && !b1.attackers(s, foe).some((q) => b1.get(q)!.type === "p"));
     const [now, was] = [ring.filter((s) => b1.attacks(move.to).includes(s)).length, ring.filter((s) => b0.attacks(move.from).includes(s)).length];
-    if (now > was) add("eyes", 42, [{ type: "k", square: kingAt }]);
+    // "The squares next to the king" has to be more than one.
+    if (now > was && now >= 2) add("eyes", 42, [{ type: "k", square: kingAt }]);
   }
 
   // ── Where the pieces go ──
@@ -196,7 +216,7 @@ export function meritsOf(line: Ply[], taken: Square | null = null): Merit[] {
     }
     if (move.piece !== "p" && !move.captured) {
       const up = scope(b1, move.to) - scope(b0, move.from);
-      if (up >= 3) add("more", 28 + Math.min(10, up));
+      if (up >= 3 && reaches(b1, move.to) > reaches(b0, move.from)) add("more", 28 + Math.min(10, up));
     }
   }
 
@@ -233,8 +253,11 @@ export function meritsOf(line: Ply[], taken: Square | null = null): Merit[] {
     const pawnsOn = (b: Board, f: number) => b.pieces(c).filter((p) => p.type === "p" && fileOf(p.square) === f).length;
     const later = line.slice(0, 5).filter((p) => !p.captured || p.settled).at(-1);
     const b2 = later ? new Board(later.after) : b1;
+    const soon = new Board((next?.capturedOn === move.to ? next : move).after);
     for (const f of new Set([fileOf(move.from), fileOf(move.to)])) {
-      if (!pawnsOn(b0, f) || pawnsOn(b2, f)) continue;
+      // Open means open: with a pawn of theirs on it nothing gets through, and
+      // the pawn must be gone at once, not after five more moves.
+      if (!pawnsOn(b0, f) || !openFile(b2, f) || !openFile(soon, f)) continue;
       // Only a pawn that takes its way off the file opens it: one that the
       // opponent takes there is lost, and a piece that lands there shuts it.
       if (!line.slice(0, 5).some((p) => p.color === c && p.piece === "p" && fileOf(p.from) === f && fileOf(p.to) !== f)) continue;
@@ -298,6 +321,8 @@ function meetsAttack(played: Ply[], better: Ply[]): Merit[] {
   for (const target of before.pieces(best.color)) {
     const s = target.square;
     if (target.type === "k" || played[0]?.from === s || best.from === s || target.type === "p") continue;
+    // Castling takes the rook along.
+    if (after.get(s)?.type !== target.type || after.get(s)?.color !== best.color) continue;
     if (before.attacks(best.from).includes(s) || !after.attacks(best.to).includes(s) || !after.legal(best.to, s)) continue;
     if (!attacked.attacks(reply.to).includes(s) || !attacked.legal(reply.to, s) || before.bestExchange(s, reply.color) > 0) continue;
     if (attacked.exchange(reply.to, s) <= 0 && played[2]?.from !== s) continue;
@@ -306,6 +331,13 @@ function meetsAttack(played: Ply[], better: Ply[]): Merit[] {
   }
   return out;
 }
+
+/** Whether the move put a new guard on the square. Taking or blocking the
+ *  attacker saves the piece there, but protects nothing. */
+const guardsNow = (b0: Board, b1: Board, s: Square, c: Color): boolean => {
+  const old = b0.attackers(s, c);
+  return b1.attackers(s, c).some((x) => !old.includes(x));
+};
 
 /** What the better move keeps the opponent from doing, out of what the
  *  opponent does after the played one. `idle` is the opponent's line when the
@@ -347,7 +379,11 @@ export function barred(played: Ply[], better: Ply[], idle: Ply[]): Merit[] {
     if (!stopped) continue;
     const meant = idle.slice(0, 4).some((p) => p.color === foe && p.piece === r.piece && p.to === r.to);
     const w = best.capturedOn === from ? 43 : (meant ? 78 : i === 1 ? 56 : 40) + (r.check ? 8 : 0) - (i - 1) * 2;
-    if (r.capturedOn && b1.get(r.capturedOn)?.color === mover) out.push({ kind: "guards", weight: w, pieces: [{ type: r.captured!, square: r.capturedOn }], squares: [] });
+    if (r.capturedOn && b1.get(r.capturedOn)?.color === mover) {
+      // A piece that could only be traded needs no saving.
+      const kind = guardsNow(b0, b1, r.capturedOn, mover) ? "guards" as const : price(b0) < 0 ? "saves" as const : null;
+      if (kind) out.push({ kind, weight: w, pieces: [{ type: r.captured!, square: r.capturedOn }], squares: [] });
+    }
     else if (!r.captured) out.push({ kind: "bars", weight: w, pieces: [{ type: r.piece, square: from }], squares: [r.to] });
   }
   return out;

@@ -1,7 +1,7 @@
 import type { Color, PieceSymbol, Square } from "chess.js";
 import { Board, PIECE, atRest, believable, pawnsLoose, opposite, passFen, playLine, rankFor, type Ply } from "./reasons-board.js";
 import type { Reason, ReasonInput } from "./reasons-types.js";
-import { netCaptures } from "./story.js";
+import { netCaptures, sameCount, wholeCount } from "./story.js";
 import type { PieceRef } from "./tactics.js";
 
 // Reasons that an engine line proves on its own: mate, and material that is
@@ -214,7 +214,11 @@ export function mechanism(plies: Ply[], k: number): Mechanism | null {
       return { code: "defender_taken", at: j, by: { type: p.piece, square: p.from }, pieces: [victim, { type: p.captured, square: p.capturedOn }], squares: [p.capturedOn] };
     }
     const r = plies[j + 1]!;
-    if ((p.check || (p.captured && r.to === p.to)) && before.attacks(r.from).includes(victim.square) && !new Board(r.after).attacks(r.to).includes(victim.square)) {
+    if ((p.check || (p.captured && r.to === p.to)) && before.attacks(r.from).includes(victim.square) && !new Board(r.after).attacks(r.to).includes(victim.square)
+      // A king that could step aside and still guard it did not have to stop.
+      && !(p.check && r.to !== p.to && couldStayOn(p.after, r.from, victim.square))
+      // With another guard still there, the one that left had no second job.
+      && new Board(r.after).bestExchange(victim.square, winner) > 0) {
       return { ...(p.captured && r.to === p.to ? {} : { forced: true as const }), code: "overloaded_defender", at: j, by: { type: p.piece, square: p.from }, pieces: [victim, { type: r.piece, square: r.from }], squares: [p.to] };
     }
   }
@@ -255,7 +259,10 @@ function whyLoose(input: ReasonInput, played: Ply, hit: Ply): Mechanism {
   const before = new Board(input.fen);
   const now = before.get(victim.square);
   if (!now || now.color === winner) return { ...base, code: "hanging_piece" };
-  if (before.bestExchange(victim.square, winner) > 0) {
+  // Another piece could take there already, but this one could not: then the
+  // threat "still" there is not the one that is carried out.
+  const could = before.attacks(hit.from).includes(victim.square) ? before.exchange(hit.from, victim.square) : before.bestExchange(victim.square, winner);
+  if (could > 0) {
     // In check the player had no free choice, so "you ignored it" is unfair.
     return { ...base, code: before.inCheck(opposite(winner)) ? "hanging_piece" : "ignored_threat" };
   }
@@ -346,7 +353,11 @@ function materialReason(
   const supplied = role === "allowed" ? 1 + (input.replyPv?.length ?? 0) : input.bestPv?.length ?? 0;
   const finish = all[Math.min(supplied, all.length) - 1];
   if (finish && supplied > end + 1 && ((finish.lead - plies[end]!.lead) * sign < 0 || (finish.captured && !finish.settled))) settled = -1;
-  const common = { role, line: line.map((p) => p.san), gain, proof: "line" as const, mover, ...(settled >= 0 ? { won, paid } : {}) };
+  // Who ends up with what is counted over the whole line the engine gave, and
+  // left out when that is not certain or says something else.
+  const whole = wholeCount(input.fen, role === "allowed" ? [input.san, ...(input.replyPv ?? [])] : input.bestPv ?? [], winner);
+  const counted = settled >= 0 && whole && whole.won.length && sum(whole.won) - sum(whole.paid) >= 1 ? { won: whole.won, paid: whole.paid, ...(sameCount(whole, { won, paid }) ? {} : { far: true as const }) } : {};
+  const common: Pick<Reason, "role" | "line" | "gain" | "proof" | "mover" | "won" | "paid" | "far"> = { role, line: line.map((p) => p.san), gain, proof: "line", mover, ...counted };
 
   // What falls at once leads, even when a pawn queens ten moves later.
   const now = line[0]!;
@@ -357,7 +368,7 @@ function materialReason(
     // What the played move had taken there is part of the count.
     const balance = (p: Ply, n: number) => {
       const [w, l] = netCaptures([p.captured!], [...(back ? [plies[0]!.captured!] : []), ...(n < PIECE[p.captured!] ? [p.piece] : [])]);
-      return { won: w, paid: l };
+      return whole && sameCount(whole, { won: w, paid: l }) ? { won: w, paid: l } : {};
     };
     if (net - back >= 2) return { ...common, ...whyLoose(input, plies[0]!, now), ...balance(now, net) };
   }
@@ -427,10 +438,12 @@ function materialReason(
   // what falls ten moves later belongs to another story.
   if (how?.code === "bad_capture" && k === 0) {
     const [w, l] = swap();
-    if (sum(w) - sum(l) <= gain + 1) { common.won = w; common.paid = l; }
+    if (sum(w) - sum(l) <= gain + 1 && whole && sameCount(whole, { won: w, paid: l })) { common.won = w; common.paid = l; delete common.far; }
   }
   if (!how && k === 0 && role === "allowed" && plies[0]!.captured && line[0]!.capturedOn === plies[0]!.to) return null;
   const hit = line[k]!;
+  // A gain that only a guessed capture brings proves nothing (see playLine).
+  if (offset + k >= supplied) return null;
   // Both moves take there, so taking is not what was missed.
   if (role === "missed" && k === 0 && playLine(input.fen, [input.san], 1)[0]?.capturedOn === hit.capturedOn) return null;
 
@@ -454,6 +467,12 @@ function materialReason(
   };
 }
 
+/** Whether the piece has a legal move after which it still guards the square. */
+function couldStayOn(fen: string, from: Square, guarded: Square): boolean {
+  const b = new Board(fen);
+  return b.moves(from).some((s) => b.with(from, s, () => b.attacks(s).includes(guarded)));
+}
+
 /** The first move of a winning line and what it attacks, for a win that has no
  *  name such as a fork: the player should see where it begins. */
 function beginning(line: Ply[], k: number, winner: Color, victim: PieceRef): NonNullable<Reason["how"]> {
@@ -467,7 +486,12 @@ function beginning(line: Ply[], k: number, winner: Color, victim: PieceRef): Non
   const taken = (t: { type: PieceSymbol; square: Square }) => line.some((q) => q.color === winner && q.captured === t.type && q.capturedOn === t.square);
   // An attack left in place is no explanation for the first move of a
   // longer combination, even if a later exchange wins material.
-  const loose = gone ? [] : b.loose(opposite(winner)).filter((t) =>
+  // While the king is in check nothing else can take back, so a guarded piece
+  // looks loose. Ask again once the check is answered.
+  const answered = p.check && line[1] ? new Board(line[1].after) : null;
+  const holds = (t: { type: PieceSymbol; square: Square }) => !answered || answered.get(t.square)?.type !== t.type
+    || answered.get(t.square)?.color === winner || answered.bestExchange(t.square, winner) > 0;
+  const loose = gone ? [] : b.loose(opposite(winner)).filter((t) => holds(t) &&
     (t.type !== "p" || t.square === victim.square || taken(t)) && before.bestExchange(t.square, winner) === 0);
   const target = loose.find((t) => t.square === victim.square) ?? loose[0];
   const from = target && b.attackers(target.square, winner).filter((s) => b.legal(s, target.square) && b.exchange(s, target.square) > 0)

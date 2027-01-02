@@ -70,10 +70,15 @@ export function ratingOf(userId: number, now = Date.now()): { rating: number; rd
  *  possible (a random one of those within the smallest window that has any),
  *  optionally only of one theme. Null once you've tried every one. */
 export function nextPuzzle(userId: number, theme: string | null, rng = Math.random): TacticsPuzzle | null {
+  const tags = theme ? THEME_FILTERS[theme] : null;
+  return nextPuzzleWhere(userId, (p) => !tags || p.themes.some((t) => tags.includes(t)), rng);
+}
+
+/** The same for any choice of puzzles (the habit drill, coach/habits-drill.ts). */
+export function nextPuzzleWhere(userId: number, fits: (p: TacticsPuzzle) => boolean, rng = Math.random): TacticsPuzzle | null {
   const tried = new Set((db.prepare('SELECT puzzle_id FROM tactics_attempts WHERE user_id = ?').all(userId) as { puzzle_id: string }[])
     .map((r) => r.puzzle_id));
-  const tags = theme ? THEME_FILTERS[theme] : null;
-  const pool = allPuzzles().filter((p) => !tried.has(p.id) && (!tags || p.themes.some((t) => tags.includes(t))));
+  const pool = allPuzzles().filter((p) => !tried.has(p.id) && fits(p));
   if (pool.length === 0) return null;
   const { rating } = ratingOf(userId);
   for (let window = 75; ; window *= 2) {
@@ -155,8 +160,9 @@ export interface AttemptResult {
 
 /** Record your first try at a puzzle and update your rating. Null for a
  *  puzzle that doesn't exist. With `daily` (a calendar day) the try is also
- *  that day's puzzle of the day — if it really is that day's puzzle. */
-export function recordAttempt(userId: number, puzzleId: string, solved: boolean, daily: string | null = null): AttemptResult | null {
+ *  that day's puzzle of the day — if it really is that day's puzzle. With
+ *  `drill` (a calendar day) it counts as a step of that day's habit drill. */
+export function recordAttempt(userId: number, puzzleId: string, solved: boolean, daily: string | null = null, drill: string | null = null): AttemptResult | null {
   const puzzle = puzzleById(puzzleId);
   if (!puzzle) return null;
   const dailyOn = daily && dailyPuzzle(userId, daily)?.id === puzzleId ? daily : null;
@@ -174,8 +180,8 @@ export function recordAttempt(userId: number, puzzleId: string, solved: boolean,
     score: solved ? 1 : 0,
   });
   db.transaction(() => {
-    db.prepare('INSERT INTO tactics_attempts (user_id, puzzle_id, solved, rating_before, rating_after, daily_on) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(userId, puzzleId, solved ? 1 : 0, before.rating, next.newR, dailyOn);
+    db.prepare('INSERT INTO tactics_attempts (user_id, puzzle_id, solved, rating_before, rating_after, daily_on, drill_on) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(userId, puzzleId, solved ? 1 : 0, before.rating, next.newR, dailyOn, drill);
     db.prepare(`
       INSERT INTO tactics_ratings (user_id, rating, rd, best, updated_at) VALUES (@user, @rating, @rd, @best, datetime('now'))
       ON CONFLICT(user_id) DO UPDATE SET rating = @rating, rd = @rd, best = @best, updated_at = datetime('now')

@@ -1,12 +1,10 @@
-import { Chess } from "chess.js";
 import type { Audience, Language } from "../types.js";
 import { deForm, frForm, pieceNames, ruForm, ruPlural, ukForm, ukPlural } from "./locales.js";
-import { sanToNatural } from "./moves.js";
 
 /** Natural-language label for a win-percentage value, from the player's
  *  perspective. Gives small models a concrete word to anchor on instead of
  *  reaching for trained chess prose. */
-type EvalStateKey =
+export type EvalStateKey =
   | "winning"
   | "clearly_better"
   | "slightly_better"
@@ -15,7 +13,7 @@ type EvalStateKey =
   | "clearly_worse"
   | "losing";
 
-function getEvalStateKey(winPctPlayer: number): EvalStateKey {
+export function getEvalStateKey(winPctPlayer: number): EvalStateKey {
   if (winPctPlayer >= 90) return "winning";
   if (winPctPlayer >= 70) return "clearly_better";
   if (winPctPlayer >= 58) return "slightly_better";
@@ -367,61 +365,4 @@ export function materialBalanceNatural(
     return ahead ? `${label} بیشتر داری` : `${label} کمتر داری`;
   }
   return ahead ? `you are up a ${pieceLabel}` : `you are down a ${pieceLabel}`;
-}
-
-export function parseMoveDetail(
-  san: string,
-  fenBefore: string,
-  language: Language,
-  audience: Audience,
-) {
-  try {
-    const c = new Chess(fenBefore);
-    const m = c.move(san, { strict: false });
-    if (!m)
-      return {
-        natural: san,
-        is_capture: false,
-        captured_piece: null as string | null,
-        is_check: san.endsWith("+"),
-        is_castle: false as false | "short" | "long",
-        is_promotion: null as string | null,
-        from_sq: "",
-        to_sq: "",
-      };
-    const flags = m.flags ?? "";
-    const isCastle: "short" | "long" | false = flags.includes("k")
-      ? "short"
-      : flags.includes("q")
-        ? "long"
-        : false;
-    const names = pieceNames(language, audience);
-    const captured = m.captured
-      ? (names[m.captured.toUpperCase()] ?? null)
-      : null;
-    const promotion = m.promotion
-      ? (names[m.promotion.toUpperCase()] ?? null)
-      : null;
-    return {
-      natural: sanToNatural(san, fenBefore, language, audience),
-      is_capture: Boolean(m.captured),
-      captured_piece: captured,
-      is_check: san.endsWith("+") || san.endsWith("#"),
-      is_castle: isCastle,
-      is_promotion: promotion,
-      from_sq: m.from,
-      to_sq: m.to,
-    };
-  } catch {
-    return {
-      natural: san,
-      is_capture: false,
-      captured_piece: null,
-      is_check: false,
-      is_castle: false as false,
-      is_promotion: null,
-      from_sq: "",
-      to_sq: "",
-    };
-  }
 }

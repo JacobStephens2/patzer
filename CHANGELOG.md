@@ -6,6 +6,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: the Coach checks what it says, and says why
+
+- **A real reason for quiet mistakes.** "The pieces are traded evenly, your position is then slightly worse" told nobody anything. The Coach now looks for the cause: the fork two moves later, the piece that had two jobs, the defender that left, the capture that was missed, the move the better one would have stopped. When it cannot prove one, it says so instead of guessing.
+- **Every sentence is checked against the board.** What the AI model writes in explanations, hints, follow-ups and Game Reviews is compared with the position and the engine's lines before you see it. A sentence that does not hold is replaced by one that does, in all nine languages, with any model, including a small local one. Hints now appear in one piece instead of word by word, because they are checked first.
+- **Wins and losses are counted once the pieces settle**, so a queen traded for a rook and a knight is no longer called winning a queen, and a chance that was only slightly better is no longer called a missed win.
+- Saved Game Reviews are rewritten the next time you open them.
+
+### Added: one habit to work on
+
+- **Improvement plan** picks one of your costliest mistakes lately, shows a position from your own game, and gives a short daily drill made from your own positions first. After more games it shows how often the mistake happened before and since. It works without an AI model.
+- It only says a habit is fixed when the games really show it; otherwise you see the plain counts.
+- For admins: the first visit after the update reads each player's analyzed games once. `server/scripts/habit-report.ts` and `habit-levels.ts` show how the habits and the usual rates were measured.
+
+### Fixed: paying for Coach answers nobody saw
+
+- In Play, the server asked the AI model for a comment after every mistake and sent it in a message the browser never read. That call is gone.
+- The opponent's reply no longer throws away the explanation being written and asks for it again, and moving on from an explanation now stops the model.
+- An explanation you have already seen is shown again without a new call.
+- A slow answer no longer fails behind a reverse proxy that closes quiet connections.
+
 ### Changed
 
 - The coach compares the played move with the better line in all nine languages. It can now show which pawn break a move contests, why attacking a pinned piece works, and where a rook cuts off the king. (#20)
@@ -13,6 +33,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Visitors can request an invite from the login page when signup is invite-only or closed and email delivery is configured. Requests go to `INVITE_REQUEST_EMAIL` or to admins with email addresses. (#13)
+
+### Fixed
+
+- Coach hints check whether a loose piece can be taken safely, no longer call a guarded piece loose, and describe captures without naming the target in all nine languages. (#19)
+- The Coach counts who won what to the end of the engine's line, and leaves the count out when the line breaks off in the middle of an exchange. Before, it could name a piece that is won back two moves later. (#27)
+- The Coach no longer says that a move protects a piece when it only takes the attacker, threatens a piece that is guarded again once a check is answered, opens a file that still has a pawn on it, or takes a pawn "on" an empty square when it captures en passant. A move that allows checkmate in a lost game is no longer called a small inaccuracy. (#27)
+- An AI model that tells the opponent's best answer as the move you should have played is corrected, in all nine languages. (#27)
 
 ## [7.37.1] — 2026-12-25
 

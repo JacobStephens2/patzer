@@ -913,7 +913,9 @@
       "comesBack": "Pas du premier coup, donc ce puzzle revient demain.",
       "solution": "Solution :",
       "playedArrow": "Flèche rouge : le coup que vous avez joué dans la partie ({{played}})",
-      "coachTitle": "Pourquoi {{best}} est meilleur que {{played}}"
+      "coachTitle": "Pourquoi {{best}} est meilleur que {{played}}",
+      "comesBackIn_one": "Résolu ! Il revient dans {{count}} jour, pour voir si c'est acquis.",
+      "comesBackIn_other": "Résolu ! Il revient dans {{count}} jours, pour voir si c'est acquis."
     },
     "tabs": {
       "mine": "De vos parties",
@@ -1008,6 +1010,16 @@
       "legendCastle": "O-O est le petit roque, O-O-O le grand roque.",
       "legendPromo": "=Q est une promotion : e8=Q.",
       "legendDisambig": "Si deux pièces identiques peuvent aller sur la case, on ajoute la colonne ou la rangée de départ : Nbd2, R1e2."
+    },
+    "habit": {
+      "progress": "{{done}} sur {{size}} aujourd'hui",
+      "extra": "Il ne reste plus de position à vous pour aujourd'hui : voici un puzzle sur la même idée.",
+      "extraMixed": "Il ne reste plus de position à vous pour aujourd'hui : voici un puzzle varié.",
+      "doneTitle": "Fini pour aujourd'hui !",
+      "doneText": "Les positions ratées reviennent demain, les réussies dans quelques jours. L'habitude se mesure dans vos vraies parties.",
+      "back": "Retour au plan",
+      "more": "Encore une",
+      "noHabit": "Il n'y a pas encore d'habitude à travailler."
     }
   },
   "learn": {
@@ -1366,6 +1378,36 @@
       "win_streak": {
         "title": "Obtenir une série de {{target}} victoires",
         "description": "Enchaînez trois victoires pour consolider votre forme."
+      }
+    },
+    "habit": {
+      "label": "Parmi vos erreurs récentes les plus coûteuses",
+      "reading_one": "Lecture de vos parties… encore {{count}}",
+      "reading_other": "Lecture de vos parties… encore {{count}}",
+      "collectingTitle": "Vous saurez bientôt quoi travailler",
+      "collectingText": "Avec {{needed}} parties analysées, le coach voit quelles erreurs vous ont coûté cher ces derniers temps. Vous travaillerez ensuite l'une d'elles.",
+      "collected": "{{games}} parties analysées sur {{needed}}",
+      "analyze": "Analyser des parties",
+      "noneTitle": "Aucune habitude ne ressort pour l'instant",
+      "noneText": "Aucun type d'erreur ne revient sans cesse dans vos {{games}} dernières parties. Le coach continue d'observer.",
+      "before": "Avant",
+      "since": "Depuis",
+      "per10": "{{n}} en 10 parties",
+      "tooEarly": "trop tôt pour le dire",
+      "gameOf": "{{games}} parties sur {{of}}",
+      "goal": "Objectif : {{n}}",
+      "counts": "Compté : {{after}} maintenant (parties : {{games}}), {{before}} avant (parties : {{beforeGames}}).",
+      "countsBefore": "Compté : {{before}} (parties : {{beforeGames}}).",
+      "example": "Dans votre partie contre {{name}}",
+      "exampleNoName": "Dans l'une de vos parties",
+      "played": "Vous avez joué {{move}}.",
+      "open": "Voir dans la partie",
+      "start": "Commencer l'exercice du jour",
+      "continue": "Continuer l'exercice ({{done}} sur {{size}})",
+      "again": "Fini pour aujourd'hui. Continuer ?",
+      "last": {
+        "fixed": "Votre dernière habitude, « {{name}} », est corrigée : de {{before}} à {{after}} en 10 parties.",
+        "open": "La dernière fois, vous avez travaillé « {{name}} » : {{before}} avant, {{after}} après, en 10 parties. Compté : {{beforeTimes}} (parties : {{beforeGames}}), puis {{afterTimes}} (parties : {{afterGames}})."
       }
     }
   },

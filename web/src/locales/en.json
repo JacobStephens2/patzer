@@ -913,7 +913,9 @@
       "comesBack": "Not at the first try, so this puzzle comes back tomorrow.",
       "solution": "Solution:",
       "playedArrow": "Red arrow: the move you played in the game ({{played}})",
-      "coachTitle": "Why {{best}} is better than {{played}}"
+      "coachTitle": "Why {{best}} is better than {{played}}",
+      "comesBackIn_one": "Solved! It comes back in {{count}} day, to see if it stuck.",
+      "comesBackIn_other": "Solved! It comes back in {{count}} days, to see if it stuck."
     },
     "tabs": {
       "mine": "From your games",
@@ -1008,6 +1010,16 @@
       "legendCastle": "O-O is castling short, O-O-O is castling long.",
       "legendPromo": "=Q is a promotion: e8=Q.",
       "legendDisambig": "When two of the same piece could go there, add the file or rank it came from: Nbd2, R1e2."
+    },
+    "habit": {
+      "progress": "{{done}} of {{size}} today",
+      "extra": "None of your own positions is left for today, so here is a puzzle on the same idea.",
+      "extraMixed": "None of your own positions is left for today, so here is a mixed puzzle.",
+      "doneTitle": "Done for today!",
+      "doneText": "Positions you missed come back tomorrow, the ones you solved in a few days. The habit is measured in your real games.",
+      "back": "Back to the plan",
+      "more": "One more",
+      "noHabit": "There is no habit to drill yet."
     }
   },
   "learn": {
@@ -1366,6 +1378,36 @@
       "win_streak": {
         "title": "Get a {{target}}-game win streak",
         "description": "Stack three wins in a row to lock in your form."
+      }
+    },
+    "habit": {
+      "label": "Among your costliest mistakes lately",
+      "reading_one": "Reading your games … {{count}} to go",
+      "reading_other": "Reading your games … {{count}} to go",
+      "collectingTitle": "Soon you'll know what to work on",
+      "collectingText": "With {{needed}} analyzed games the coach can see which mistakes cost you a lot lately. You then work on one of them.",
+      "collected": "{{games}} of {{needed}} analyzed games",
+      "analyze": "Analyze games",
+      "noneTitle": "No habit stands out right now",
+      "noneText": "No single kind of mistake keeps coming back in your last {{games}} games. The coach keeps watching.",
+      "before": "Before",
+      "since": "Since then",
+      "per10": "{{n}} in 10 games",
+      "tooEarly": "too early to tell",
+      "gameOf": "{{games}} of {{of}} games",
+      "goal": "Goal: {{n}}",
+      "counts": "Counted: now {{after}} (games: {{games}}), before {{before}} (games: {{beforeGames}}).",
+      "countsBefore": "Counted: {{before}} (games: {{beforeGames}}).",
+      "example": "From your game against {{name}}",
+      "exampleNoName": "From one of your games",
+      "played": "You played {{move}}.",
+      "open": "See it in the game",
+      "start": "Start today's drill",
+      "continue": "Go on with the drill ({{done}} of {{size}})",
+      "again": "Done for today. Practice more?",
+      "last": {
+        "fixed": "Your last habit, {{name}}, is fixed: from {{before}} down to {{after}} in 10 games.",
+        "open": "Last time you worked on “{{name}}”: {{before}} in 10 games before, {{after}} after that. Counted: {{beforeTimes}} (games: {{beforeGames}}), then {{afterTimes}} (games: {{afterGames}})."
       }
     }
   },

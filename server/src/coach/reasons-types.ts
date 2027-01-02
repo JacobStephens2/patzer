@@ -66,6 +66,8 @@ export interface Reason {
   won?: PieceSymbol[];
   /** What the winning side gave back for it. */
   paid?: PieceSymbol[];
+  /** That is how the whole line ends, and not yet where the reason leaves off. */
+  far?: true;
   /** The opponent could already do this before the move: it was a threat, and the move did not meet it. */
   standing?: boolean;
   /** Full moves until mate, for `mate` and `back_rank`. */

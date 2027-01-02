@@ -66,42 +66,53 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+const texts = (script: { text: string }[]) => script.map((l) => l.text);
+
 describe('Game Review: whose move', () => {
   it("describes the opponent's blunder as the opponent's, with how the player answered it", async () => {
     const moves = buildMoves();
-    const facts = await review.keyMomentFacts(momentOf(moves[5]!), moves, 'white', 'en', 'intermediate');
-    expect(facts.moment.who_moved).toBe('the opponent');
-    expect(facts.moment.takeaway).toBeNull();
+    const m = await review.momentLines(momentOf(moves[5]!), moves, 'white', 'en', 'intermediate');
+    const said = texts(m.script);
+    expect(said[0]).toMatch(/^Move 3 \(the opponent\): the knight .* — a blunder/);
+    // The rule of thumb is for the player's own mistakes.
+    expect(m.lesson).toBeNull();
+    expect(m.script.some((l) => l.kind === 'rule' || l.kind === 'better')).toBe(false);
     // White's reply was the mate — the player took the chance.
-    expect(facts.moment.your_answer?.verdict).toMatch(/top choice/);
-    // "your pieces" are the player's (White's) even on Black's move.
-    expect(facts.moment.your_pieces).toEqual(expect.arrayContaining([expect.stringMatching(/queen/)]));
-    // No numbers for the model to quote (R12).
-    expect(JSON.stringify(facts)).not.toMatch(/win_pct|cp_loss|accuracy/);
+    expect(said.at(-1)).toMatch(/^Move 4 \(you\): .*top choice/);
+    // It is the player who mates, never "the opponent".
+    expect(said.join(' ')).not.toMatch(/lets the opponent checkmate/);
+    expect(m.title).toBe('The opponent: a blunder');
+    // No numbers for the model to quote.
+    expect(said.join(' ')).not.toMatch(/win_pct|cp_loss|accuracy|%/);
   });
 
   it("describes the player's own move as theirs", async () => {
     const moves = buildMoves();
-    const facts = await review.keyMomentFacts(momentOf(moves[2]!), moves, 'white', 'bg', 'intermediate');
-    expect(facts.moment.who_moved).toBe('ти');
-    expect(facts.moment).not.toHaveProperty('your_answer');
+    const m = await review.momentLines(momentOf(moves[2]!), moves, 'white', 'bg', 'intermediate');
+    expect(texts(m.script).join(' ')).not.toMatch(/противникът\)/);
+    expect(m.script[0]!.kind).toBe('verdict');
+    expect(m.script.some((l) => l.kind === 'better')).toBe(true);
   });
 
   it('gives the summary the story of the game, not just numbers', () => {
     const moves = buildMoves();
     const pgn = '[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0';
-    const { facts } = review.summaryFacts(analysisOf(moves), pgn, 'white', 'en', 'intermediate');
+    const facts = review.summaryFacts(analysisOf(moves), pgn, 'white', 'en', 'intermediate');
     expect(facts.result).toBe('you won');
     expect(facts.turning_point).toMatchObject({ move_number: 3, by: 'the opponent' });
     expect(facts.opponent_gifts).toHaveLength(1);
     expect(facts.opponent_gifts[0]!.your_answer).toMatchObject({ by: 'you', move_number: 4 });
     // The player's own costly moves only — the opponent's blunder is not among them.
     expect(facts.your_costliest_moves.every((m) => m.by === 'you')).toBe(true);
+    const said = texts(review.summaryScript(facts, 'en', new Map([['3 the opponent', 'you give checkmate']])));
+    expect(said[0]).toBe('You won.');
+    expect(said[1]).toMatch(/turned on move 3 \(the opponent\)/);
+    expect(said[2]).toMatch(/you give checkmate/);
   });
 
   it('reads the result from the player’s side', () => {
     const moves = buildMoves();
-    const { facts } = review.summaryFacts(analysisOf(moves), '[Result "1-0"]', 'black', 'bg', 'intermediate');
+    const facts = review.summaryFacts(analysisOf(moves), '[Result "1-0"]', 'black', 'bg', 'intermediate');
     expect(facts.result).toBe('ти загуби');
   });
 });
@@ -114,13 +125,13 @@ describe('Game Review without the model', () => {
 
   it("explains the player's own blunder from the facts: what it allows, the better move, the habit", async () => {
     const moves = buildMoves();
-    const m = momentOf(moves[5]!);
-    const facts = await review.keyMomentFacts(m, moves, 'black', 'en', 'beginner');
-    const text = review.fallbackMoment(m, facts.moment, true, 'en');
+    const m = await review.momentLines(momentOf(moves[5]!), moves, 'black', 'en', 'beginner');
+    const text = texts(m.script).join(' ');
     expect(text).toMatch(/^A blunder/);
     expect(text).toMatch(/checkmate at once/);
     expect(text).toMatch(/Better: the pawn to g6/);
     expect(text).toMatch(/Before every move/);
+    expect(m.lesson).toMatch(/Before every move/);
     expect(text).not.toMatch(NUMBERS);
   });
 

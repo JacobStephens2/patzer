@@ -207,7 +207,8 @@ export function sanToNatural(
     pieceName,
     captured,
     from: res.from,
-    to: res.to,
+    // En passant takes the pawn beside it, not one on the square moved to.
+    to: flags.includes("e") ? (res.to[0]! + res.from[1]!) : res.to,
     promo,
     isCheck,
     isMate,

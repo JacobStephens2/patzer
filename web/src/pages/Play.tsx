@@ -1213,7 +1213,10 @@ export default function Play() {
               autoPlay={!!autoCoach}
               hintDraft={activeHintDraft}
               fitViewport
-              triggerKey={`${lastClassifiedMove?.ply ?? 'h'}-${moves.length}`}
+              // Only a newly judged move starts a new answer. The bot's reply
+              // used to do it too: the same explanation was paid for twice and
+              // an open conversation was thrown away.
+              triggerKey={lastClassifiedMove?.ply ?? 'h'}
               debounceMs={500}
             />
           )}

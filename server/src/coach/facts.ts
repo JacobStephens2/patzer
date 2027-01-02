@@ -2,12 +2,11 @@ import { Chess } from "chess.js";
 import { cpToWinPct } from "../chess/classifier.js";
 import type { Audience, Language, Classification } from "../types.js";
 import { verdictPhrase, PIECE_VALUE } from "./locales.js";
-import { sanToNatural, pvToNaturalSan, recentMovesNatural } from "./moves.js";
-import { evaluationStateNatural, boardPiecesNatural, materialBalanceNatural, parseMoveDetail } from "./facts-utils.js";
+import { evaluationStateNatural, materialBalanceNatural } from "./facts-utils.js";
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Typed FACTS for the three call types — see spec §3.
+// What the model is sent for an explanation and a hint.
 // ─────────────────────────────────────────────────────────────────────────────
 
 interface ExplainMoveInput {
@@ -38,240 +37,78 @@ const SECOND_PERSON_PERSPECTIVE: Record<Language, string> = {
   ar: "أنت",
   fa: "تو",
 };
-/** FACTS payload for /api/coach/explain. */
-export function factsForExplain(
-  input: ExplainMoveInput,
-  language: Language,
-  audience: Audience,
-) {
-  const played = parseMoveDetail(
-    input.played_san,
-    input.fen,
-    language,
-    audience,
-  );
-  const bestSameAsPlayed =
-    !input.best_san || input.best_san === input.played_san;
-  const best = bestSameAsPlayed
-    ? { natural: null, is_same_as_played: true }
-    : {
-        natural: sanToNatural(input.best_san!, input.fen, language, audience),
-        is_same_as_played: false,
-      };
-  const pvNatural = bestSameAsPlayed
-    ? []
-    : pvToNaturalSan(input.pv_san ?? [], input.fen, language, audience, 4);
+const white = (input: Pick<ExplainMoveInput, "player">) => input.player === "White";
 
-  // Material balance + full piece inventory AFTER the played move.
-  // The piece inventory is the critical anti-hallucination context: without
-  // it, the model invents bishops, knights, and pinned pieces from training
-  // data instead of describing the position actually on the board.
-  let materialDiffWhite = 0;
-  let fenAfter = input.fen;
-  try {
-    const c = new Chess(input.fen);
-    c.move(input.played_san, { strict: false });
-    fenAfter = c.fen();
-    const board = fenAfter.split(" ")[0] ?? "";
-    for (const ch of board) {
-      if (ch === "/" || /\d/.test(ch)) continue;
-      const v = PIECE_VALUE[ch.toUpperCase()] ?? 0;
-      if (ch === ch.toUpperCase()) materialDiffWhite += v;
-      else materialDiffWhite -= v;
-    }
-  } catch {
-    /* leave 0 */
-  }
+/** What to do with the numbered lines. The model is not asked to explain the
+ *  position: a small one invents when it tries. It says proved lines again in a
+ *  coach's voice, and verify.ts holds each answer against its own line. */
+const EXPLAIN_TASK: Record<Language, (input: Pick<ExplainMoveInput, "player" | "user_perspective">, tone: string) => string> = {
+  en: (i, tone) => `TASK: Say each line of FACTS.say again as a warm, clear coach, line by line, with the same number in front ("1. …"). One short sentence per line, in everyday words. Keep its pieces, squares, numbers and who does what exactly as they are, and add no other chess claim.${tone === "correct" ? " No praise at all." : ""} Address the player as "${i.user_perspective ? "you" : i.player}". No chess notation. No JSON. Natural language only, in English.`,
+  bg: (i, tone) => `TASK: Кажи отново всеки ред от FACTS.say като топъл и ясен треньор, ред по ред, със същия номер отпред ("1. …"). По едно кратко изречение на ред, с прости думи. Запази точно фигурите, полетата, числата и кой какво прави и не добавяй друго твърдение за шаха.${tone === "correct" ? " Без никаква похвала." : ""} Обръщай се към играча като "${i.user_perspective ? "ти" : white(i) ? "Бели" : "Черни"}". Без шахматна нотация. Без JSON. Само естествен език на български.`,
+  es: (i, tone) => `TASK: Di de nuevo cada línea de FACTS.say como un entrenador cálido y claro, línea por línea, con el mismo número delante ("1. …"). Una frase corta por línea, con palabras sencillas. Conserva exactamente sus piezas, casillas, números y quién hace qué, y no añadas ninguna otra afirmación de ajedrez.${tone === "correct" ? " Ningún elogio." : ""} Dirígete al jugador como "${i.user_perspective ? "tú" : white(i) ? "Blancas" : "Negras"}". Sin notación de ajedrez. Sin JSON. Solo lenguaje natural, en español.`,
+  // Not 'Sprich ihn mit "du" an' — small models read that literally and
+  // tack "du" on as a form of address ("Gut gemacht, du!").
+  de: (i, tone) => `TASK: Sag jede Zeile aus FACTS.say noch einmal wie ein freundlicher, klarer Trainer, Zeile für Zeile, mit derselben Nummer davor ("1. …"). Ein kurzer Satz pro Zeile, in einfachen Worten. Behalte Figuren, Felder, Zahlen und wer was tut genau bei und füge keine andere Aussage über Schach hinzu.${tone === "correct" ? " Kein Lob." : ""} ${i.user_perspective ? 'Duze den Spieler, aber ohne Begrüßung und ohne "du" als Anrede.' : `Nenne den Spieler "${white(i) ? "Weiß" : "Schwarz"}".`} Keine Schachnotation. Kein JSON. Nur natürliche Sprache, auf Deutsch.`,
+  ru: (i, tone) => `TASK: Скажи каждую строку из FACTS.say заново, как тёплый и понятный тренер, строка за строкой, с тем же номером впереди ("1. …"). Одно короткое предложение на строку, простыми словами. Точно сохрани фигуры, поля, числа и кто что делает и не добавляй других утверждений о шахматах.${tone === "correct" ? " Никакой похвалы." : ""} Обращайся к игроку как "${i.user_perspective ? "ты" : white(i) ? "Белые" : "Чёрные"}", без глаголов прошедшего времени с родом. Без шахматной нотации. Без JSON. Только естественный язык, по-русски.`,
+  fr: (i, tone) => `TASK: Redites chaque ligne de FACTS.say comme un coach chaleureux et clair, ligne par ligne, avec le même numéro devant ("1. …"). Une phrase courte par ligne, avec des mots simples. Gardez exactement les pièces, les cases, les nombres et qui fait quoi, et n'ajoutez aucune autre affirmation sur les échecs.${tone === "correct" ? " Aucun compliment." : ""} ${i.user_perspective ? "Vouvoyez le joueur, sans accorder d'adjectif ni de participe avec lui." : `Désignez le joueur par "${white(i) ? "les Blancs" : "les Noirs"}".`} Pas de notation d'échecs. Pas de JSON. Uniquement du langage naturel, en français.`,
+  uk: (i, tone) => `TASK: Скажи кожен рядок із FACTS.say заново, як теплий і зрозумілий тренер, рядок за рядком, із тим самим номером попереду ("1. …"). Одне коротке речення на рядок, простими словами. Точно збережи фігури, поля, числа та хто що робить і не додавай інших тверджень про шахи.${tone === "correct" ? " Жодної похвали." : ""} Звертайся до гравця як "${i.user_perspective ? "ти" : white(i) ? "Білі" : "Чорні"}", без дієслів минулого часу з родом. Без шахової нотації. Без JSON. Лише природна мова, українською.`,
+  ar: (i, tone) => `TASK: أعد قول كل سطر من FACTS.say كمدرب ودود وواضح، سطرًا بعد سطر، مع الرقم نفسه في أوله ("1. …"). جملة قصيرة لكل سطر بكلمات بسيطة. أبقِ القطع والمربعات والأعداد ومن يفعل ماذا كما هي تمامًا، ولا تضف أي قول آخر عن الشطرنج.${tone === "correct" ? " لا تمدحها إطلاقًا." : ""} خاطب اللاعب بصفة "${i.user_perspective ? "أنت" : white(i) ? "الأبيض" : "الأسود"}". لا ترميز شطرنج ولا JSON. العربية الفصحى فقط.`,
+  fa: (i, tone) => `TASK: هر خط از FACTS.say را مثل یک مربی گرم و روشن دوباره بگو، خط به خط، با همان شماره در ابتدا ("1. …"). برای هر خط یک جملهٔ کوتاه با واژه‌های ساده. مهره‌ها، خانه‌ها، عددها و این‌که چه کسی چه می‌کند را دقیقاً نگه دار و هیچ ادعای شطرنجی دیگری اضافه نکن.${tone === "correct" ? " هیچ تحسینی نکن." : ""} بازیکن را «${i.user_perspective ? "تو" : white(i) ? "سفید" : "سیاه"}» خطاب کن. بدون نمادنویسی شطرنج. بدون JSON. فقط زبان طبیعی، به فارسی.`,
+};
 
-  const isWhite = input.player === "White";
-  const materialDiffPlayer = isWhite ? materialDiffWhite : -materialDiffWhite;
+export const numbered = (say: string[]) => say.map((line, i) => `${i + 1}. ${line}`);
 
-  // Win-probability anchoring. Without this, small models reach for trained
-  // prose ("you have a winning attack") when FACTS only has a centipawn number.
-  // With it, the model has a concrete natural-language label to repeat.
-  const wpBeforeWhite =
-    input.eval_before_cp != null ? cpToWinPct(input.eval_before_cp) : null;
-  const wpAfterWhite =
-    input.eval_after_cp != null ? cpToWinPct(input.eval_after_cp) : null;
-  const wpBeforePlayer =
-    wpBeforeWhite != null
-      ? isWhite
-        ? wpBeforeWhite
-        : 100 - wpBeforeWhite
-      : null;
-  const wpAfterPlayer =
-    wpAfterWhite != null ? (isWhite ? wpAfterWhite : 100 - wpAfterWhite) : null;
-  const wpDeltaPlayer =
-    wpBeforePlayer != null && wpAfterPlayer != null
-      ? Math.round(wpAfterPlayer - wpBeforePlayer)
-      : null;
-
-  const evaluation =
-    wpAfterPlayer != null
-      ? {
-          win_pct_before: Math.round(wpBeforePlayer!),
-          win_pct_after: Math.round(wpAfterPlayer),
-          win_pct_delta: wpDeltaPlayer,
-          state: evaluationStateNatural(wpAfterPlayer, language),
-        }
-      : null;
-
-  const playerColor: "white" | "black" = isWhite ? "white" : "black";
-  const board = boardPiecesNatural(fenAfter, playerColor, language, audience);
-  return {
-    lang: language,
-    audience,
-    perspective: input.user_perspective
-      ? (SECOND_PERSON_PERSPECTIVE[language] ?? SECOND_PERSON_PERSPECTIVE.en)
-      : input.player,
-    side_to_move_before: input.player.toLowerCase(),
-    history_recent: recentMovesNatural(
-      input.history ?? [],
-      language,
-      audience,
-      5,
-    ),
-    played,
-    best,
-    engine_pv: pvNatural,
-    classification: input.classification,
-    // Words only: numbers (pawns, win chances) explain nothing to a
-    // beginner, and a model that sees them quotes them (R12).
-    evaluation_state: evaluation?.state ?? null,
-    material_balance: materialBalanceNatural(
-      materialDiffPlayer,
-      language,
-      audience,
-    ),
-    // Full piece inventory of the position AFTER the move. The model must
-    // only reference pieces that appear here (R1) — this is what stops
-    // hallucinated "your bishop on c4" prose.
-    your_pieces: board.player,
-    opponent_pieces: board.opponent,
-    verdict: verdictPhrase(input.classification, language),
-  };
-}
-
-// How long a coaching answer may be. The coach has more to say than the old
-// narrator (why, the better idea, the player's pattern), so this overrides
-// the audience block's sentence count.
-const EXPLAIN_SENTENCES: Record<Audience, number> = { kid: 3, beginner: 4, intermediate: 5, advanced: 5 };
-const HINT_SENTENCES: Record<Audience, number> = { kid: 2, beginner: 3, intermediate: 3, advanced: 3 };
-
-function explainTask(language: Language, audience: Audience, input: ExplainMoveInput, tone: string): string {
-  const n = EXPLAIN_SENTENCES[audience];
-  const own = input.user_perspective;
-  if (language === "bg") {
-    const persp = own ? "ти" : input.player === "White" ? "Бели" : "Черни";
-    return `TASK: Коучвай играча за този ход, в този ред:
-1. Кажи ясно какъв е ходът (FACTS.verdict).${tone === "correct" ? " Без никаква похвала." : ""}
-2. Обясни ЗАЩО с FACTS.why и FACTS.opponent_reply — конкретното последствие на дъската.
-3. Ако има FACTS.better_move, покажи по-добрата идея и какво постига; спомени един от FACTS.other_good_moves, ако има.
-4. Ако FACTS.player_history има запис, свържи хода с него в едно изречение.
-5. Завърши с FACTS.takeaway като правило за запомняне или с един кратък въпрос, който кара играча да погледне дъската.
-Пропусни стъпка, чието поле във FACTS е празно. Обръщай се към играча като "${persp}". Най-много ${n} изречения — това е с предимство пред блока за аудиторията. Само FACTS. Без шахматна нотация. Без JSON. Само естествен език на български.`;
-  }
-  if (language === "es") {
-    const persp = own ? "tú" : input.player === "White" ? "Blancas" : "Negras";
-    return `TASK: Entrena al jugador sobre esta jugada, en este orden:
-1. Di claramente qué tipo de jugada fue (FACTS.verdict).${tone === "correct" ? " Ningún elogio." : ""}
-2. Explica POR QUÉ con FACTS.why y FACTS.opponent_reply: la consecuencia concreta en el tablero.
-3. Si hay FACTS.better_move, muestra la idea mejor y lo que consigue; menciona una de FACTS.other_good_moves si la hay.
-4. Si FACTS.player_history tiene una entrada, conecta la jugada con ella en una frase.
-5. Termina con FACTS.takeaway como regla para recordar, o con una pregunta breve que haga mirar el tablero.
-Omite un paso cuyo campo de FACTS esté vacío. Dirígete al jugador como "${persp}". Como máximo ${n} frases; esto prevalece sobre el bloque de audiencia. Solo FACTS. Sin notación de ajedrez. Sin JSON. Solo lenguaje natural, en español.`;
-  }
-  if (language === "de") {
-    // Not 'Sprich ihn mit "du" an' — small models read that literally and
-    // tack "du" on as a form of address ("Gut gemacht, du!").
-    const address = own
-      ? 'Duze den Spieler, aber ohne Begrüßung und ohne "du" als Anrede.'
-      : `Sprich den Spieler mit "${input.player === "White" ? "Weiß" : "Schwarz"}" an.`;
-    return `TASK: Coache den Spieler zu diesem Zug, in dieser Reihenfolge:
-1. Sag klar, was für ein Zug es war (FACTS.verdict).${tone === "correct" ? " Kein Lob." : ""}
-2. Erkläre WARUM mit FACTS.why und FACTS.opponent_reply: die konkrete Folge auf dem Brett.
-3. Wenn FACTS.better_move gesetzt ist, zeig die bessere Idee und was sie erreicht; nenne einen von FACTS.other_good_moves, falls vorhanden.
-4. Wenn FACTS.player_history einen Eintrag hat, verbinde den Zug in einem Satz damit.
-5. Schließe mit FACTS.takeaway als Merkregel oder mit einer kurzen Frage, die den Spieler aufs Brett schauen lässt.
-Lass einen Schritt aus, wenn sein Feld in FACTS leer ist. ${address} Höchstens ${n} Sätze — das hat Vorrang vor dem Zielgruppen-Block. Nur FACTS. Keine Schachnotation. Kein JSON. Nur natürliche Sprache, auf Deutsch.`;
-  }
-  if (language === "ru") {
-    const persp = own ? "ты" : input.player === "White" ? "Белые" : "Чёрные";
-    return `TASK: Разбери с игроком этот ход как тренер, в таком порядке:
-1. Прямо скажи, что это за ход (FACTS.verdict).${tone === "correct" ? " Никакой похвалы." : ""}
-2. Объясни, ПОЧЕМУ, по FACTS.why и FACTS.opponent_reply — конкретное последствие на доске.
-3. Если есть FACTS.better_move, покажи идею получше и что она даёт; назови один из FACTS.other_good_moves, если он есть.
-4. Если в FACTS.player_history есть запись, свяжи с ней этот ход одним предложением.
-5. Закончи FACTS.takeaway как правилом на будущее или одним коротким вопросом, который заставит посмотреть на доску.
-Пропусти шаг, если его поле в FACTS пустое. Обращайся к игроку как "${persp}", без глаголов прошедшего времени с родом. Не больше ${n} предложений — это важнее блока аудитории. Только FACTS. Без шахматной нотации. Без JSON. Только естественный язык, по-русски.`;
-  }
-  if (language === "fr") {
-    const address = own
-      ? "Vouvoyez le joueur, sans accorder d'adjectif ni de participe avec lui."
-      : `Désignez le joueur par "${input.player === "White" ? "les Blancs" : "les Noirs"}".`;
-    return `TASK: Coachez le joueur sur ce coup, dans cet ordre :
-1. Dites clairement quel genre de coup c'était (FACTS.verdict).${tone === "correct" ? " Aucun compliment." : ""}
-2. Expliquez POURQUOI avec FACTS.why et FACTS.opponent_reply : la conséquence concrète sur l'échiquier.
-3. Si FACTS.better_move est renseigné, montrez la meilleure idée et ce qu'elle apporte ; citez l'un des FACTS.other_good_moves s'il y en a.
-4. Si FACTS.player_history contient une entrée, reliez ce coup à elle en une phrase.
-5. Terminez par FACTS.takeaway comme règle à retenir, ou par une courte question qui pousse le joueur à regarder l'échiquier.
-Sautez une étape si son champ dans FACTS est vide. ${address} Au plus ${n} phrases — cela prime sur le bloc du public. Uniquement FACTS. Pas de notation d'échecs. Pas de JSON. Uniquement du langage naturel, en français.`;
-  }
-  if (language === "uk") {
-    const persp = own ? "ти" : input.player === "White" ? "Білі" : "Чорні";
-    return `TASK: Розбери з гравцем цей хід як тренер, у такому порядку:
-1. Прямо скажи, що це за хід (FACTS.verdict).${tone === "correct" ? " Жодної похвали." : ""}
-2. Поясни, ЧОМУ, за FACTS.why та FACTS.opponent_reply — конкретний наслідок на дошці.
-3. Якщо є FACTS.better_move, покажи кращу ідею та що вона дає; назви один із FACTS.other_good_moves, якщо він є.
-4. Якщо у FACTS.player_history є запис, пов’яжи з ним цей хід одним реченням.
-5. Закінчи FACTS.takeaway як правилом на майбутнє або одним коротким запитанням, яке змусить подивитися на дошку.
-Пропусти крок, якщо його поле у FACTS порожнє. Звертайся до гравця як "${persp}", без дієслів минулого часу з родом. Не більше ${n} речень — це важливіше за блок аудиторії. Лише FACTS. Без шахової нотації. Без JSON. Лише природна мова, українською.`;
-  }
-  if (language === "ar") {
-    const persp = own ? "أنت" : input.player === "White" ? "الأبيض" : "الأسود";
-    return `TASK: درّب اللاعب على هذه النقلة بالترتيب التالي:
-1. وضّح الحكم على النقلة (FACTS.verdict).${tone === "correct" ? " لا تمدحها إطلاقًا." : ""}
-2. اشرح السبب اعتمادًا على FACTS.why وFACTS.opponent_reply والنتيجة على الرقعة.
-3. إذا وُجدت FACTS.better_move، اعرض الفكرة الأفضل وما تحققه واذكر نقلة واحدة من FACTS.other_good_moves إن وجدت.
-4. إذا وُجدت FACTS.player_history، اربط النقلة بها في جملة واحدة.
-5. اختم بقاعدة من FACTS.takeaway أو بسؤال يدفع اللاعب للنظر إلى الرقعة.
-تخطَّ الخطوات ذات الحقول الفارغة. خاطب اللاعب بصفة "${persp}". الحد الأقصى ${n} جمل ويعلو ذلك على قسم الجمهور. استخدم FACTS فقط. لا ترميز شطرنج ولا JSON. العربية الفصحى فقط.`;
-  }
-  if (language === "fa") {
-    const persp = own ? "تو" : input.player === "White" ? "سفید" : "سیاه";
-    return `TASK: دربارهٔ این حرکت مثل یک مربی با بازیکن حرف بزن، به این ترتیب:
-1. صریح بگو این چه نوع حرکتی بود (FACTS.verdict).${tone === "correct" ? " هیچ تحسینی نکن." : ""}
-2. با FACTS.why و FACTS.opponent_reply توضیح بده چرا — پیامد مشخص روی صفحه.
-3. اگر FACTS.better_move هست، ایدهٔ بهتر و دستاوردش را نشان بده؛ اگر در FACTS.other_good_moves چیزی هست، یکی را نام ببر.
-4. اگر FACTS.player_history موردی دارد، این حرکت را در یک جمله به آن ربط بده.
-5. با FACTS.takeaway به‌عنوان قاعده‌ای برای به خاطر سپردن تمام کن، یا با یک سؤال کوتاه که بازیکن را وادار کند به صفحه نگاه کند.
-هر مرحله‌ای را که فیلدش در FACTS خالی است رد کن. بازیکن را «${persp}» خطاب کن. حداکثر ${n} جمله — این بر بلوک مخاطب مقدم است. فقط FACTS. بدون نمادنویسی شطرنج. بدون JSON. فقط زبان طبیعی، به فارسی.`;
-  }
-  const persp = own ? "you" : input.player;
-  return `TASK: Coach the player on this move, in this order:
-1. Say plainly what kind of move it was (FACTS.verdict).${tone === "correct" ? " No praise at all." : ""}
-2. Explain WHY, using FACTS.why and FACTS.opponent_reply: the concrete consequence on the board.
-3. If FACTS.better_move is set, show the better idea and what it achieves; mention one of FACTS.other_good_moves if there is one.
-4. If FACTS.player_history has an entry, connect this move to it in one sentence.
-5. Finish with FACTS.takeaway as a rule to remember, or with one short question that makes the player look at the board.
-Skip any step whose FACTS field is empty. Address the player as "${persp}". At most ${n} sentences — this overrides the audience block. Use only FACTS. No chess notation. No JSON. Natural language only, in English.`;
-}
-
-/** Build the user-message body for /api/coach/explain. `coaching` is what
- *  coaching.ts worked out (why, alternatives, history); it goes first so a
- *  small model reads the verdict and the reasons before the inventory. */
+/** Build the user-message body for /api/coach/explain. `coaching.say` holds the
+ *  proved lines of the answer (verify-script.ts); nothing else about the board
+ *  is sent, because what a small model sees and doesn't understand it retells
+ *  wrongly. */
 export function explainMovePrompt(
   input: ExplainMoveInput,
   language: Language,
   audience: Audience = "beginner",
-  coaching: Record<string, unknown> = {},
+  coaching: { tone?: string; say?: string[] } = {},
   correction?: string,
 ): string {
-  const facts = { ...coaching, ...factsForExplain(input, language, audience), ...coaching };
-  const factsJson = JSON.stringify(facts, null, 2);
-  const tone = String(coaching.tone ?? "");
-  const task = explainTask(language, audience, input, tone);
-  return `FACTS:\n${factsJson}\n\n${task}${correction ? `\n\n${correction}` : ""}`;
+  const { state, material } = factsAfter(input, language, audience);
+  const tone = coaching.tone ?? "";
+  // Words only: numbers (pawns, win chances) explain nothing to a beginner,
+  // and a model that sees them quotes them.
+  const facts = {
+    perspective: input.user_perspective ? SECOND_PERSON_PERSPECTIVE[language] : input.player,
+    tone,
+    verdict: verdictPhrase(input.classification, language),
+    say: numbered(coaching.say ?? []),
+    evaluation_state: state,
+    material_balance: material,
+  };
+  return `FACTS:\n${JSON.stringify(facts, null, 1)}\n\n${EXPLAIN_TASK[language](input, tone)}${correction ? `\n\n${correction}` : ""}`;
+}
+
+/** Lines of a Game Review to be said again. */
+export function rewritePrompt(say: string[], language: Language, tone = ""): string {
+  const task = EXPLAIN_TASK[language]({ player: "White", user_perspective: true }, tone);
+  return `FACTS:\n${JSON.stringify({ tone, say: numbered(say) }, null, 1)}\n\n${task}`;
+}
+
+/** How the player stands after the move, in words. */
+function factsAfter(input: ExplainMoveInput, language: Language, audience: Audience) {
+  let diffWhite = 0;
+  try {
+    const c = new Chess(input.fen);
+    c.move(input.played_san, { strict: false });
+    for (const ch of c.fen().split(" ")[0] ?? "") {
+      const value = PIECE_VALUE[ch.toUpperCase()] ?? 0;
+      diffWhite += ch === ch.toUpperCase() ? value : -value;
+    }
+  } catch {
+    /* leave 0 */
+  }
+  const cp = input.eval_after_cp;
+  const winPct = cp == null ? null : white(input) ? cpToWinPct(cp) : 100 - cpToWinPct(cp);
+  return {
+    state: winPct === null ? null : evaluationStateNatural(winPct, language),
+    material: materialBalanceNatural(white(input) ? diffWhite : -diffWhite, language, audience),
+  };
 }
 
 /** Sent with a retry when the first answer contradicted the verdict. */
@@ -290,47 +127,45 @@ export function correctionNote(language: Language, verdict: string): string {
   return notes[language] ?? notes.en;
 }
 
+/** Sent with a retry when a sentence said something the facts don't hold. */
+export function falseClaimNote(language: Language, sentence: string): string {
+  const notes: Record<Language, string> = {
+    en: `IMPORTANT: this sentence of your previous answer is not in FACTS and is false: "${sentence}". Leave it out and say only what FACTS say.`,
+    bg: `ВАЖНО: това изречение от предишния ти отговор го няма във FACTS и не е вярно: "${sentence}". Махни го и кажи само това, което е във FACTS.`,
+    es: `IMPORTANTE: esta frase de tu respuesta anterior no está en FACTS y es falsa: "${sentence}". Quítala y di solo lo que dicen los FACTS.`,
+    de: `WICHTIG: Dieser Satz deiner vorigen Antwort steht nicht in FACTS und ist falsch: "${sentence}". Lass ihn weg und sag nur, was in FACTS steht.`,
+    ru: `ВАЖНО: этого предложения из твоего прошлого ответа нет в FACTS, и оно неверно: "${sentence}". Убери его и говори только то, что есть в FACTS.`,
+    fr: `IMPORTANT : cette phrase de votre réponse précédente n'est pas dans FACTS et elle est fausse : "${sentence}". Retirez-la et dites seulement ce que contiennent les FACTS.`,
+    uk: `ВАЖЛИВО: цього речення з твоєї попередньої відповіді немає у FACTS, і воно хибне: "${sentence}". Прибери його й кажи лише те, що є у FACTS.`,
+    ar: `مهم: هذه الجملة من إجابتك السابقة ليست في FACTS وهي خاطئة: "${sentence}". احذفها وقل ما في FACTS فقط.`,
+    fa: `مهم: این جمله از پاسخ قبلی‌ات در FACTS نیست و نادرست است: «${sentence}». حذفش کن و فقط آنچه در FACTS هست بگو.`,
+  };
+  return notes[language];
+}
+
+/** A hint works the same way, but must not give the move away. */
+const HINT_TASK: Record<Language, string> = {
+  en: `TASK: Coach the player before their move. Say each line of FACTS.where_to_look again in a warm, clear way, with the same number in front ("1. …"), one short sentence per line, and add no other chess claim. Do NOT name the best move or any concrete move. End with one question, without a number, that makes them look at the board. No chess notation. Natural language only, in English.`,
+  bg: `TASK: Коучвай играча преди хода му. Кажи отново всеки ред от FACTS.where_to_look топло и ясно, със същия номер отпред ("1. …"), по едно кратко изречение на ред, и не добавяй друго твърдение за шаха. НЕ казвай най-добрия ход и никакъв конкретен ход. Завърши с един въпрос без номер, който го кара да погледне дъската. Без шахматна нотация. Само естествен език на български.`,
+  es: `TASK: Entrena al jugador antes de su jugada. Di de nuevo cada línea de FACTS.where_to_look de forma cálida y clara, con el mismo número delante ("1. …"), una frase corta por línea, sin añadir ninguna otra afirmación de ajedrez. NO digas la mejor jugada ni ninguna jugada concreta. Termina con una pregunta, sin número, que le haga mirar el tablero. Sin notación de ajedrez. Solo lenguaje natural, en español.`,
+  de: `TASK: Coache den Spieler vor seinem Zug. Sag jede Zeile aus FACTS.where_to_look freundlich und klar noch einmal, mit derselben Nummer davor ("1. …"), ein kurzer Satz pro Zeile, ohne andere Aussagen über Schach. Nenne NICHT den besten Zug und keinen konkreten Zug. Schließe mit einer Frage ohne Nummer, die ihn aufs Brett schauen lässt. Keine Schachnotation. Nur natürliche Sprache, auf Deutsch.`,
+  ru: `TASK: Помоги игроку как тренер перед его ходом. Скажи каждую строку из FACTS.where_to_look заново, тепло и понятно, с тем же номером впереди ("1. …"), одно короткое предложение на строку, без других утверждений о шахматах. НЕ называй лучший ход и вообще конкретные ходы. Закончи одним вопросом без номера, который заставит посмотреть на доску. Без шахматной нотации. Только естественный язык, по-русски.`,
+  fr: `TASK: Coachez le joueur avant son coup, en le vouvoyant. Redites chaque ligne de FACTS.where_to_look de façon chaleureuse et claire, avec le même numéro devant ("1. …"), une phrase courte par ligne, sans autre affirmation sur les échecs. Ne donnez PAS le meilleur coup ni aucun coup concret. Terminez par une question sans numéro qui le pousse à regarder l'échiquier. Pas de notation d'échecs. Uniquement du langage naturel, en français.`,
+  uk: `TASK: Допоможи гравцеві як тренер перед його ходом. Скажи кожен рядок із FACTS.where_to_look заново, тепло й зрозуміло, із тим самим номером попереду ("1. …"), одне коротке речення на рядок, без інших тверджень про шахи. НЕ називай найкращий хід і взагалі конкретні ходи. Закінчи одним запитанням без номера, яке змусить подивитися на дошку. Без шахової нотації. Лише природна мова, українською.`,
+  ar: `TASK: درّب اللاعب قبل نقلته. أعد قول كل سطر من FACTS.where_to_look بأسلوب ودود وواضح، مع الرقم نفسه في أوله ("1. …")، جملة قصيرة لكل سطر، دون أي قول آخر عن الشطرنج. لا تذكر أفضل نقلة أو أي نقلة محددة. اختم بسؤال بلا رقم يدفعه للنظر إلى الرقعة. لا ترميز شطرنج. العربية الفصحى فقط.`,
+  fa: `TASK: پیش از حرکت بازیکن مثل یک مربی کمکش کن. هر خط از FACTS.where_to_look را گرم و روشن دوباره بگو، با همان شماره در ابتدا ("1. …")، برای هر خط یک جملهٔ کوتاه، بدون هیچ ادعای شطرنجی دیگر. بهترین حرکت یا هیچ حرکت مشخصی را نگو. با یک سؤال بدون شماره تمام کن که او را وادار کند به صفحه نگاه کند. بدون نمادنویسی شطرنج. فقط زبان طبیعی، به فارسی.`,
+};
+
 export function hintPrompt(
   fen: string,
-  audience: Audience,
+  _audience: Audience,
   language: Language,
-  history: string[] = [],
-  coaching: Record<string, unknown> = {},
+  coaching: { say?: string[]; phase?: string } = {},
 ): string {
-  const recent = recentMovesNatural(history, language, audience, 5);
   const facts = {
-    ...coaching,
-    lang: language,
-    audience,
+    phase: coaching.phase,
     side_to_move: fen.split(" ")[1] === "w" ? "white" : "black",
-    history_recent: recent,
+    where_to_look: numbered(coaching.say ?? []),
   };
-  const factsJson = JSON.stringify(facts, null, 2);
-  const n = HINT_SENTENCES[audience];
-
-  if (language === "bg") {
-    return `FACTS:\n${factsJson}\n\nTASK: Коучвай играча преди хода му. НЕ казвай най-добрия ход и никакъв конкретен ход. С FACTS.where_to_look и FACTS.best_move_idea покажи какво е важно в позицията и защо; ако FACTS.player_history има запис, напомни му за този навик. Завърши с един въпрос, който го кара да погледне дъската. Най-много ${n} изречения. Без шахматна нотация. Само естествен език на български.`;
-  }
-  if (language === "es") {
-    return `FACTS:\n${factsJson}\n\nTASK: Entrena al jugador antes de su jugada. NO digas la mejor jugada ni ninguna jugada concreta. Con FACTS.where_to_look y FACTS.best_move_idea, señala lo importante de la posición y por qué; si FACTS.player_history tiene una entrada, recuérdale ese hábito. Termina con una pregunta que le haga mirar el tablero. Como máximo ${n} frases. Sin notación de ajedrez. Solo lenguaje natural, en español.`;
-  }
-  if (language === "de") {
-    return `FACTS:\n${factsJson}\n\nTASK: Coache den Spieler vor seinem Zug. Nenne NICHT den besten Zug und keinen konkreten Zug. Zeig mit FACTS.where_to_look und FACTS.best_move_idea, worauf es in der Stellung ankommt und warum; hat FACTS.player_history einen Eintrag, erinnere an diese Gewohnheit. Schließe mit einer Frage, die ihn aufs Brett schauen lässt. Höchstens ${n} Sätze. Keine Schachnotation. Nur natürliche Sprache, auf Deutsch.`;
-  }
-  if (language === "ru") {
-    return `FACTS:\n${factsJson}\n\nTASK: Помоги игроку как тренер перед его ходом. НЕ называй лучший ход и вообще конкретные ходы. По FACTS.where_to_look и FACTS.best_move_idea покажи, что важно в позиции и почему; если в FACTS.player_history есть запись, напомни об этой привычке. Закончи одним вопросом, который заставит посмотреть на доску. Не больше ${n} предложений. Без шахматной нотации. Только естественный язык, по-русски.`;
-  }
-  if (language === "fr") {
-    return `FACTS:\n${factsJson}\n\nTASK: Coachez le joueur avant son coup, en le vouvoyant. Ne donnez PAS le meilleur coup ni aucun coup concret. Avec FACTS.where_to_look et FACTS.best_move_idea, montrez ce qui compte dans la position et pourquoi ; si FACTS.player_history contient une entrée, rappelez-lui cette habitude. Terminez par une question qui le pousse à regarder l'échiquier. Au plus ${n} phrases. Pas de notation d'échecs. Uniquement du langage naturel, en français.`;
-  }
-  if (language === "uk") {
-    return `FACTS:\n${factsJson}\n\nTASK: Допоможи гравцеві як тренер перед його ходом. НЕ називай найкращий хід і взагалі конкретні ходи. За FACTS.where_to_look та FACTS.best_move_idea покажи, що важливо в позиції й чому; якщо у FACTS.player_history є запис, нагадай про цю звичку. Закінчи одним запитанням, яке змусить подивитися на дошку. Не більше ${n} речень. Без шахової нотації. Лише природна мова, українською.`;
-  }
-  if (language === "ar") {
-    return `FACTS:\n${factsJson}\n\nTASK: درّب اللاعب قبل نقلته. لا تذكر أفضل نقلة أو أي نقلة محددة. استخدم FACTS.where_to_look وFACTS.best_move_idea لتوضيح ما يهم في الوضعية ولماذا؛ وإذا وُجدت FACTS.player_history فذكّره بهذه العادة. اختم بسؤال يدفعه للنظر إلى الرقعة. الحد الأقصى ${n} جمل. لا ترميز شطرنج. العربية الفصحى فقط.`;
-  }
-  if (language === "fa") {
-    return `FACTS:\n${factsJson}\n\nTASK: پیش از حرکت بازیکن مثل یک مربی کمکش کن. بهترین حرکت یا هیچ حرکت مشخصی را نگو. با FACTS.where_to_look و FACTS.best_move_idea نشان بده چه چیزی در این موقعیت مهم است و چرا؛ اگر FACTS.player_history موردی دارد، آن عادت را یادش بینداز. با یک سؤال تمام کن که او را وادار کند به صفحه نگاه کند. حداکثر ${n} جمله. بدون نمادنویسی شطرنج. فقط زبان طبیعی، به فارسی.`;
-  }
-  return `FACTS:\n${factsJson}\n\nTASK: Coach the player before their move. Do NOT name the best move or any concrete move. Using FACTS.where_to_look and FACTS.best_move_idea, point out what matters in this position and why; if FACTS.player_history has an entry, remind them of that habit. End with one question that makes them look at the board. At most ${n} sentences. No chess notation. Natural language only, in English.`;
+  return `FACTS:\n${JSON.stringify(facts, null, 1)}\n\n${HINT_TASK[language]}`;
 }

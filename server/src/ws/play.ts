@@ -16,8 +16,6 @@ import { runAnalysisJob } from '../analysisJobs.js';
 import { classifyByWpDrop, refineClassification, normalizeEval, cpToWinPct, SCORING_VERSION } from '../chess/classifier.js';
 import { classifyTimeControl, type TimeClass } from '../chess/timeClass.js';
 import { GLICKO_DEFAULTS, inflateRd, updatePair } from '../chess/glicko.js';
-import { chatStream, llmConfigured } from '../coach/llm.js';
-import { coachExplain } from '../coach/explain.js';
 import { HINT_LIMITS, type AuthedUser, type Difficulty, type Classification, type HintLimit } from '../types.js';
 import { notifyUser } from './lobby.js';
 import { startFromPosition, startFenOf } from '../chess/startFen.js';
@@ -578,31 +576,9 @@ async function handleBotConnection(ws: WebSocket, user: AuthedUser) {
               best_san: result.best_san,
               by: 'user',
             });
-            // Auto-pedagogical coach: when the user's coach_behavior is
-            // `always_on_pedagogical` AND the move was a blunder/mistake,
-            // fire a 2-sentence "what went wrong" stream. Gated by the coach
-            // LLM being configured + user setting; never fires for routine moves.
-            if (
-              user.profile.coach_behavior === 'always_on_pedagogical' &&
-              llmConfigured() &&
-              (result.classification === 'blunder' || result.classification === 'mistake')
-            ) {
-              try {
-                const answer = await coachExplain({
-                  fen: fenBefore,
-                  player: userPly % 2 === 1 ? 'White' : 'Black',
-                  played_san: move.san,
-                  best_san: result.best_san,
-                  classification: result.classification,
-                  cp_loss: result.cp_loss,
-                  user_perspective: true,
-                }, user.id, user.profile.language, user.profile.audience, { numPredict: 200, temperature: 0.2, purpose: 'coach_auto' });
-                send(ws, 'coach_chunk', { ply: userPly, text: answer.text });
-                send(ws, 'coach_done', { ply: userPly, text: answer.text, actions: answer.actions });
-              } catch (err) {
-                console.warn('[auto-coach] failed', err);
-              }
-            }
+            // The live coach is asked for by the browser (CoachPanel in Play),
+            // which has the whole conversation. Asking the model from here as
+            // well paid for an answer nobody ever saw.
           } catch (err) {
             console.error('[classify-user-move]', err);
           }
