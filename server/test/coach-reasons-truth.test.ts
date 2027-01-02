@@ -149,6 +149,36 @@ const CASES = {
     reply: 'Nxf3+ Nxf3 Qxd7 c4 dxc4 Rc1 Qd5 Qc2 b5 b3 cxb3 Qxb3 Qxb3 axb3 Nf6 Rxc7 a5 Rxe7',
     best: 'dxe5 Bxb5 g4 Bxf1 Qxf1 Nf6 exf6 Bxf6 Qb5 b6 a4 Bg7 Kg2',
   },
+  'v28-29': {
+    fen: 'r1bqr1k1/ppp4p/2np1pP1/4p3/3PPbn1/2N5/PPPQB1P1/2KR3R w - - 0 15', san: 'gxh7+', cls: 'inaccuracy', cp: [-621, -779],
+    reply: 'Kh8 d5 Bxd2+ Rxd2 Nd4 Bxg4 Bxg4 Nd1 Ne2+ Kb1 f5 Nf2 Qg5 Rd3 fxe4 Nxe4 Qg6',
+    best: 'Qxf4 exf4 Rxh7 Ne3 Rdh1 f5 Bb5 Qf6 Bxc6 bxc6 R1h6',
+  },
+  'v200-44': {
+    fen: 'r1b1kr2/ppq2p1p/2p1p3/3pP1bB/1P6/2PQ4/P5PP/R4R1K b q - 5 22', san: 'h6', cls: 'inaccuracy', cp: [388, 245],
+    reply: 'Qg3 Kd7 h4 Be7 Bxf7 Qd8 Bxe6+ Kc7 Bf7 a5 b5 cxb5',
+    best: 'Kd8 Rae1 f5 exf6 Bxf6 b5 cxb5 Qxb5 Qd6',
+  },
+  'v21-28': {
+    fen: 'r1bq1rk1/1p3pp1/1bnp3p/p3p3/P1B5/2PPBN1P/1P1Q1PP1/R4RK1 b - - 3 14', san: 'Be6', cls: 'inaccuracy', cp: [54, -16],
+    reply: 'Bxb6 Qxb6 Bxe6 fxe6 Rae1 Rf6 Re4 Raf8 Rfe1 Qd8 R1e2 Qe7 d4 d5 Rxe5 Nxe5 Nxe5',
+    best: 'Bc7 Bxh6 gxh6 Qxh6 d5 Bxd5 Qd6 Qg5+ Kh7 Be4+ f5',
+  },
+  'v157-63': {
+    fen: 'r3r1k1/pQ5p/4b1p1/8/8/4qB2/PP3nP1/R4R1K w - - 2 32', san: 'Kg1', cls: 'mistake', cp: [-500, -9940],
+    reply: 'Ng4+ Rf2 Qxf2+ Kh1 Qh4+ Kg1 Qh2+ Kf1 Bc4+ Be2 Qh1#',
+    best: 'Kh2 Qf4+ Kg1 Ng4 Bxg4 Qd4+ Kh1 Qxg4 Rad1 Rac8 Rde1 Rcd8 Qe4 Qg5 Qf4 Qxf4 Rxf4 Bf7 Ref1',
+  },
+  'v271-60': {
+    fen: '4k1r1/p2n4/3Qp1q1/B1P2p1p/3Pp1p1/4P1P1/P4P1P/R3K2R b KQ - 1 30', san: 'Rg7', cls: 'inaccuracy', cp: [-639, -947],
+    reply: 'c6 Nb6 c7 Rxc7 Qxc7 Nd5 Qb8+ Kf7 Rb1 Kg7 Rb7+ Qf7 Qxa7',
+    best: 'e5 Rb1 exd4 exd4 Qxd6 cxd6 Kf7 O-O Rb8 Rxb8 Nxb8 Rb1 Nd7',
+  },
+  'v93-11': {
+    fen: 'r1bqkbnr/pp3ppp/2n5/2P1p3/2p1P3/2N5/PP3PPP/R1BQKBNR w KQkq - 0 6', san: 'Bxc4', cls: 'mistake', cp: [122, 0],
+    reply: 'Qxd1+ Kxd1 Bxc5 Nf3 Nf6 Be3 Bxe3 fxe3 Ke7 Ke2 Rd8 Rhd1 Be6 Bxe6 fxe6 Rxd8 Rxd8 a3 Rc8 Rg1',
+    best: 'Qxd8+ Kxd8 Bxc4 Bxc5 Bxf7 Nf6 Nf3 Bg4 Be3 Bxe3 fxe3 Ke7 Bb3 Rhc8 O-O',
+  },
 } satisfies Record<string, Case>;
 type Id = keyof typeof CASES;
 
@@ -273,6 +303,18 @@ describe('what was read wrongly off the board', () => {
     ['z40-23', 'the knight on c3', 'That threat was there before'],
     // Nd2 and Qd1 guard the knight on f3: there it could only be traded.
     ['y189-19', 'the pawn takes the knight on e5', 'saves the knight on f3'],
+    // Qxf4 exf4: the queen that attacked g4 is gone.
+    ['v28-29', 'the queen takes the bishop on f4', 'the knight on g4 without'],
+    // After Bc7 nothing attacks e3. Bxh6 is a sacrifice, not a way out.
+    ['v21-28', 'the bishop from b6 to c7', 'without a safe square'],
+    // Qg3 is no check: Black's king goes to d7 of its own accord.
+    ['v200-44', 'Better: the king from e8 to d8', 'right to castle'],
+    // Nxd8 takes back as well, and keeps the right to castle.
+    ['v93-11', 'the queen takes the queen on d8 (check)', 'right to castle away from the king on e8'],
+    // Qxa8 Rxa8 Bxa8 is two rooks for the queen.
+    ['v157-63', 'the king from h1 to h2', 'threatens to win the rook'],
+    // The last move takes the pawn on a7 as well, and nothing takes back.
+    ['v271-60', 'the queen on d6 takes the rook on c7', 'in return you win a pawn'],
     // Of the squares next to e1 the knight sees only e2.
     ['z264-26', 'the knight from c6 to d4', 'squares next to the king'],
     // The line breaks off with a queen on g7 still to take.

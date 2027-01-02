@@ -110,17 +110,20 @@ export function meritsOf(line: Ply[], taken: Square | null = null): Merit[] {
   // one attacker more.
   if (!move.check && !gone) {
     const loose = b1.pieces(foe).find((p) => p.type !== "k" && !out.some((m) => m.pieces.some((q) => q.square === p.square) && m.weight > 40)
-      && b0.get(p.square)?.type === p.type && b0.bestExchange(p.square, c) <= 0 && b1.bestExchange(p.square, c) > 0 && (p.type !== "p" || falls(p.square, c, 5) > 0));
+      && b0.get(p.square)?.type === p.type && (!b0.inCheck(c) || move.captured) && b0.bestExchange(p.square, c) <= 0
+      // Two rooks for the queen is a trade, not a rook won.
+      && b1.bestExchange(p.square, c) >= (p.type === "p" ? 1 : 2) && (p.type !== "p" || falls(p.square, c, 5) > 0));
     if (loose) add("aims", loose.type === "p" ? 58 : 72 + PIECE[loose.type], [loose]);
   }
   // An enemy piece that had a way out and has none now, and pays for it.
   for (const p of b1.pieces(foe)) {
-    if (p.type === "p" || p.type === "k" || move.check) continue;
+    if (p.type === "p" || p.type === "k" || move.check || gone) continue;
     if (b1.safeMoves(p.square).length || !b0.safeMoves(p.square).length) continue;
     const i = falls(p.square, c, 10);
     const attacked = b1.bestExchange(p.square, c) > 0;
     // It may also sell itself for less, right where it stands or next door.
-    const sold = line.findIndex((q, j) => j <= 7 && q.color === foe && q.from === p.square && !!q.captured && PIECE[q.captured] < PIECE[p.type] && line[j + 1]?.capturedOn === q.to);
+    // Only under attack: otherwise it was free to stay, and the sale is a sacrifice.
+    const sold = !b1.attackers(p.square, c).length ? -1 : line.findIndex((q, j) => j <= 7 && q.color === foe && q.from === p.square && !!q.captured && PIECE[q.captured] < PIECE[p.type] && line[j + 1]?.capturedOn === q.to);
     // A piece that is never touched where it stands was not caged there.
     if (attacked || (i > 0 && line[i]!.to === p.square && !(line[i + 1]?.capturedOn === line[i]!.to && PIECE[line[i]!.piece] >= PIECE[p.type])) || sold > 0) add("cages", 84, [p]);
   }
@@ -155,7 +158,13 @@ export function meritsOf(line: Ply[], taken: Square | null = null): Merit[] {
     }
   }
 
-  if (next?.piece === "k" && !next.san.startsWith("O-O") && b1.pieces(c).some((p) => p.type === "q") && rights(next.before, foe) && !rights(next.after, foe)) add("uncastles", 62, [{ type: "k", square: next.from }]);
+  // A king that walks off, or takes back where another piece could, gave the
+  // right away itself.
+  const onlyKing = () => {
+    const replies = new Chess(move.after).moves({ verbose: true });
+    return (move.check ? replies : replies.filter((m) => m.to === move.to)).every((m) => m.piece === "k");
+  };
+  if (next?.piece === "k" && !next.san.startsWith("O-O") && (move.check || next.capturedOn === move.to) && onlyKing() && b1.pieces(c).some((p) => p.type === "q") && rights(next.before, foe) && !rights(next.after, foe)) add("uncastles", 62, [{ type: "k", square: next.from }]);
   // A capture that nothing answers.
   if (move.captured && move.to !== taken && !gone && !line.slice(1, 6).some((p) => p.color === foe && p.captured)
     && b0.exchange(move.from, move.capturedOn!) >= PIECE[move.captured]) add("free", 66);

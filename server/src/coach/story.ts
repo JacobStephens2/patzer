@@ -261,8 +261,9 @@ export function wholeCount(fen: string, moves: string[], side: Color): { won: Pi
   };
   // The line may break off in a new exchange: then it must come out level, as
   // far as it goes or with the recaptures that are due. A pawn taken with the
-  // very last move says nothing yet about who keeps it.
-  const ends = [line.length, plies.length, ...(last?.captured === "p" ? [supplied - 1] : [])].map(count);
+  // very last move says nothing yet when the taker can be taken.
+  const risky = last?.captured === "p" && new Board(last.after).attackers(last.to, last.color === "w" ? "b" : "w").length > 0;
+  const ends = [line.length, plies.length, ...(risky ? [supplied - 1] : [])].map(count);
   // A pawn may dangle somewhere, but not the piece that has just taken.
   const quiet = (p: Ply, i: number) => atRest(p) || (pawnsLoose(p)
     && !(p.captured && i === line.length - 1 && new Board(p.after).loose(p.color).some((l) => l.square === p.to)));
