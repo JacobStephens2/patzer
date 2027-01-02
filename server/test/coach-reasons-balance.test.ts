@@ -67,7 +67,7 @@ describe('what the two lines really differ by', () => {
   });
 
   it('finds the queen that falls after the played move, and what is given for it', () => {
-    expect(balance(FORCED)).toMatchObject({ role: 'allowed', winner: 'b', by: { type: 'b', square: 'g4' }, victim: { type: 'q', square: 'f3' }, won: ['q'], interim: true });
+    expect(balance(FORCED)).toMatchObject({ role: 'allowed', winner: 'b', by: { type: 'b', square: 'g4' }, victim: { type: 'q', square: 'f3' }, won: ['q', 'p', 'p'] });
     expect(balance(FORCED)!.paid!.sort()).toEqual(['b', 'r']);
   });
 
@@ -95,7 +95,7 @@ describe('the text says who wins what, and how', () => {
   it('after the played move', async () => {
     const text = await told(FORCED);
     expect(text).toContain('the bishop on g4 takes the queen on f3');
-    expect(text).toMatch(/queen for a rook and a bishop/);
+    expect(text).toContain('the opponent wins a queen and 2 pawns, and in return you win a rook and a bishop');
   });
 
   it('after the better move: not only that the queen is attacked', async () => {
@@ -124,13 +124,18 @@ describe('the text says who wins what, and how', () => {
 });
 
 describe('what is lost where the played move captured', () => {
-  it('is counted against what the move took', () => {
+  it.each([
     // Knight takes pawn, queen takes knight.
+    ['', ['p']],
+    // With a pawn taken back later and hanging at the end, nobody can say.
+    [' e5 fxe5 Qb6 Qxb6 axb6 Bd3', undefined],
+  ])('is counted against what the move took%s', (rest, paid) => {
     const [r] = lineReasons({
       fen: 'r1bqkb1r/pppppppp/2n5/8/3PN3/8/PPP2PPP/R1BQKBNR b KQkq - 0 4', san: 'Nxd4', bestSan: 'd5', cpBefore: -375, cpAfter: -602,
-      replyPv: moves('Qxd4 d5 Ng3 c6 Be2 f6 f4 h5 h4 e5 fxe5 Qb6 Qxb6 axb6 Bd3'), bestPv: moves('d5 Ng3 h5 Bb5 e5 dxe5 d4 Bxc6+ bxc6 N3e2 Qd5 Nf3 Qa5+ Kf1'),
+      replyPv: moves(`Qxd4 d5 Ng3 c6 Be2 f6 f4 h5 h4${rest}`), bestPv: moves('d5 Ng3 h5 Bb5 e5 dxe5 d4 Bxc6+ bxc6 N3e2 Qd5 Nf3 Qa5+ Kf1'),
     });
-    expect(r).toMatchObject({ code: 'bad_capture', won: ['n'], paid: ['p'] });
+    expect(r).toMatchObject({ code: 'bad_capture', ...(paid ? { paid, won: ['n'] } : {}) });
+    if (!paid) expect(r!.won).toBeUndefined();
   });
 
   it('an even swap has not cost more than it brought in', () => {

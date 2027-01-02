@@ -267,6 +267,11 @@ function changed(text: string, line: ScriptLine, ledger: Ledger | null, lang: La
   const doer = (ts: Token[]) => ts.filter((t) => side(t) === "YOU" || side(t) === "OPP").map((t) => t.c === "OPP" ? "OPP" : "YOU");
   const extra = doer(said).find((x) => !doer(source).includes(x) && !(x === "YOU" && ledger?.player === ledger?.mover && (line.kind === "verdict" || line.kind === "better")));
   if (extra && !sameOutcome(said, line, lang)) return extra;
+  // The opponent's answer is the best move for them. Told as "the best move",
+  // it is what the player should have done; and the other way round.
+  const answers = (ts: Token[]) => ts.some((t) => t.c === "REPLY" || (t.c === "OPP" && !t.flags.includes("obj")));
+  const answered = source.some((t) => t.c === "REPLY");
+  if (answered ? !answers(said) : line.kind === "better" && answers(said) && !answers(source)) return "whose move it is";
   const nots = (ts: Token[]) => ts.some((t) => t.c === "NEG" || t.flags.includes("neg"));
   // "Not the best move" is what a verdict on a bad move says; praise with a
   // "not" has been held against the engine's verdict already.
@@ -358,10 +363,22 @@ function backed(c: Checked, ledger: Ledger, lang: Language, said: string[], proo
   return [...lines, ...playProofs(ledger), ...moveProofs(ledger), ...proofs].some((p) => inOrder(about, p.things) && idea.every((x) => p.ideas.includes(x) || SAME[x]?.some((y) => p.ideas.includes(y))));
 }
 
+/** "The best move was the pawn to g6", when g6 is the opponent's answer, and
+ *  "the best answer is the knight to g6" when that is what the player missed. */
+function wrongSide(tokens: Token[], ledger: Ledger): boolean {
+  if (!tokens.some((t) => t.c === "BETTER")) return false;
+  const answers = tokens.some((t) => t.c === "REPLY" || (t.c === "OPP" && !t.flags.includes("obj")));
+  const about = things(tokens);
+  const to = about.find((x, i) => x.startsWith("SQ:") && !about[i + 1]?.startsWith("SQ:"))?.slice(3);
+  const who = new Set(ledger.moves.filter((m) => !m.threat && m.to === to && about[0] === m.piece.toUpperCase()).map((m) => m.color));
+  return who.size === 1 && who.has(ledger.mover) === answers;
+}
+
 /** Free prose: the sentences that hold are shown, the others are left out. */
 export function keepProved(answer: string, ledger: Ledger, lang: Language, opts: CheckOptions & { proofs?: Proof[] } = {}): Assembled {
   const checked = checkText(answer.replace(/^\s*(?:\d{1,2}[.)]|[-*•])\s+/gmu, ""), ledger, lang, opts);
   for (const c of checked) if (c.ok && !backed(c, ledger, lang, opts.said ?? [], opts.proofs ?? [])) Object.assign(c, { ok: false, why: "not one of the proved lines" });
+  for (const c of checked) if (c.ok && wrongSide(tokenize(c.sentence, lang, ledger.names), ledger)) Object.assign(c, { ok: false, why: "whose move it is" });
   // About a piece or a square, a word nobody knows may be the claim itself
   // ("which leaves the pawn on c7 open to attack").
   const words = new Set((opts.said ?? []).flatMap((line) => tokenize(line, lang).map((t) => t.w.slice(0, 5))));

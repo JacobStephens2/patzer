@@ -1,0 +1,287 @@
+import { describe, expect, it } from 'vitest';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Chess, type Color, type PieceSymbol } from 'chess.js';
+import { LANGUAGES, type Language } from '../src/types.js';
+
+// Statements the Coach made without a model that were not true, found by
+// readers on public games (#27). Each position keeps its two Stockfish lines.
+
+process.env.DB_PATH = join(mkdtempSync(join(tmpdir(), 'patzer-truth-')), 'coach.db');
+const { lineReasons, balanceOf } = await import('../src/coach/reasons.js');
+const { meritsOf } = await import('../src/coach/reasons-merit.js');
+const { candidates, sceneOf } = await import('../src/coach/reasons-position.js');
+const { playLine } = await import('../src/coach/reasons-board.js');
+const { tellStory, winsText } = await import('../src/coach/story.js');
+const { TAILS } = await import('../src/coach/reasons-tails.js');
+const coaching = await import('../src/coach/coaching.js');
+
+interface Case { fen: string; san: string; reply: string; best: string; cp: [number, number]; cls: string }
+const CASES = {
+  'y194-15': {
+    fen: 'r1bqkb1r/pp3pp1/2n1pn1p/3p2B1/2PN4/2N3P1/PP2PP1P/R2QKB1R w KQkq - 0 8', san: 'cxd5', cls: 'blunder', cp: [-24, -285],
+    reply: 'Nxd4 Bxf6 Qxf6 Bg2 e5 O-O Qa6 e3 Nf5 Rc1 Be7 d6 Bxd6',
+    best: 'Be3 Ne5 cxd5 Nxd5 Nf3 Nxf3+ exf3 Nxe3 Bb5+ Ke7 fxe3 Qxd1+ Rxd1 g5 h3 Bg7 Ke2 a6 Bd3',
+  },
+  'y52-36': {
+    fen: 'r6r/1N2kppp/2n1pn2/p1q5/1p3B2/1Pp1P3/4BPPP/R2Q1RK1 b - - 0 18', san: 'Qb6', cls: 'mistake', cp: [-346, -639],
+    reply: 'Qd6+ Ke8 Nxa5 Ne4 Qxc6+ Qxc6 Nxc6 Rc8 Bb5 c2 Nxb4+ Ke7 Nc6+ Rxc6 Bxc6 Nc3 Ra7+ Kf6 Bf3 Nd5 Bg3 Rc8 Rc1',
+    best: 'Qd5 Bd6+ Kd7 Bf3 Qxd1 Rfxd1 Rhc8 Bg3+ Nd5 e4 c2 exd5 cxd1=R+ Rxd1 exd5 Rxd5+ Ke7 Bd6+ Kf6',
+  },
+  'y153-14': {
+    fen: 'r2qk2r/ppp2ppp/2npbn2/2b1p3/1P2P3/2NP1N2/P1P1BPPP/R1BQ1RK1 b kq - 0 7', san: 'Bb6', cls: 'miss', cp: [167, 30],
+    reply: 'a3 a6 Na4 Ba7 Be3 b5 Nb2 Bxe3 fxe3 O-O Qc1 a5 c3 h6 d4',
+    best: 'Bxb4 Bb2 O-O d4 Bxc3 Bxc3 Nxe4 Bb2 exd4 Nxd4 Bd7 Bd3 Nc5 Bxh7+ Kxh7 Nxc6 Bxc6',
+  },
+  'y65-47': {
+    fen: 'r4r1k/1pp5/p2pqn1N/6p1/2PQP2p/PP6/2P2P2/2KR3R w - - 1 24', san: 'f3', cls: 'miss', cp: [260, 48],
+    reply: 'Qe5 Qxe5 dxe5 Rhg1 Kh7 Nf5 Rg8 c5 Rae8 b4 Re6 Rg2 b6 Rdg1 bxc5 bxc5',
+    best: 'f4 Qxe4 fxg5 Qxd4 Rxd4 Nd7 Nf5 Rxf5 Rdxh4+ Kg7 Rh7+ Kg6 Rxd7 Rc5 Rhh7 b5 Rdg7+ Kf5 Rxc7',
+  },
+  'y121-31': {
+    fen: '5rk1/p1p2ppp/3p4/4q3/2pp2nb/1P1P3N/P1P2PPP/RN1K3R w - - 2 16', san: 'Rf1', cls: 'inaccuracy', cp: [-710, -818],
+    reply: 'Re8 Kc1 cxd3 cxd3 Qf5 Nd2 Qxd3 Nf4 Qc3+ Kb1 Qxd2 Rc1',
+    best: 'Nd2 cxd3 cxd3 Bxf2 Nxf2 Nxf2+ Kc2 Qe2 Raf1 Nxd3 Rd1 Nb4+ Kc1 Nxa2+ Kb1 d5',
+  },
+  'y89-25': {
+    fen: 'r1bq1rk1/1pp3pp/p2b4/3np1N1/N2nPp2/3P4/PPPB1PPP/R2QK2R w KQ - 0 13', san: 'Qh5', cls: 'inaccuracy', cp: [-503, -709],
+    reply: 'Nxc2+ Kf1 Nf6 Qd1 Nxa1 Nc3 Bc5 Be1 Qd6 Nf3 Be6',
+    best: 'Nxh7 Kxh7 exd5 Qg5 Nc3 Qxg2 Qh5+ Kg8 O-O-O Qh3 Qxh3 Bxh3 Ne4 Be7',
+  },
+  'y26-47': {
+    fen: '4rrk1/1p4p1/p1n4p/3p1pq1/1P6/P4P2/1B1b1N1P/3R1K2 w - - 4 24', san: 'Bd4', cls: 'inaccuracy', cp: [-1126, -9900],
+    reply: 'Nxd4 h4 Qf4 Kg2 Qxf3+ Kg1 Be3 Rd2 Bxd2 Nd3 Re1+ Kh2 Re2+ Kg1',
+    best: 'a4 Qf4 b5 Qxf3 Rxd2 Re6 bxc6 Rfe8 Rd1 Re2',
+  },
+  'y178-38': {
+    fen: '4rBk1/p2q1pbp/bn4p1/2pP4/4N3/5N2/PP3PPP/1R1QR1K1 b - - 0 19', san: 'Bxf8', cls: 'inaccuracy', cp: [-507, -765],
+    reply: 'Nf6+ Kg7 Nxe8+ Kh8 d6 Qf5 Qb3 Kg8 Rbd1 c4 Qc3 Bb7 Nf6+ Qxf6 Qxf6 Nd7 Qd8 Bxf3 gxf3',
+    best: 'Rxf8 Nxc5 Qc8 Nxa6 Qxa6 Qb3 Nc4 h3 Nxb2 d6 Qxd6 Re2 Nd3',
+  },
+  'y87-26': {
+    fen: 'r2qk1nr/3np1b1/2p2pbp/pp4p1/2pPP2P/P1N2NP1/1P1B1PB1/R2QR1K1 b kq - 0 13', san: 'e6', cls: 'inaccuracy', cp: [-111, -207],
+    reply: 'e5 Bf5 exf6 Ngxf6 hxg5 Ng4 gxh6 Bxh6 Ne4 Ndf6 Nc5 Qd6 a4 b4 Rc1 Nxf2 Kxf2 O-O-O',
+    best: 'e5 d5 Ne7 dxc6 Nc5 Be3 Nd3 Nxb5 Nxc6 Qc2 Nxe1 Qxc4 Qd7 Rxe1 Bf7 Qc5 Bf8 Qc2 Rc8 Qa4',
+  },
+  'y186-49': {
+    fen: '2r3k1/2r2pp1/ppP1p1bp/4R3/P7/6P1/5PBP/2R3K1 w - - 1 25', san: 'a5', cls: 'mistake', cp: [-10, -150],
+    reply: 'b5 f4 Kf8 g4 Rd8 h4 Bd3 f5 Ke7 fxe6 fxe6 Rce1 Bc4 g5',
+    best: 'Re3 Kf8 f4 Rb8 Bf3 h5 h3 b5 axb5 axb5 Rb3 Ke7 Rc5 b4',
+  },
+  'y47-18': {
+    fen: 'r1bqk2r/pp1n1p1p/2p1pp1b/8/2B5/5N2/PPPPQPPP/R1B1R1K1 b kq - 5 9', san: 'Nc5', cls: 'inaccuracy', cp: [-136, -227],
+    reply: 'd4 Bxc1 Raxc1 Nd7 Qe3 Qe7 Bd3 Nb6 c4 Bd7 b3 O-O-O a4 Kb8 Rb1 Bc8 Bf1 h5 h3',
+    best: 'Nf8 d4 Bxc1 Raxc1 Ng6 Qe3 Qa5 Qh6 Bd7 Bd3 O-O-O Qg7 f5 g3',
+  },
+  'z117-38': {
+    fen: 'r3k2r/p1p2p2/2nN1n2/3p1q2/3P1pp1/2P2P2/PP4B1/R1BQ1RK1 b kq - 1 19', san: 'Kd7', cls: 'blunder', cp: [-98, -938],
+    reply: 'Nxf5 gxf3 Qxf3 Rag8 Bxf4 Rxg2+ Kxg2 Rg8+ Kh2 Ng4+ Kh3',
+    best: 'cxd6 fxg4 Qg6 Rxf4 Ne7 Qe2 Rb8 b3 Kd7 Bd2 Ne4 Bxe4 dxe4 Qxe4 Qxe4 Rxe4 f5 Rf4 fxg4',
+  },
+  'z285-35': {
+    fen: '2kr3r/ppp2p2/2nbpqp1/8/2P4p/P2P1BP1/1P3P1N/R1BQ1RK1 w - - 0 18', san: 'gxh4', cls: 'miss', cp: [196, -855],
+    reply: 'Bxh2+ Kg2 Qxh4 Bh6 Rxh6 Bg4 f5 Qf3 fxg4 Qe3 g5 Rh1 Nd4 Rae1 Nf3 Kf1 Qh3+ Ke2 Nd4+ Kd1',
+    best: 'c5 hxg3 Ng4 Qh4 cxd6 f5 fxg3 Qxg3+ Bg2 Qh4 Bf4 g5 dxc7 Rd4 Qb3 gxf4 Qxe6+ Kxc7 Qxf5',
+  },
+  'z3-43': {
+    fen: '2k1r2r/p5p1/2nb1np1/1p1p1p2/2pP1P2/1PP1B1P1/P1BN1K1P/R4R2 w - - 1 22', san: 'Rh1', cls: 'mistake', cp: [-317, -624],
+    reply: 'Ng4+ Kg1 Rxe3 bxc4 Rxc3 h3 Ne3 Rc1 Nxc2',
+    best: 'Bd1 b4 cxb4 Bxb4 Nb1 Rxh2+ Kg1 Rh3 Bf2 Ne4 bxc4 Nxf2 Kxf2',
+  },
+  'z162-15': {
+    fen: 'rnbqkb1r/pp4pp/4p3/2p1Pp2/4pP2/1PN5/P1PP2PP/R1BQK1NR w KQkq f6 0 8', san: 'Bb2', cls: 'mistake', cp: [93, -92],
+    reply: 'Nc6 d3 exd3 Qxd3 Qxd3 cxd3 b6 Nb5 Kd7 O-O-O Ba6 a4 Nb4 Nf3 Bb7 d4 Bd5 dxc5 Bxc5',
+    best: 'exf6 Qxf6 Qe2 Qxf4 Nxe4 Be7 Nf3 O-O Bb2 b6 O-O Qg4',
+  },
+  'z202-45': {
+    fen: 'r5k1/2p2pp1/b1q4p/4r3/ppP5/P5P1/B4P1P/R2Q1K1R w - - 1 23', san: 'Rc1', cls: 'inaccuracy', cp: [-635, -9990],
+    reply: 'Qxh1#',
+    best: 'f3 b3 Bxb3 axb3 Kg2 Bxc4 Rc1 b2 Rc2 Rae8 Rxb2 g5 Rc2 g4 h4 Re2+ Rxe2',
+  },
+  'z61-95': {
+    fen: '8/8/p3p3/1p1p1k2/3n1P1K/6P1/1P6/3B1b2 w - - 0 48', san: 'g4+', cls: 'inaccuracy', cp: [-593, -710],
+    reply: 'Kxf4 g5 Nf5+ Kh5 d4 Bg4 d3 Bxf5 exf5 Kg6 d2 Kh6 Bc4 Kg6 d1=R Kh6 Rh1+ Kg6 Rg1',
+    best: 'Bh5 Be2 Be8 Bg4 Bg6+ Kxg6 Kxg4 b4 Kh3 Kf5 Kh2 Kg4 Kg2 Nf5 Kf2 Nxg3',
+  },
+  'z265-59': {
+    fen: '6r1/P2kbN1p/1r6/2pp4/3P4/5p2/1P3P1P/R6K w - - 1 30', san: 'dxc5', cls: 'mistake', cp: [-264, -467],
+    reply: 'Rxb2 Ne5+ Kc7 h4 Ra8 Ra6 Kb7 Rh6 Rb4 Nxf3 Bxc5 Rxh7+ Kb6 Ne5 Kb5 Rb7+ Ka6 Rd7 Bxa7 Rxd5',
+    best: 'a8=R Rxa8 Ne5+ Ke6 Rxa8 Rxb2 Nxf3 Rxf2 Ra3 c4 Re3+ Kd6 Kg1 Ra2 Kf1 Bf6 Ke1 Ra8 Ke2 h5 Ke1',
+  },
+  'z43-50': {
+    fen: '8/p4pp1/1Q4kp/7b/8/2N2P2/PPPP2PP/R1B1R1K1 b - - 0 25', san: 'Kh7', cls: 'inaccuracy', cp: [-1664, -1954],
+    reply: 'Qxa7 Kg6 Re7 Kh7 Qd7 Bg6 Re8 f6 Re7 Bf7 a4 g5',
+    best: 'axb6 g4 Bxg4 fxg4 f5 gxf5+ Kxf5 d4 Kg6 Re7 h5 d5 h4 d6',
+  },
+  'z74-46': {
+    fen: 'r4r2/pp1n1p1k/3bp2P/np1pN3/3P1PQ1/P3P3/3BK3/R6q b - - 2 23', san: 'Qxa1', cls: 'miss', cp: [789, -9990],
+    reply: 'Qg7#',
+    best: 'Qh2+ Kd3 Bxe5 fxe5 Rg8 Qf3 Nc4 Qxf7+ Kh8 Qxg8+ Rxg8 Ra2 Rg2',
+  },
+  'z264-26': {
+    fen: 'r4rk1/ppp1qppb/2np1n1p/4p2P/2B1P1PB/3P1P2/PPPQ4/R3K1NR b KQ - 2 13', san: 'a6', cls: 'mistake', cp: [-146, -288],
+    reply: 'g5 hxg5 Qxg5 d5 h6 Bg6 Bb3 Rfe8 hxg7 Kxg7 O-O-O Nh5 Qd2 Qb4 Bxd5',
+    best: 'Nd4 a3 Rfd8 g5 hxg5 Bxg5 d5 Ba2 Ne6 Bxf6 Qxf6 Bxd5 Rxd5 exd5',
+  },
+  'z130-42': {
+    fen: '1qrrnn1k/pb2bQpp/1p2p1N1/6P1/2PP1P2/P2B4/1B1N3P/2R2RK1 b - - 2 21', san: 'Nxg6', cls: 'blunder', cp: [110, -121],
+    reply: 'Bxg6 Rc7 Bd3 Bxa3 Qh5 Nf6 gxf6 gxf6 Bxa3 Rg7+ Kf2 Qxf4+ Nf3 Bxf3 Qxf3 Qxd4+ Ke2 Rg2+ Ke1 Qxd3 Qxf6+ Rg7',
+    best: 'hxg6 Qxe7 Nd6 d5 Rd7 Bxg7+ Kg8 Bxf8 Rxe7 Bxe7',
+  },
+  'z275-51': {
+    fen: '2k5/1pp5/p6p/3p1p1P/3P4/2P1P3/PP2QPrq/2K2R2 w - - 0 26', san: 'b4', cls: 'mistake', cp: [96, -15],
+    reply: 'Qh3 Kc2 Rh2 a4 Qg2 Kb3 Kb8 Re1 Qe4 Qc2',
+    best: 'Qf3 Rg5 Qxd5 Qxh5 Kd2 Qg6 Qe5 Kb8 Qe7 Qg8 b3 a5',
+  },
+  'z22-41': {
+    fen: 'r4k1r/pp4p1/5p1p/q3pN2/Pb6/8/1PQ2PPP/3R2K1 w - - 2 21', san: 'Rd7', cls: 'mistake', cp: [-246, -446],
+    reply: 'Rd8 Rxd8+ Qxd8 h3 g6 Nh4 g5 Ng6+ Kg7 Nxh8 Kxh8 a5 Bf8 Qb3 Qd7 h4',
+    best: 'Nh4 Rd8 Ng6+ Kg8 Rxd8+ Qxd8 h4 Qe8 h5 Qe6 Qe4 Bf8 Qxb7 f5 Qxa7 Qd6 g3 Qd1+ Kg2 Qd5+ Kg1 Kh7 Qb8',
+  },
+} satisfies Record<string, Case>;
+type Id = keyof typeof CASES;
+
+const moves = (s: string): string[] => s.split(' ');
+const uci = (fen: string, line: string[]) => { const g = new Chess(fen); return line.map((s) => { const m = g.move(s); return m.from + m.to + (m.promotion ?? ''); }); };
+
+/** The whole answer without a model; the engine knows only these two lines. */
+async function told(id: Id, lang: Language = 'en'): Promise<string> {
+  const c: Case = CASES[id];
+  const g = new Chess(c.fen);
+  g.move(c.san);
+  const known: Record<string, unknown> = {
+    [c.fen]: [{ pv: uci(c.fen, moves(c.best)), cp: c.cp[0], mate: null, depth: 16 }],
+    [g.fen()]: [{ pv: uci(g.fen(), moves(c.reply)), cp: -c.cp[1], mate: null, depth: 16 }],
+  };
+  coaching.setCoachEngine(async (fen: string) => (known[fen] ?? null) as never);
+  const r = await coaching.explainCoaching({
+    fen: c.fen, played_san: c.san, best_san: moves(c.best)[0]!, best_pv: moves(c.best), reply_pv: moves(c.reply), classification: c.cls as never, userId: 1, ownMove: true,
+  } as never, lang, 'beginner');
+  return coaching.fallbackText(r.facts, lang);
+}
+
+const WORTH: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+/** What `side` has taken less what it has lost, move by move, with chess.js alone. */
+function ledger(fen: string, line: string[], side: Color): number {
+  const g = new Chess(fen);
+  let sum = 0;
+  for (const san of line) { const m = g.move(san); if (m.captured) sum += WORTH[m.captured] * (m.color === side ? 1 : -1); }
+  return sum;
+}
+const worth = (types: PieceSymbol[]) => types.reduce((n, t) => n + WORTH[t], 0);
+
+describe('who wins what is counted to the end of the line', () => {
+  it.each<[Id, string, RegExp]>([
+    // The c-pawn that White took first falls again with …Bxd6.
+    ['y194-15', 'In the end the opponent wins a bishop.', /in return you win a pawn/],
+    // The knight from a5 is traded for the rook on c6.
+    ['y52-36', 'In the end the opponent wins a rook and 2 pawns.', /wins a knight and 2 pawns/],
+    // Black takes three pawns and a knight for two pawns.
+    ['y153-14', 'In the end you win a knight and a pawn.', /you win 2 pawns/],
+    ['y65-47', 'In the end you win 2 pawns.', /you win a pawn/],
+    // …Qxf3+ takes a pawn on the way.
+    ['y26-47', 'the opponent wins a rook, a bishop and a pawn.', /a rook and a bishop\./],
+  ])('%s', async (id, want, never) => {
+    const text = await told(id);
+    expect(text).toContain(want);
+    expect(text).not.toMatch(never);
+  });
+
+  it('a capture that only might follow is not counted', async () => {
+    // Rc1 leaves the knight on f4 hanging, and the knight on a1 may still get out.
+    expect(await told('y121-31')).not.toMatch(/knight \(×2\)|2 knights/);
+    expect(await told('y89-25')).not.toMatch(/in return you win a knight/);
+  });
+
+  it('agrees with the board for every reason, balance and story of these positions', () => {
+    let checked = 0;
+    for (const c of Object.values(CASES) as Case[]) {
+      const mover = c.fen.split(' ')[1] as Color;
+      const foe: Color = mover === 'w' ? 'b' : 'w';
+      const [played, best] = [[c.san, ...moves(c.reply)], moves(c.best)];
+      const input = { fen: c.fen, san: c.san, bestSan: best[0]!, bestPv: best, replyPv: moves(c.reply), cpBefore: c.cp[0], cpAfter: c.cp[1] };
+      const claims = [...lineReasons(input), balanceOf({ fen: c.fen, played, best, cpBefore: c.cp[0], cpAfter: c.cp[1] })];
+      for (const r of claims) {
+        if (!r?.won) continue;
+        const [line, side] = r.role === 'allowed' ? [played, foe] as const : [best, mover] as const;
+        // Two plies less when the line breaks off in the middle of an exchange.
+        const ends = [0, 1, 2].map((n) => ledger(c.fen, line.slice(0, line.length - n), side));
+        expect(ends, `${c.san}: ${winsText(r.won, r.paid ?? [], 'you', 'opponent', 'en', 'beginner')}`).toContain(worth(r.won) - worth(r.paid ?? []));
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(5);
+  });
+
+  it('a story does not promise a gain that the rest of the line gives back in part', () => {
+    const fen = 'b2k1b1r/p2p1ppp/2n1pn2/1B2N3/8/4P3/PPPPQPPP/R1B2RK1 b - - 3 10';
+    const line = moves('Nxe5 d4 Ng6 Qd2 Bd6 Qa5+ Ke7 b3 Bc6 Bxc6 dxc6 Qxa7+ Nd7 Bd2 Rc8 Qb7');
+    const result = (n: number) => tellStory({ fen, line: line.slice(0, n), player: 'b' }, 'en', 'beginner')!.result;
+    expect(result(6)).toBe('you win a knight');
+    // White gets a pawn for it on a7.
+    expect(result(16)).toBe('');
+  });
+});
+
+describe('what a move does on the board', () => {
+  it('a file with a pawn on it is not open', async () => {
+    // After e5 White's own pawn stands on e5 and Black's on e6.
+    for (const lang of LANGUAGES) expect(await told('y87-26', lang), lang).not.toContain(TAILS[lang].clears('e').trim());
+  });
+
+  it('a rook that reaches fewer squares is not said to reach more', async () => {
+    // From e3 the pawn on g3 is in the way; only the safe squares are more.
+    expect(await told('y186-49')).not.toContain('more squares');
+  });
+
+  it('a guard has no second job when another piece does it too', async () => {
+    // Bc4 guards a2 as well as the rook on a1.
+    expect(await told('y47-18')).not.toMatch(/two jobs|overloaded/);
+  });
+});
+
+describe('what was read wrongly off the board', () => {
+  it.each<[Id, string, string | RegExp]>([
+    // cxd6 takes the knight that attacks f5; nothing new guards the queen.
+    ['z117-38', 'saves the queen on f5', 'protects the queen'],
+    // In check from h2 the queen on d1 cannot take back on f3; after Kg2 it can.
+    ['z285-35', 'the bishop on d6 takes the knight on h2.', 'threatens to take the bishop on f3'],
+    // From e2 and f3 the king still guards e3: it is attacked twice.
+    ['z3-43', 'threatens to take the bishop on e3', 'has to stop guarding'],
+    // En passant: there is no pawn on f6.
+    ['z162-15', 'the pawn takes the pawn on f5', 'the pawn on f6'],
+    // Mate in one is no small inaccuracy, however lost the game was.
+    ['z202-45', 'The position was already losing before this move', /small inaccuracy|(already losing.*){2}/],
+    // The better move is the promotion; it does not come again later.
+    ['z265-59', 'promoting to a rook', 'gets through'],
+    // Qxa7 is no check: the king goes to g6 because it likes to.
+    ['z43-50', 'the queen takes the pawn on a7', 'pulls the king'],
+    // Qh2+ puts the mate on g7 off by one move. Bxe5 stops it.
+    ['z74-46', 'the queen from h1 to h2 (check)', 'stops the checkmate'],
+    // Of the squares next to e1 the knight sees only e2.
+    ['z264-26', 'the knight from c6 to d4', 'squares next to the king'],
+    // The line breaks off with a queen on g7 still to take.
+    ['z130-42', 'Better: the pawn takes the knight on g6', 'In the end'],
+  ])('%s', async (id, want, never) => {
+    const text = await told(id);
+    expect(text).toContain(want);
+    if (never instanceof RegExp) expect(text).not.toMatch(never); else expect(text).not.toContain(never);
+  });
+
+  it('a piece that nothing attacks is not without a safe square', () => {
+    // After g4 Kxf4 nothing of Black's ever touches the bishop on d1.
+    const { fen, san, reply } = CASES['z61-95'];
+    expect(meritsOf(playLine(fen, [san, ...moves(reply)], 14).slice(1)).map((m) => m.kind)).not.toContain('cages');
+  });
+
+  it('a rook that was on the seventh rank already does not get there', () => {
+    const { fen, san, reply, best, cp } = CASES['z275-51'];
+    const input = { fen, san, bestSan: 'Qf3', bestPv: moves(best), replyPv: moves(reply), cpBefore: cp[0], cpAfter: cp[1] };
+    expect(candidates(sceneOf(input)!, true).map((c) => c.reason.code)).not.toContain('seventh_rank');
+  });
+
+  it('says what else the better move does with that move, not after a later one', async () => {
+    expect(await told('z22-41')).toMatch(/Better: the knight from f5 to h4, which sets up a check from g6.*A few moves later, the queen goes to e4/);
+  });
+});

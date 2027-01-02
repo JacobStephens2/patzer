@@ -13,7 +13,9 @@ process.env.DB_PATH = join(dir, 'verify.db');
 let coach: Parameters<typeof answerFor>[0];
 let engine: ReturnType<typeof linesOf> = {};
 let restoreEngine: () => void;
+let TAILS: typeof import('../src/coach/reasons-tails.js')['TAILS'];
 beforeAll(async () => {
+  ({ TAILS } = await import('../src/coach/reasons-tails.js'));
   coach = {
     coaching: await import('../src/coach/coaching.js'),
     scripts: await import('../src/coach/verify-script.js'),
@@ -35,6 +37,13 @@ const sample = (lang: number, count: number): [number, Case][] => {
   const picked = [...CASES.entries()].filter(([i]) => i % LANGUAGES.length === lang);
   while (picked.length < count) picked.push(...rest.splice(Math.floor(next() * rest.length), 1));
   return picked;
+};
+
+const ANSWERED: Case = {
+  id: 'answered', fen: 'r1bq1rk1/1pp1bpp1/2np1n1p/p3p3/P1B1P3/2NPBN1P/1PP2PP1/R2QK2R w KQ - 2 9', san: 'Qd2', best_san: 'g4', classification: 'inaccuracy',
+  mover_cp_before: 65, mover_cp_after: -20, previous: null,
+  best_pv: ['g4', 'Nh7', 'Qe2', 'Ng5', 'O-O-O', 'Be6', 'Rdg1', 'Bxc4', 'dxc4', 'Nxf3', 'Qxf3', 'Nd4', 'Qg2', 'Ne6', 'h4', 'Bxh4'],
+  reply_pv: ['Be6', 'O-O', 'd5', 'exd5', 'Nxd5', 'Bxh6', 'Nxc3', 'Bxe6', 'fxe6', 'bxc3', 'gxh6', 'Qxh6', 'Qe8', 'Rfe1'],
 };
 
 describe.each(LANGUAGES.map((lang, i) => ({ lang, i })))('the answer in $lang', ({ lang, i: n }) => {
@@ -60,6 +69,24 @@ describe.each(LANGUAGES.map((lang, i) => ({ lang, i })))('the answer in $lang', 
       for (const line of answer.facts.why as string[]) if (line !== lost) expect(shown, `${c.id} ${lang}`).toContain(line);
     }
   }, 60_000);
+
+  // A small model told "The best answer to this move" as what
+  // the player should have done, in four of forty explanations (#27).
+  it("does not take the opponent's best answer for the move that was better", async () => {
+    engine = linesOf(ANSWERED);
+    const { script, ledger } = await answerFor(coach, ANSWERED, lang, 'beginner');
+    const { answer, better } = TAILS[lang];
+    const swap = (text: string) => (text.startsWith(answer) ? text.replace(answer, better) : text.startsWith(better) ? text.replace(better, answer) : text);
+    const turned = script.map((l) => l.text).filter((text) => swap(text) !== text);
+    expect(turned.length).toBe(2);
+    for (const text of turned) {
+      const r = coach.verify.rewriteLines(script.map((l, k) => `${k + 1}. ${l.text === text ? swap(text) : l.text}`).join('\n'), script, ledger, lang)!;
+      expect(r.text, text).toBe(script.map((l) => l.text).join(' '));
+      expect(r.dropped).toHaveLength(1);
+      // In prose without numbers too.
+      expect(coach.verify.keepProved(swap(text), ledger, lang, { said: script.map((l) => l.text) }).text, text).toBeNull();
+    }
+  });
 
   it('does not show a planted error, whatever its kind', async () => {
     const ALL = ['evaluation', 'hangs', 'idea', 'language', 'mate', 'pin', 'praise', 'square'];

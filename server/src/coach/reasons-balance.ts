@@ -1,7 +1,7 @@
 import type { Color, PieceSymbol, Square } from "chess.js";
 import { PIECE, atRest, believable, playLine, type Ply } from "./reasons-board.js";
 import { leadOf } from "./reasons-lines.js";
-import { netCaptures } from "./story.js";
+import { wholeCount } from "./story.js";
 import type { PieceRef } from "./tactics.js";
 
 // What the two lines of a mistake really differ by. "Attacks the pawn on b7"
@@ -29,8 +29,6 @@ export interface Balance extends Fall {
    *  when nothing hangs any more and the score knows about it. */
   won?: PieceSymbol[];
   paid?: PieceSymbol[];
-  /** More material falls after this tactic. Only describe its immediate result. */
-  interim?: boolean;
 }
 
 /** How far ahead of the start `side` is after each ply. */
@@ -65,15 +63,14 @@ function falls(plies: Ply[], start: number, side: Color, until: number): Fall[] 
 const same = (a: Fall, b: Fall): boolean => a.victim.square === b.victim.square && a.victim.type === b.victim.type;
 
 /** What the line certainly ends with for `side`, once nothing hangs. */
-function tally(plies: Ply[], start: number, side: Color, from: number, cp: number | null): Pick<Balance, "won" | "paid" | "interim"> {
+function tally(fen: string, line: string[], plies: Ply[], start: number, side: Color, from: number, cp: number | null): Pick<Balance, "won" | "paid"> {
   const net = gains(plies, start, side);
   const k = plies.findIndex((p, i) => i >= from && i <= from + 8 && atRest(p) && counts(plies, i) && net.every((n, j) => j <= i || !counts(plies, j) || n >= net[i]!));
   if (k < 0 || !believable(cp, start * (side === "w" ? 1 : -1), net[k]!)) return {};
   if (net.at(-1)! < net[k]! || (plies.at(-1)?.captured && !plies.at(-1)?.settled)) return {};
-  const taken = (c: Color) => plies.slice(0, k + 1).filter((p) => p.color === c && p.captured).map((p) => p.captured!);
-  const [won, paid] = netCaptures(taken(side), taken(side === "w" ? "b" : "w"));
-  if (plies.slice(0, k + 1).some((p) => p.promotion) || !won.length || won.length + paid.length > 4) return {};
-  return { won, paid, interim: net.at(-1) !== net[k] };
+  const whole = wholeCount(fen, line, side);
+  if (!whole?.won.length || new Set(whole.won).size + new Set(whole.paid).size > 4) return {};
+  return { won: whole.won, paid: whole.paid };
 }
 
 export interface BalanceInput {
@@ -108,7 +105,7 @@ export function balanceOf(x: BalanceInput): Balance | null {
     if (!f) return null;
     // A guessed recapture can disprove a gain but cannot prove one.
     const supplied = role === "allowed" ? x.played : x.best;
-    const count = tally(plies.slice(0, supplied.length), start, winner, f.end, cp);
+    const count = tally(x.fen, supplied, plies.slice(0, supplied.length), start, winner, f.end, cp);
     return { ...f, arrives: f.victim.type === "p" && plies.slice(1, f.at).some((p) => p.to === f.victim.square), winner, role, gap, ...count };
   };
   const lost = low <= -1 ? side(a, b, foe, "allowed", -x.cpAfter) : null;

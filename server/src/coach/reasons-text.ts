@@ -541,7 +541,9 @@ function voice(r: Reason, lang: Language, aud: Audience, view: ReasonView) {
   const count = r.won?.length ? winsText(r.won, r.paid ?? [], sideOf(winner), sideOf(loser), lang, aud) : "";
   const result = !told && r.code !== "promotion" ? count : "";
   const term = (aud === "intermediate" || aud === "advanced") && W.term[r.code] ? ` (${W.term[r.code]})` : "";
-  return { W, T, V: TAILS[lang] ?? TAILS.en, ctx, x: ctx(r.pieces, r.by, r.squares[0] ?? ""), result, count, term, up: (s: string) => (lang === "de" ? cap(s) : s) };
+  return { W, T, V: TAILS[lang] ?? TAILS.en, ctx, x: ctx(r.pieces, r.by, r.squares[0] ?? ""), result, count, term, up: (s: string) => (lang === "de" ? cap(s) : s),
+    /** "Then you win a knight", or "In the end …" when more is traded first. */
+    total: (s: string) => (r.far ? (TAILS[lang] ?? TAILS.en).end(s) : T.then(s)) };
 }
 type Voice = ReturnType<typeof voice>;
 
@@ -578,7 +580,7 @@ export function reasonText(r: Reason, lang: Language, aud: Audience, view: Reaso
   const later = (r.at ?? 0) >= 2;
   const head = r.role === "allowed" ? (later ? W.afterLater : W.after) : later ? W.betterLater : W.better;
   if (!said.body) return result ? cap(`${head}${up(result)}.`) : "";
-  return [cap(`${head}${up(said.body)}${v.term}.`), said.extra, result && T.then(result)].filter(Boolean).join(" ");
+  return [cap(`${head}${up(said.body)}${v.term}.`), said.extra, result && v.total(result)].filter(Boolean).join(" ");
 }
 
 /** What the better move itself does, as the rest of the sentence that names
@@ -753,7 +755,7 @@ export function balanceText(b: Balance, mover: Color, lang: Language, aud: Audie
   const sideOf = (c: Color) => (view === "color" ? (c === "w" ? "white" as const : "black" as const) : (c === mover) === (view === "you") ? "you" as const : "opponent" as const);
   const other: Color = b.winner === "w" ? "b" : "w";
   const result = winsText(b.won, b.paid ?? [], sideOf(b.winner), sideOf(other), lang, aud);
-  return b.interim ? storyText(lang).then(result) : (TAILS[lang] ?? TAILS.en).end(result);
+  return (TAILS[lang] ?? TAILS.en).end(result);
 }
 
 /** One more thing the move that was just named does. */
@@ -763,13 +765,15 @@ export const alsoText = (m: Merit, lang: Language, aud: Audience): string => (TA
  *  which attacks the knight on g4." `move` is the move in words. */
 export function betterText(r: Reason, move: string, lang: Language, aud: Audience, view: ReasonView = "you"): string {
   const v = voice(r, lang, aud, view);
-  const { W, T, V, x, ctx, result, up, term } = v;
+  const { W, T, V, x, ctx, result, up, term, total } = v;
   const san = r.line[0] ?? "";
   const takes = san.includes("x");
   const now = (r.at ?? 0) < 2;
   const lead = `${V.better} ${move}`;
   const join = (t: string) => `${lead}${joined(takes, t, lang)}${term}.`;
   const done = (...parts: string[]) => parts.filter(Boolean).join(" ");
+  // The move that promotes has just been named with what it becomes.
+  if (r.code === "promotion" && !r.at) return done(`${lead}.`, result && total(result));
   if (r.how) {
     const { hit } = r.how;
     const target = hit && ctx([hit.target], hit.by, hit.target.square);
@@ -780,16 +784,16 @@ export function betterText(r: Reason, move: string, lang: Language, aud: Audienc
   if (r.code === "hanging_piece" || r.code === "missed_recapture") {
     // Taken back, it is no gift: then the count is what matters.
     const again = !!x.s && !!r.line[1]?.includes(`x${x.s}`);
-    if (!result && again && r.won?.length) return done(`${lead}.`, T.then(v.count));
-    return done(!result && r.won?.length && !r.paid?.length && r.code === "hanging_piece" ? join(V.free) : `${lead}.`, result && T.then(result));
+    if (!result && again && r.won?.length) return done(`${lead}.`, v.total(v.count));
+    return done(!result && r.won?.length && !r.paid?.length && r.code === "hanging_piece" ? join(V.free) : `${lead}.`, result && total(result));
   }
-  if (r.code === "defender_taken" && now) return done(`${lead}.`, V.guarded(x), result && T.then(result));
+  if (r.code === "defender_taken" && now) return done(`${lead}.`, V.guarded(x), result && total(result));
   const own = now ? tail(r, v, san.startsWith("O-O")) : r.code === "mate" || r.code === "back_rank" ? tail(r, v, false) : null;
-  if (own) return done(join(own), result && T.then(result));
+  if (own) return done(join(own), result && total(result));
   const said = sentence(r, v);
   const body = "whole" in said ? said.whole : now ? T.then(`${said.body}${term}`) : cap(`${V.later}${up(said.body)}${term}.`);
   const weak = r.code === "isolated_pawn" || r.code === "doubled_pawns" || r.code === "backward_pawn";
-  return done(`${lead}.`, body, weak ? V.theirs : "", "extra" in said ? said.extra ?? "" : "", result && T.then(result));
+  return done(`${lead}.`, body, weak ? V.theirs : "", "extra" in said ? said.extra ?? "" : "", result && total(result));
 }
 
 /** For a mistake without a proved cause: what the opponent does about it, which

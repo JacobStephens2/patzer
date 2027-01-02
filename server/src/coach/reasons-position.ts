@@ -107,6 +107,9 @@ export function scope(b: Board, s: Square): number {
   return b.attacks(s).filter((t) => b.get(t)?.color !== c.color && !b.attackers(t, foe).some((x) => b.get(x)!.type === "p")).length;
 }
 
+/** Every square the piece can go to, safe or not: what "can reach" says. */
+export const reaches = (b: Board, s: Square): number => b.attacks(s).filter((t) => b.get(t)?.color !== b.get(s)!.color).length;
+
 const hasPair = (b: Board, c: Color): boolean => b.pieces(c).filter((p) => p.type === "b").length >= 2;
 const rights = (fen: string, c: Color): string => (fen.split(" ")[2] ?? "-").replace(c === "w" ? /[^KQ]/g : /[^kq]/g, "");
 const hasQueen = (b: Board, c: Color): boolean => b.pieces(c).some((p) => p.type === "q");
@@ -368,10 +371,13 @@ export function candidates(s: Scene, far = false): Candidate[] {
     const j = settledMinor(b, endBest, endPlayed, mover);
     if (j >= 0) add("outpost", "missed", p3(b[j]!, 45), "undone", { pieces: [{ type: b[j]!.piece, square: b[j]!.from }], squares: [b[j]!.to], upto: j + 1, at: j });
   }
+  /** Where a rook that came to the seventh rank stands later, if it never left. */
+  const staysOn = (l: Ply[], i: number): Square => l.slice(i + 1).reduce((at, q) => (q.from === at && rankFor(q.to, q.color) === 6 ? q.to : at), l[i]!.to);
   const rookOn = (l: Ply[], end: Board, other: Board, c: Color, seventh: boolean): number => l.findIndex((p, i) => {
-    if (p.color !== c || p.piece !== "r" || i > (seventh ? 5 : 1) || (p.captured && p.captured !== "p") || end.get(p.to)?.type !== "r" || end.get(p.to)?.color !== c) return false;
+    const there = seventh ? [p.to, staysOn(l, i)] : [p.to];
+    if (p.color !== c || p.piece !== "r" || i > (seventh ? 5 : 1) || (p.captured && p.captured !== "p") || !there.some((s) => end.get(s)?.type === "r" && end.get(s)?.color === c)) return false;
     const has = (x: Board) => x.pieces(c).filter((q) => q.type === "r" && (seventh ? rankFor(q.square, c) === 6 : openFile(x, fileOf(q.square)))).length;
-    return (seventh ? rankFor(p.to, c) === 6 : openFile(end, fileOf(p.to)) && fileOf(p.to) !== fileOf(p.from)) && has(end) > has(other);
+    return (seventh ? rankFor(p.to, c) === 6 && rankFor(p.from, c) !== 6 : openFile(end, fileOf(p.to)) && fileOf(p.to) !== fileOf(p.from)) && has(end) > has(other);
   });
   for (const [code, seventh, w] of [["seventh_rank", true, 60], ["open_file", false, 40]] as const) {
     // A rook that got to the same place in the other line too is no difference.
@@ -405,14 +411,14 @@ export function candidates(s: Scene, far = false): Candidate[] {
     const here = scope(afterPlayed, played.to);
     if (same) {
       const there = scope(afterBest, best.to);
-      if (there - here >= 2) add("passive_piece", "allowed", 25 + 6 * (there - here), "either", { pieces: [movedTo], squares: [best.to] });
-    } else if (scope(start, played.from) - here >= 3 && !played.captured) {
+      if (there - here >= 2 && reaches(afterBest, best.to) > reaches(afterPlayed, played.to)) add("passive_piece", "allowed", 25 + 6 * (there - here), "either", { pieces: [movedTo], squares: [best.to] });
+    } else if (scope(start, played.from) - here >= 3 && !played.captured && reaches(start, played.from) > reaches(afterPlayed, played.to)) {
       add("passive_piece", "allowed", 20 + 6 * (scope(start, played.from) - here), "harm", { pieces: [movedTo], squares: [played.from] });
     }
   }
   if (["n", "b", "r"].includes(best.piece) && best.from !== played.from && !best.captured && phase !== "opening") {
     const up = scope(afterBest, best.to) - scope(start, best.from);
-    if (up >= 3) add("passive_piece", "missed", 20 + 6 * up, "undone", { pieces: [{ type: best.piece, square: best.from }], squares: [best.to] });
+    if (up >= 3 && reaches(afterBest, best.to) > reaches(start, best.from)) add("passive_piece", "missed", 20 + 6 * up, "undone", { pieces: [{ type: best.piece, square: best.from }], squares: [best.to] });
   }
 
   // ── Endgame ──

@@ -7,7 +7,7 @@ export { HABIT_KINDS, REASON_CODES } from "./reasons-types.js";
 
 /** Raise this whenever lineReasons or habitOf would count a saved game
  *  differently: the player's habits are cached per analysed game. */
-export const REASONS_VERSION = 7;
+export const REASONS_VERSION = 8;
 
 /** Reasons from engine lines that are already stored, best first; never starts an engine. */
 export function lineReasons(input: ReasonInput): Reason[] {

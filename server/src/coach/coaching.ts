@@ -7,12 +7,13 @@ import { pieceNames, ruPlural, ukPlural, verdictPhrase } from "./locales.js";
 import { sanToNatural } from "./moves.js";
 import { evaluationStateNatural } from "./facts-utils.js";
 import { mistakeKind, missedInTrainer, playerMemory, weakestPhase, type MistakeKind, type PlayerMemory } from "./memory.js";
-import { VALUE, hintFork, hintTargets, moveMotifs, positionFeatures, type MoveMotifs, type PieceRef } from "./tactics.js";
+import { VALUE, hintFork, hintTargets, mateInOne, moveMotifs, positionFeatures, type MoveMotifs, type PieceRef } from "./tactics.js";
 import { startCoachSpan } from "./traces.js";
 import { habitLine, habitTip } from "./habits-text.js";
 import { SMALL, lossOf } from "./reasons-share.js";
 import { TELLING, alsoText, answerText, balanceOf, balanceText, betterText, harvest, countOf, takenBody, takenText, fallText, soonText, findReasons, habitOf, meritsOfBoth, moveWithMerit, moveWithMerits, plainReasons, reasonText, runnerTip, stormText, type Merit, type Reason, type ReasonInput } from "./reasons.js";
 import { passFen, playLine } from "./reasons-board.js";
+import { TAILS } from "./reasons-tails.js";
 import { pieceInList, storyFacts, storyText, tellStory, type Story } from "./story.js";
 
 // What turns the coach from a narrator into a coach. For the move being
@@ -964,6 +965,10 @@ async function explainWith(session: CoachSession, input: ExplainCoachingInput, l
   // move was the opponent's own, that side is the reader.
   const theirMove = view === "opponent";
   const allowsMate = tone === "correct" && !theirMove && !!played?.allowsMate;
+  // "A small inaccuracy" is the grade when the game was lost anyway, but nobody
+  // calls a move small that gets mated. That it was lost is the verdict then.
+  const getsMated = tone === "correct" && input.ownMove && input.classification === "inaccuracy" && cpBefore !== null && cpBefore <= LOST
+    && (allowsMate || (mainReason?.role === "allowed" && mainReason.mateIn !== undefined));
   // What the better move does that this one does not, and what the answer does.
   const merits = tone === "correct" && !isBest && fenAfter && !allowsMate
     ? await sidesOf(session, { fen: input.fen, san: input.played_san, reply: replyLine ?? [], best: betterLine ?? [bestSan], taken: lost?.square }) : { better: [], answer: [], storm: null };
@@ -1003,13 +1008,19 @@ async function explainWith(session: CoachSession, input: ExplainCoachingInput, l
     const m = moveMotifs(fen, san);
     // No news when the played move stopped that mate as well.
     if (m && played?.stopsMate) m.stopsMate = false;
+    // A check can put the mate off by one move and leave the threat standing.
+    const answer = m?.stopsMate && /\+$/.test(san) && san === betterLine?.[0] ? playLine(fen, betterLine, 2)[1] : null;
+    const pass = answer && passFen(answer.after);
+    if (m && pass && mateInOne(new Chess(pass))) m.stopsMate = false;
     if (m?.captured && lost?.square === m.captured.square) m.captured = null;
     return moveWithMerit(nat(san, fen), m, reach(fen, san), lang, aud);
   };
 
   const named = (fen: string, san: string, list: Merit[]) => moveWithMerits(nat(san, fen), san.includes("x"), list, lang, aud);
   /** At most two merits, and only strong ones next to the first. */
-  const choose = (list: Merit[], least: number, most = 2) => list.filter((m, i) => m.weight >= (i ? Math.max(least, 58) : least) && !(i && m.kind === "flees")).slice(0, most);
+  const choose = (list: Merit[], least: number, most = 2) => list.filter((m, i) => m.weight >= (i ? Math.max(least, 58) : least) && !(i && m.kind === "flees")
+    // "Stops the king from going to h7" and "cuts it off from h7" are one thing.
+    && !(m.squares[0] && list.slice(0, i).some((n) => n.squares[0] === m.squares[0] && n.pieces[0]?.square === m.pieces[0]?.square))).slice(0, most);
   /** A piece the reason has named already is not news. */
   const news = (list: Merit[], r: Reason | null) => {
     const said = new Set([...(r?.pieces ?? []), ...(r?.how ? [r.how.takes, r.how.hit?.target, r.how.falls?.target] : [])].map((p) => p?.square));
@@ -1077,7 +1088,8 @@ async function explainWith(session: CoachSession, input: ExplainCoachingInput, l
   if (played) {
     if (tone === "correct") {
       const answer = answerFor();
-      if (cpBefore !== null && cpBefore <= LOST) why.push(P.alreadyLost);
+      if (getsMated) { /* the verdict says it */ }
+      else if (cpBefore !== null && cpBefore <= LOST) why.push(P.alreadyLost);
       else if (mainReason?.part && !allowsMate && !answer) why.push(P.partOnly);
       if (allowsMate) why.push(P.allowsMate(nat(played.allowsMate!, fenAfter!)));
       else if (mainReason) {
@@ -1100,9 +1112,14 @@ async function explainWith(session: CoachSession, input: ExplainCoachingInput, l
         // The better move and its reason are one thought, so one sentence.
         if (missed && bestSan) {
           const idea = withResult(betterText(missed.code === "hanging_piece" && ideal.length > missed.line.length ? { ...missed, line: ideal } : missed, nat(bestSan, input.fen), lang, aud, view), "missed", missed);
-          why.push(idea);
           const more = choose(news(merits.better, missed), extraThreshold(missed), 1)[0];
-          if (more && !ends && (!more.pieces.length || more.pieces.some((p) => !idea.includes(p.square)))) why.push(alsoText(more, lang, aud));
+          if (more && !ends && (!more.pieces.length || more.pieces.some((p) => !idea.includes(p.square)))) {
+            // Said with the move itself when something later comes next:
+            // "The move also …" would point at that.
+            const bare = `${TAILS[lang].better} ${nat(bestSan, input.fen)}.`;
+            if (idea.startsWith(`${bare} `)) why.push(`${TAILS[lang].better} ${named(input.fen, bestSan, [more])}.${idea.slice(bare.length)}`);
+            else why.push(idea, alsoText(more, lang, aud));
+          } else why.push(idea);
         }
       }
       // A loose pawn is not the story when the line wins a bishop.
@@ -1215,7 +1232,7 @@ async function explainWith(session: CoachSession, input: ExplainCoachingInput, l
   return {
     facts: {
       tone,
-      verdict: input.classification !== "miss" ? verdictPhrase(input.classification, lang)
+      verdict: getsMated ? bare2(P.alreadyLost) : input.classification !== "miss" ? verdictPhrase(input.classification, lang)
         : cpAfter !== null && cpAfter >= WON ? P.stillWinning : cpBefore !== null && cpBefore < WINNING ? P.goodChance : verdictPhrase(input.classification, lang),
       why,
       // A bare list of moves teaches nothing next to a reason; it stays in the
