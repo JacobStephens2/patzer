@@ -2,7 +2,7 @@ import type { Color, PieceSymbol, Square } from "chess.js";
 import type { Audience, Language } from "../types.js";
 import { deForm, pieceNames, ruForm, ruPlural, ukForm, ukPlural } from "./locales.js";
 import type { Balance, Fall } from "./reasons-balance.js";
-import { Board, playLine } from "./reasons-board.js";
+import { Board, playLine, type Ply } from "./reasons-board.js";
 import type { Merit } from "./reasons-merit.js";
 import { TAILS, type TailCtx } from "./reasons-tails.js";
 import type { Reason, ReasonCode } from "./reasons-types.js";
@@ -46,7 +46,7 @@ interface Words {
   after: string; afterLater: string; better: string; betterLater: string;
   mate: Say; mateNow: Say; mateUnseen: Say; betterMates: string;
   backRank: Say; promotion: Say;
-  canTake: Say; takes: Say; takesBack: Say; threatened: Say; guardGone: Say; lineOpen: Say; costly: Say;
+  canTake: Say; takes: (x: Pick<Ctx, "by" | "n" | "a">) => string; takesBack: Say; threatened: Say; guardGone: Say; lineOpen: Say; costly: Say;
   fork: Say; pin: Say; pinnedGuard: Say; skewer: Say; discovered: Say; guardTaken: Say; twoJobs: Say; trapped: Say;
   threat: Say; threatOn: Say; threatMate: string; comes: Say; comesMate: Say;
   coverPawn: Say; coverKing: Say; coverLost: Say; dragged: Say; escape: Say; noCastle: Say; noCastleLater: Say; castleNow: Say;
@@ -99,7 +99,7 @@ const WORDS: Record<Language, Words> = {
     doubled: (x) => `${x.n(0)} and ${x.n(1)} stand one behind the other and cannot guard each other`, backward: (x) => `${x.n(0)} is left behind: no other pawn can guard it, and the square in front is covered by an enemy pawn`,
     fewer: (x) => `${x.n(0)} can reach fewer squares than it could on ${x.s}`, more: (x) => `${x.n(0)} goes to ${x.s} and can reach more squares from there`,
     blocks: (x) => `${x.n(0)} stands in the way of ${x.a(1)}`, blocksIn: (x) => `${x.n(0)} stands in the way of ${x.a(1)}, and ${x.n(2)} cannot get out`,
-    kicked: (x) => `${x.by} attacks ${x.a(0)}, and that piece has to spend a move on going to ${x.s}`,
+    kicked: (x) => `${x.by} attacks ${x.a(0)}, which in this line moves to ${x.s}`,
     outpost: (x) => `${x.t(0)} gets to ${x.s}, where no enemy pawn can chase it away`,
     gaveBishop: (x) => `${x.n(0)} is gone, and with it the pair of bishops`, tookBishop: (x) => `${x.by} takes ${x.a(0)}, and the other side no longer has both bishops`,
     openFile: (x) => `${x.n(0)} gets to ${x.s}, on a file without any pawns in the way`, seventh: (x) => `${x.n(0)} gets to ${x.s}, deep inside the enemy camp`,
@@ -142,7 +142,7 @@ const WORDS: Record<Language, Words> = {
     doubled: (x) => `${x.n(0)} и ${x.n(1)} стоят една зад друга и не могат да се пазят взаимно`, backward: (x) => `${x.n(0)} изостава: никоя друга пешка не може да я пази, а полето пред нея се държи от вражеска пешка`,
     fewer: (x) => `${x.n(0)} стига до по-малко полета, отколкото от ${x.s}`, more: (x) => `${x.n(0)} отива на ${x.s} и оттам стига до повече полета`,
     blocks: (x) => `${x.n(0)} пречи на ${x.a(1)}`, blocksIn: (x) => `${x.n(0)} пречи на ${x.a(1)}, а ${x.n(2)} не може да излезе`,
-    kicked: (x) => `${x.by} напада ${x.a(0)} и тази фигура трябва да загуби ход, за да отиде на ${x.s}`,
+    kicked: (x) => `${x.by} напада ${x.a(0)}, а в този вариант следва отстъпление на ${x.s}`,
     outpost: (x) => `${x.t(0)} стига до ${x.s}, откъдето никоя вражеска пешка не може да прогони тази фигура`,
     gaveBishop: (x) => `${x.n(0)} вече го няма, а с него и двойката офицери`, tookBishop: (x) => `${x.by} взема ${x.a(0)} и другата страна вече няма двойка офицери`,
     openFile: (x) => `${x.n(0)} стига до ${x.s}, на линия без никакви пешки`, seventh: (x) => `${x.n(0)} стига до ${x.s}, дълбоко в чуждия лагер`,
@@ -185,7 +185,7 @@ const WORDS: Record<Language, Words> = {
     doubled: (x) => `${x.n(0)} y ${x.n(1)} quedan uno detrás del otro y no pueden defenderse entre sí`, backward: (x) => `${x.n(0)} se queda atrás: ningún otro peón puede defenderlo y un peón enemigo controla la casilla de delante`,
     fewer: (x) => `${x.n(0)} llega a menos casillas que desde ${x.s}`, more: (x) => `${x.n(0)} va a ${x.s} y desde allí llega a más casillas`,
     blocks: (x) => `${x.n(0)} cierra el paso y bloquea ${x.a(1)}`, blocksIn: (x) => `${x.n(0)} bloquea ${x.a(1)}, y ${x.n(2)} no puede salir`,
-    kicked: (x) => `${x.by} ataca ${x.a(0)}, y esa pieza tiene que gastar una jugada en ir a ${x.s}`,
+    kicked: (x) => `${x.by} ataca ${x.a(0)}, que en esta línea va a ${x.s}`,
     outpost: (x) => `${x.t(0)} llega a ${x.s}, donde ningún peón enemigo puede echar a esa pieza`,
     gaveBishop: (x) => `${x.n(0)} desaparece, y con él la pareja de alfiles`, tookBishop: (x) => `${x.by} captura ${x.a(0)}, y el otro bando ya no tiene la pareja de alfiles`,
     openFile: (x) => `${x.n(0)} llega a ${x.s}, en una columna sin peones`, seventh: (x) => `${x.n(0)} llega a ${x.s}, muy dentro del campo enemigo`,
@@ -228,7 +228,7 @@ const WORDS: Record<Language, Words> = {
     doubled: (x) => `${x.n(0)} und ${x.n(1)} stehen hintereinander und können sich nicht gegenseitig decken`, backward: (x) => `${x.n(0)} bleibt zurück: Kein anderer Bauer kann hier decken, und das Feld davor wird von einem gegnerischen Bauern bewacht`,
     fewer: (x) => `${x.n(0)} erreicht weniger Felder als von ${x.s} aus`, more: (x) => `${x.n(0)} zieht nach ${x.s} und erreicht von dort mehr Felder`,
     blocks: (x) => `${x.n(0)} blockiert ${x.a(1)}`, blocksIn: (x) => `${x.n(0)} blockiert ${x.a(1)}, und ${x.n(2)} kommt nicht heraus`,
-    kicked: (x) => `${x.by} greift ${x.a(0)} an, und diese Figur muss einen Zug aufwenden, um nach ${x.s} zu gehen`,
+    kicked: (x) => `${x.by} greift ${x.a(0)} an. In dieser Variante zieht die Figur nach ${x.s}`,
     outpost: (x) => `${x.t(0)} kommt nach ${x.s}, wo kein gegnerischer Bauer diese Figur vertreiben kann`,
     gaveBishop: (x) => `${x.n(0)} ist weg und damit auch das Läuferpaar`, tookBishop: (x) => `${x.by} schlägt ${x.a(0)}, und die andere Seite hat kein Läuferpaar mehr`,
     openFile: (x) => `${x.n(0)} kommt nach ${x.s}, auf eine Linie ganz ohne Bauern`, seventh: (x) => `${x.n(0)} kommt nach ${x.s}, tief ins gegnerische Lager`,
@@ -271,7 +271,7 @@ const WORDS: Record<Language, Words> = {
     doubled: (x) => `${x.n(0)} и ${x.n(1)} стоят друг за другом и не могут защищать друг друга`, backward: (x) => `${x.n(0)} отстаёт: другие пешки не могут её защитить, а поле впереди держит чужая пешка`,
     fewer: (x) => `${x.n(0)} достаёт до меньшего числа полей, чем с ${x.s}`, more: (x) => `${x.n(0)} идёт на ${x.s} и оттуда достаёт до большего числа полей`,
     blocks: (x) => `${x.n(0)} загораживает ${x.a(1)}`, blocksIn: (x) => `${x.n(0)} загораживает ${x.a(1)}, и ${x.n(2)} не может выйти`,
-    kicked: (x) => `${x.by} нападает на ${x.a(0)}, и этой фигуре приходится тратить ход, чтобы уйти на ${x.s}`,
+    kicked: (x) => `${x.by} атакует ${x.a(0)}, и в этом варианте фигура отходит на ${x.s}`,
     outpost: (x) => `${x.t(0)} попадает на ${x.s}, откуда эту фигуру не прогонит ни одна чужая пешка`,
     gaveBishop: (x) => `${x.n(0)} исчезает с доски, а с ним и пара слонов`, tookBishop: (x) => `${x.by} берёт ${x.a(0)}, и у другой стороны больше нет пары слонов`,
     openFile: (x) => `${x.n(0)} попадает на ${x.s}, на вертикаль без пешек`, seventh: (x) => `${x.n(0)} попадает на ${x.s}, глубоко в чужой лагерь`,
@@ -314,7 +314,7 @@ const WORDS: Record<Language, Words> = {
     doubled: (x) => `${x.n(0)} et ${x.n(1)} se suivent sur la même colonne et ne peuvent pas se défendre l'un l'autre`, backward: (x) => `${x.n(0)} reste en arrière : aucun autre pion ne peut le défendre et un pion adverse contrôle la case devant lui`,
     fewer: (x) => `${x.n(0)} atteint moins de cases que depuis ${x.s}`, more: (x) => `${x.n(0)} va en ${x.s} et atteint plus de cases depuis là`,
     blocks: (x) => `${x.n(0)} bloque ${x.a(1)}`, blocksIn: (x) => `${x.n(0)} bloque ${x.a(1)}, et ${x.n(2)} ne peut pas sortir`,
-    kicked: (x) => `${x.by} attaque ${x.a(0)}, et cette pièce doit perdre un coup pour aller en ${x.s}`,
+    kicked: (x) => `${x.by} attaque ${x.a(0)}, qui va en ${x.s} dans cette variante`,
     outpost: (x) => `${x.t(0)} arrive en ${x.s}, d'où aucun pion adverse ne peut chasser cette pièce`,
     gaveBishop: (x) => `${x.n(0)} disparaît, et avec lui la paire de fous`, tookBishop: (x) => `${x.by} prend ${x.a(0)}, et l'autre camp n'a plus la paire de fous`,
     openFile: (x) => `${x.n(0)} arrive en ${x.s}, sur une colonne sans aucun pion`, seventh: (x) => `${x.n(0)} arrive en ${x.s}, au cœur du camp adverse`,
@@ -357,7 +357,7 @@ const WORDS: Record<Language, Words> = {
     doubled: (x) => `${x.n(0)} і ${x.n(1)} стоять один за одним і не можуть захищати один одного`, backward: (x) => `${x.n(0)} відстає: інші пішаки не можуть його захистити, а поле попереду тримає чужий пішак`,
     fewer: (x) => `${x.n(0)} дістає до меншої кількості полів, ніж з ${x.s}`, more: (x) => `${x.n(0)} іде на ${x.s} і звідти дістає до більшої кількості полів`,
     blocks: (x) => `${x.n(0)} загороджує ${x.a(1)}`, blocksIn: (x) => `${x.n(0)} загороджує ${x.a(1)}, і ${x.n(2)} не може вийти`,
-    kicked: (x) => `${x.by} нападає на ${x.a(0)}, і цій фігурі доводиться витрачати хід, щоб піти на ${x.s}`,
+    kicked: (x) => `${x.by} атакує ${x.a(0)}, і в цьому варіанті фігура відходить на ${x.s}`,
     outpost: (x) => `${x.t(0)} потрапляє на ${x.s}, звідки цю фігуру не прожене жоден чужий пішак`,
     gaveBishop: (x) => `${x.n(0)} зникає з дошки, а з ним і пара слонів`, tookBishop: (x) => `${x.by} бере ${x.a(0)}, і інша сторона більше не має пари слонів`,
     openFile: (x) => `${x.n(0)} потрапляє на ${x.s}, на вертикаль без пішаків`, seventh: (x) => `${x.n(0)} потрапляє на ${x.s}, глибоко в чужий табір`,
@@ -400,7 +400,7 @@ const WORDS: Record<Language, Words> = {
     doubled: (x) => `يقف ${x.n(0)} و${x.n(1)} أحدهما خلف الآخر ولا يستطيعان حماية بعضهما`, backward: (x) => `${x.n(0)} متأخر: لا يستطيع بيدق آخر حمايته، والمربع أمامه يسيطر عليه بيدق من الطرف الآخر`,
     fewer: (x) => `عدد المربعات المتاحة أقل مما كان ممكنًا من ${x.s}: ${x.n(0)}`, more: (x) => `عند نقل ${x.a(0)} إلى ${x.s} يزداد عدد المربعات المتاحة`,
     blocks: (x) => `طريق ${x.a(1)} مسدود، والسبب ${x.n(0)}`, blocksIn: (x) => `طريق ${x.a(1)} مسدود، والسبب ${x.n(0)}، ولا مخرج أمام ${x.n(2)}`,
-    kicked: (x) => `هجوم من ${x.by} على ${x.a(0)}، ويلزم إنفاق نقلة للذهاب إلى ${x.s}`,
+    kicked: (x) => `هجوم من ${x.by} على ${x.a(0)}، وفي هذا الخط تنتقل القطعة إلى ${x.s}`,
     outpost: (x) => `وصول ${x.t(0)} إلى ${x.s}، حيث لا يستطيع أي بيدق من الطرف الآخر طرد هذه القطعة`,
     gaveBishop: (x) => `يختفي ${x.n(0)}، ومعه زوج الفيلين`, tookBishop: (x) => `يتم أخذ ${x.a(0)} بواسطة ${x.by}، ولا يبقى للطرف الآخر زوج الفيلين`,
     openFile: (x) => `يصل ${x.n(0)} إلى ${x.s}، على عمود خالٍ من البيادق`, seventh: (x) => `يصل ${x.n(0)} إلى ${x.s}، في عمق معسكر الطرف الآخر`,
@@ -443,7 +443,7 @@ const WORDS: Record<Language, Words> = {
     doubled: (x) => `${x.n(0)} و ${x.n(1)} پشت سر هم‌اند و نمی‌توانند از هم دفاع کنند`, backward: (x) => `${x.n(0)} عقب می‌ماند: هیچ سرباز دیگری نمی‌تواند از آن دفاع کند و خانهٔ جلویش زیر نظر سرباز طرف مقابل است`,
     fewer: (x) => `${x.n(0)} به خانه‌های کمتری می‌رسد تا از ${x.s}`, more: (x) => `${x.n(0)} به ${x.s} می‌رود و از آنجا به خانه‌های بیشتری می‌رسد`,
     blocks: (x) => `${x.n(0)} راه ${x.n(1)} را می‌بندد`, blocksIn: (x) => `${x.n(0)} راه ${x.n(1)} را می‌بندد و ${x.n(2)} نمی‌تواند بیرون بیاید`,
-    kicked: (x) => `${x.by} به ${x.n(0)} حمله می‌کند و آن مهره باید یک حرکت خرج کند تا به ${x.s} برود`,
+    kicked: (x) => `${x.by} به ${x.n(0)} حمله می‌کند که در این شاخه به ${x.s} می‌رود`,
     outpost: (x) => `${x.t(0)} به ${x.s} می‌رسد، جایی که هیچ سرباز طرف مقابل نمی‌تواند آن را بیرون کند`,
     gaveBishop: (x) => `${x.n(0)} از دست می‌رود و با آن جفت فیل هم`, tookBishop: (x) => `${x.by} می‌تواند ${x.a(0)} بگیرد و طرف مقابل دیگر جفت فیل ندارد`,
     openFile: (x) => `${x.n(0)} به ${x.s} می‌رسد، در ستونی بدون هیچ سربازی`, seventh: (x) => `${x.n(0)} به ${x.s} می‌رسد، در عمق اردوی طرف مقابل`,
@@ -679,6 +679,19 @@ export function stormText(s: { pawn: PieceRef; to: Square; king: PieceRef }, lan
   return `${V.later}${V.goes(lang === "de" ? cap(pawn) : pawn, s.to)}${joined(true, meritTail({ kind: "storms", pieces: [s.king], squares: [], weight: 0 }, lang, aud), lang)}.`;
 }
 
+function lineCapture(p: Ply, index: number, lang: Language, aud: Audience): string | null {
+  if (!p.captured || !p.capturedOn) return null;
+  const body = takenBody({
+    by: { type: p.piece, square: p.from },
+    victim: { type: p.captured, square: p.capturedOn },
+  }, lang, aud);
+  return index < 2 ? storyText(lang).after(body) : laterCapture(body, lang);
+}
+
+function laterCapture(body: string, lang: Language): string {
+  return `${(TAILS[lang] ?? TAILS.en).later}${lang === "de" ? cap(body) : body}.`;
+}
+
 /** The capture in `line` that takes a `type` from the side to move second, when
  *  both pieces already stand there: "A few moves later, the rook on f8 takes the pawn on f3." */
 export function fallText(fen: string, line: string[], type: PieceSymbol, lang: Language, aud: Audience): string | null {
@@ -691,12 +704,7 @@ export function fallText(fen: string, line: string[], type: PieceSymbol, lang: L
       && !plies.slice(0, j).some((q) => q.from === p.from || q.to === p.from || q.to === p.capturedOn || q.from === p.capturedOn);
   });
   if (i < 0) return null;
-  const p = plies[i]!;
-  const W = WORDS[lang] ?? WORDS.en;
-  const say = (t: PieceSymbol, s: Square, o: boolean) => W.piece(t, s, o, lang, aud);
-  const x = { by: say(p.piece, p.from, false), n: () => say(type, p.capturedOn!, false), a: () => say(type, p.capturedOn!, true) } as unknown as Ctx;
-  const body = W.takes(x);
-  return i < 2 ? storyText(lang).after(body) : `${(TAILS[lang] ?? TAILS.en).later}${lang === "de" ? cap(body) : body}.`;
+  return lineCapture(plies[i]!, i, lang, aud);
 }
 
 /** The capture that sets two lines from the same position apart: `line` ends
@@ -716,18 +724,13 @@ export function soonText(fen: string, line: string[], other: string[], by: 0 | 1
     return mine.length > 1 && Math.min(...mine) - most >= 1;
   });
   if (i < 0) return null;
-  const p = plies[i]!;
-  const W = WORDS[lang] ?? WORDS.en;
-  const say = (t: PieceSymbol, s: Square, o: boolean) => W.piece(t, s, o, lang, aud);
-  const x = { by: say(p.piece, p.from, false), n: () => say(p.captured!, p.capturedOn!, false), a: () => say(p.captured!, p.capturedOn!, true) } as unknown as Ctx;
-  const body = W.takes(x);
-  return i < 2 ? storyText(lang).after(body) : `${(TAILS[lang] ?? TAILS.en).later}${lang === "de" ? cap(body) : body}.`;
+  return lineCapture(plies[i]!, i, lang, aud);
 }
 
-export function takenBody(f: Fall, lang: Language, aud: Audience): string {
+export function takenBody(f: Pick<Fall, "by" | "victim">, lang: Language, aud: Audience): string {
   const W = WORDS[lang] ?? WORDS.en;
   const say = (p: PieceRef, o: boolean) => W.piece(p.type, p.square, o, lang, aud);
-  return W.takes({ by: say(f.by, false), n: () => say(f.victim, false), a: () => say(f.victim, true) } as unknown as Ctx);
+  return W.takes({ by: say(f.by, false), n: () => say(f.victim, false), a: () => say(f.victim, true) });
 }
 
 /** How a reason ends, when it says who has won what. */
@@ -741,7 +744,7 @@ export function countOf(r: Reason, lang: Language, aud: Audience, view: ReasonVi
 export function takenText(f: Fall, soon: boolean, lang: Language, aud: Audience, first = false): string {
   const body = takenBody(f, lang, aud);
   if (first) return `${(WORDS[lang] ?? WORDS.en).afterLater}${lang === "de" ? cap(body) : body}.`;
-  return soon ? storyText(lang).then(body) : `${(TAILS[lang] ?? TAILS.en).later}${lang === "de" ? cap(body) : body}.`;
+  return soon ? storyText(lang).then(body) : laterCapture(body, lang);
 }
 
 /** "In the end you win a rook, and in return the opponent wins a knight." */
@@ -749,7 +752,8 @@ export function balanceText(b: Balance, mover: Color, lang: Language, aud: Audie
   if (!b.won) return null;
   const sideOf = (c: Color) => (view === "color" ? (c === "w" ? "white" as const : "black" as const) : (c === mover) === (view === "you") ? "you" as const : "opponent" as const);
   const other: Color = b.winner === "w" ? "b" : "w";
-  return (TAILS[lang] ?? TAILS.en).end(winsText(b.won, b.paid ?? [], sideOf(b.winner), sideOf(other), lang, aud));
+  const result = winsText(b.won, b.paid ?? [], sideOf(b.winner), sideOf(other), lang, aud);
+  return b.interim ? storyText(lang).then(result) : (TAILS[lang] ?? TAILS.en).end(result);
 }
 
 /** One more thing the move that was just named does. */

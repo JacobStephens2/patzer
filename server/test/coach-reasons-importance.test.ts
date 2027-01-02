@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { AnalysisEngine } from '../src/chess/engine.js';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -145,6 +146,61 @@ describe('what sounds like a cause and is none', () => {
   });
 });
 
+describe('the engine budget for an explanation', () => {
+  const input = {
+    fen: new Chess().fen(), played_san: 'a3', best_san: 'e4', classification: 'inaccuracy' as const, userId: 2, ownMove: false,
+  };
+  const session = async () => {
+    const factory = await import('../src/chess/engine.js');
+    const search = vi.fn<AnalysisEngine['evaluateMulti']>(async () => ({
+      cp: 20, mate: null, depth: 12, pv: [], bestMoveUci: null, candidates: [{ cp: 20, mate: null, pv: [], multipv: 1 }],
+    }));
+    const quit = vi.fn(async () => {});
+    const create = vi.spyOn(factory, 'createAnalysisEngine').mockReturnValue({
+      kind: 'local', start: async () => {}, setOption: async () => {}, newGame: async () => {}, evaluateMulti: search, quit,
+    });
+    return { create, search, quit };
+  };
+  const explain = () => coaching.explainCoaching(input, 'en', 'beginner');
+
+  it('reuses positions across batches and closes the engine once', async () => {
+    const { create, search, quit } = await session();
+    try {
+      const c = await explain();
+      const queries = search.mock.calls.map(([fen, , n]) => [fen, n].join(' '));
+      expect(queries.length).toBeGreaterThan(2);
+      expect(new Set(queries).size).toBe(queries.length);
+      expect(create).toHaveBeenCalledOnce();
+      expect(quit).toHaveBeenCalledOnce();
+      expect(c.eval_before_cp).toBe(20);
+    } finally {
+      create.mockRestore();
+    }
+  });
+
+  it.each(['expiry', 'rejection'])('keeps completed evaluations and closes the engine on %s', async (end) => {
+    const { create, search, quit } = await session();
+    vi.useFakeTimers();
+    try {
+      search.mockImplementationOnce(async () => {
+        await new Promise<void>((resolve) => setTimeout(resolve, 5000));
+        return { cp: 50, mate: null, depth: 12, pv: [], bestMoveUci: null, candidates: [{ cp: 50, mate: null, pv: [], multipv: 1 }] };
+      }).mockImplementationOnce(async () => {
+        if (end === 'rejection') throw new Error('engine stopped');
+        return new Promise<never>(() => {});
+      });
+      const pending = explain();
+      await vi.advanceTimersByTimeAsync(6000);
+      expect(await pending).toMatchObject({ eval_before_cp: 50, eval_after_cp: null });
+      expect(search).toHaveBeenCalledTimes(2);
+      expect(quit).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+      create.mockRestore();
+    }
+  });
+});
+
 describe('the explanation around it', () => {
   /** The coach's answer with the scores of a game and an engine that only knows its two positions. */
   const coach = async (g: ReturnType<typeof game>, classification: 'inaccuracy' | 'mistake' | 'blunder' | 'miss', lang: (typeof LANGUAGES)[number] = 'en') => {
@@ -163,6 +219,29 @@ describe('the explanation around it', () => {
       coaching.setCoachEngine(prev);
     }
   };
+
+  it('does not credit a developing move with a rook its other bishop could already take', async () => {
+    const g = game('rnbq1rk1/ppp4p/6p1/5p2/1P1bp3/P3N1P1/2PBBP1P/R2Q1RK1 b - - 2 15',
+      'Bxa1', 'Be6 Rb1 Nc6 Nc4 b5 Na5 Nxa5 bxa5 a6 c3 Bg7 Qc2 Qd5 Rfd1 Qc6 c4 Bxc4 Bxc4+ Qxc4',
+      'Bc4+ Rf7 Qxa1 Nd7 Bxf7+ Kxf7 Qa2+ Kg7 Bc3+ Nf6 Rd1 Qe7 Nd5 Be6 Nxe7 Bxa2 Rd7 Kf7 Rxc7', 153, -177);
+    const text = JSON.stringify((await coach(g, 'miss')).why);
+    expect(text).not.toContain('bishop on d4 threatens to take the rook on a1');
+  });
+
+  it('counts the bishop taken later in the same line when giving the final balance', async () => {
+    const g = game('r1bq2k1/2p2ppp/p7/1p1nr3/1P1N4/P2P4/B1P2PPP/R2Q1RK1 b - - 0 15', 'c6',
+      'Bb7 Qd2 Qf6 Bxd5 Bxd5 c3 Rg5 f3 h6 Rae1 a5 Nxb5 axb4 cxb4',
+      'Nxc6 Be6 Nxd8 Rxd8 Qd2 Nf6 c4 Re4 c5 Rdd4 c6 Bxa2', 0, -490);
+    const c = await coach(g, 'blunder');
+    expect(JSON.stringify(c.why)).not.toContain('a queen and a pawn, and in return you win a knight');
+  });
+
+  it('does not teach a trade of equal pieces when a queen and two rooks are taken on d4', async () => {
+    const g = game('3r1bk1/p4ppp/1p2q3/8/1P3R1P/P1Q1P1P1/3r1P2/4R1K1 w - - 1 31', 'Rd4',
+      'Rc1 g6 Kg2 Qd5+ e4 Qe6 Qc7 Bh6', 'R8xd4 Qxd4 Rxd4 exd4 Qxe1+ Kg2 Qe4+ Kg1 Qxd4 Kf1', -700, -750);
+    const c = await coach(g, 'inaccuracy');
+    expect(JSON.stringify(c.why)).not.toContain('pieces of equal value');
+  });
 
   it('says that a lost position was already lost', async () => {
     for (const lang of LANGUAGES) expect((await coach(SKEWER, 'inaccuracy', lang)).why).toContain(coaching.phrases(lang).alreadyLost);

@@ -88,7 +88,7 @@ export function shield(b: Board, c: Color): Square[] {
   return pawns(b, c).filter((s) => Math.abs(fileOf(s) - fileOf(k)) <= 1 && rankFor(s, c) - rankFor(k, c) >= 1 && rankFor(s, c) - rankFor(k, c) <= 2);
 }
 
-const openFile = (b: Board, f: number): boolean => ![...pawns(b, "w"), ...pawns(b, "b")].some((s) => fileOf(s) === f);
+export const openFile = (b: Board, f: number): boolean => ![...pawns(b, "w"), ...pawns(b, "b")].some((s) => fileOf(s) === f);
 const halfOpen = (b: Board, f: number, c: Color): boolean => !pawns(b, c).some((s) => fileOf(s) === f);
 
 const HOME: Record<Color, Partial<Record<Square, PieceSymbol>>> = {
@@ -228,7 +228,11 @@ export function candidates(s: Scene, far = false): Candidate[] {
       const x = l[i]!;
       const y = l[i + 1]!;
       if (i > 0 && l[i - 1]!.captured && l[i - 1]!.to === x.to) continue;
-      if (x.captured && x.captured !== "p" && y.to === x.to && y.captured && PIECE[y.captured] === PIECE[x.captured]) return { type: x.captured, i, square: x.to };
+      if (!x.captured || x.captured === "p" || y.capturedOn !== x.to || !y.captured) continue;
+      // Exchanging two nominally equal pieces can be just the middle
+      // of a longer sequence, e.g. a rook, a queen and a second rook.
+      if (l[i + 2]?.capturedOn === x.to || l[i + 2]?.check && l[i + 3]?.capturedOn === x.to) continue;
+      if (PIECE[y.captured] === PIECE[x.captured]) return { type: x.captured, i, square: x.to };
     }
     return null;
   };

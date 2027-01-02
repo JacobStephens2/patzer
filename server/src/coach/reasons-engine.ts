@@ -3,6 +3,7 @@ import { Board, PIECE, passFen, playLine, squareAt, type Ply } from "./reasons-b
 import { mechanism, reasonsFromLines } from "./reasons-lines.js";
 import { candidates, sceneOf, shield, type Candidate, type Scene } from "./reasons-position.js";
 import { carries } from "./reasons-share.js";
+import { mateInOne } from "./tactics.js";
 import type { Reason, ReasonInput } from "./reasons-types.js";
 
 // The causal test. A quiet reason that is merely true of the board ("your
@@ -86,7 +87,10 @@ function threatIn(fen: string, line: string[]): { pieces: Reason["pieces"]; by: 
   // A threat two moves deep: a fork, a pin.
   const m = plies[2]?.captured ? mechanism(plies.slice(0, 3), 2) : null;
   const third = plies[2];
-  if (m && third?.settled && third.captured) {
+  // A fork can win the piece that *moves* in reply. Its future square
+  // cannot be named as an existing target on the player's board.
+  if (m && third?.settled && third.captured && third.capturedOn !== plies[1]?.to
+    && b0.get(third.capturedOn!)?.type === third.captured && b0.get(third.capturedOn!)?.color !== first.color) {
     return { pieces: [{ type: third.captured, square: third.capturedOn! }], by: undefined, gain: PIECE[third.captured], mate: false };
   }
   return null;
@@ -155,12 +159,12 @@ export async function findReasonsWith(input: ReasonInput, evaluate: Evaluate): P
   if (again?.[0] && passBest && best !== null) {
     const free = score(again)!;
     const t = threatIn(passBest, toSan(passBest, again[0].pv));
-    const had = threatIn(input.fen, input.bestPv ?? []);
-    // Something that could be taken before the move already, or that the move
-    // did take, is not a threat the better move makes.
+    // A different attacker can still win the same piece. Compare both
+    // alternatives and the original position, even without a stored PV.
     const prize = t?.pieces[0]?.square;
-    const old = prize && (scene.played.capturedOn === prize || scene.start.get(prize)?.color === scene.foe && scene.start.bestExchange(prize, scene.mover) >= t.gain);
-    if (t && !old && free - clip(best) >= 100 && !(had && had.pieces[0]?.square === prize)) {
+    const available = (b: Board) => prize && b.get(prize)?.color === scene.foe && b.bestExchange(prize, scene.mover) > 0;
+    const old = prize && (scene.played.capturedOn === prize || available(scene.start) || available(scene.afterPlayed));
+    if (t && !old && free - clip(best) >= 100 && (!t.mate || !mateInOne(new Chess(input.fen)))) {
       found.push({
         reason: { code: "missed_threat", role: "missed", pieces: t.pieces, squares: [scene.best.to], ...(t.by ? { by: t.by } : {}), line: [scene.best.san], gain: t.mate ? PIECE.k : t.gain, proof: "what_if", mover: scene.mover },
         weight: Math.min(75, 45 + 8 * t.gain), from: "undone",
@@ -245,7 +249,11 @@ export async function findReasonsWith(input: ReasonInput, evaluate: Evaluate): P
   if (all[0] && leads(all[0])) return all;
   // Nothing big enough yet. The lines may stop one move too early: play both on.
   const more = await longer(input, scene, ask);
-  const further = (more ? reasonsFromLines(more) : []).filter(apart);
+  // An extension can finish a trade. Mate from its starting position does
+  // not prove mate was forced from the original position. The original
+  // lines and scores above already cover mates proven there.
+  const further = (more ? reasonsFromLines(more) : [])
+    .filter((r) => r.code !== "mate" && r.code !== "back_rank").filter(apart);
   const easy = reasonsFromLines(input, true).filter(apart);
   // Better a small true cause than none, as long as it carries a fair share.
   for (const set of [further, easy, ranked(0.14)]) {

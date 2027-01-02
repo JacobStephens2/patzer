@@ -12,7 +12,7 @@ import { startCoachSpan } from "./traces.js";
 import { habitLine, habitTip } from "./habits-text.js";
 import { SMALL, lossOf } from "./reasons-share.js";
 import { TELLING, alsoText, answerText, balanceOf, balanceText, betterText, harvest, countOf, takenBody, takenText, fallText, soonText, findReasons, habitOf, meritsOfBoth, moveWithMerit, moveWithMerits, plainReasons, reasonText, runnerTip, stormText, type Merit, type Reason, type ReasonInput } from "./reasons.js";
-import { passFen } from "./reasons-board.js";
+import { passFen, playLine } from "./reasons-board.js";
 import { pieceInList, storyFacts, storyText, tellStory, type Story } from "./story.js";
 
 // What turns the coach from a narrator into a coach. For the move being
@@ -995,6 +995,13 @@ async function explainWith(session: CoachSession, input: ExplainCoachingInput, l
     const said = new Set([...(r?.pieces ?? []), ...(r?.how ? [r.how.takes, r.how.hit?.target, r.how.falls?.target] : [])].map((p) => p?.square));
     return list.filter((m) => !(m.pieces[0] ? said.has(m.pieces[0].square) : m.squares[0] && r?.squares.includes(m.squares[0])));
   };
+  // A general description ("active king", "rook on the seventh") needs the
+  // actual target beside it. A tactical result needs a stronger second fact.
+  const extraThreshold = (reason: Reason): number => {
+    if (["king_activity", "seventh_rank", "missed_trade", "driven_back"].includes(reason.code) || FAINT.has(reason.code)) return 44;
+    if ((reason.at ?? 0) >= 2) return 50;
+    return 70;
+  };
   const reply = replyLine?.[0];
   // One piece that falls is better shown falling than counted.
   const [gone1, ...more] = story.played?.lost ?? [];
@@ -1055,7 +1062,15 @@ async function explainWith(session: CoachSession, input: ExplainCoachingInput, l
       if (allowsMate) why.push(P.allowsMate(nat(played.allowsMate!, fenAfter!)));
       else if (mainReason) {
         if (answer) why.push(answer);
-        if (allowed) why.push(withResult(reasonText(allowed, lang, aud, view), "allowed", allowed));
+        if (allowed) {
+          // A forced mate can start by simply taking the piece just moved.
+          // The final position alone hides the player's immediate oversight.
+          if (allowed.mateIn && allowed.mateIn > 1 && replyLine?.[0]?.endsWith("x" + played.piece.square) && fenAfter && played.piece.type !== "p") {
+            const capture = fallText(fenAfter, replyLine.slice(0, 1), played.piece.type, lang, aud);
+            if (capture) why.push(capture);
+          }
+          why.push(withResult(reasonText(allowed, lang, aud, view), "allowed", allowed));
+        }
         // A piece that goes is the story, not a pawn the other move would win.
         else if (lostBy && missed && level!.gap >= 2 && level!.gap > missed.gain) why.push(lostBy);
         else if (costs && lostText) why.push(lostText);
@@ -1066,8 +1081,8 @@ async function explainWith(session: CoachSession, input: ExplainCoachingInput, l
         if (missed && bestSan) {
           const idea = withResult(betterText(missed.code === "hanging_piece" && ideal.length > missed.line.length ? { ...missed, line: ideal } : missed, nat(bestSan, input.fen), lang, aud, view), "missed", missed);
           why.push(idea);
-          const more = choose(news(merits.better, missed), (missed.at ?? 0) < 2 ? (missed.code === "driven_back" || FAINT.has(missed.code) ? 48 : 70) : 50, 1)[0];
-          if (more && !(more.pieces.length && more.pieces.every((p) => p.type === "k" || idea.includes(p.square)))) why.push(alsoText(more, lang, aud));
+          const more = choose(news(merits.better, missed), extraThreshold(missed), 1)[0];
+          if (more && !ends && (!more.pieces.length || more.pieces.some((p) => !idea.includes(p.square)))) why.push(alsoText(more, lang, aud));
         }
       }
       // A loose pawn is not the story when the line wins a bishop.
@@ -1099,11 +1114,14 @@ async function explainWith(session: CoachSession, input: ExplainCoachingInput, l
   // engine — a few plies, so a loss that takes an exchange to show (not just
   // one capture) still has a concrete "why".
   let opponentReply: string | null = null;
-  if (after?.[0] && fenAfter) {
+  if (replyLine && fenAfter) {
     // fenAfter always has the opponent to move, so the even plies are theirs
     // and the odd ones are the player's own.
     const side = sideLabels(input, P);
-    const line = naturalLine(fenAfter, after[0].pv, 3, lang, aud, (ply) => (ply % 2 === 0 ? side.them : side.us));
+    // A stored review can be deeper than this session's quick search.
+    // Show the same continuation that supplied the reason and the result.
+    const line = playLine(fenAfter, replyLine, 3).slice(0, Math.min(3, replyLine.length)).map((p, ply) =>
+      `${ply % 2 === 0 ? side.them : side.us} — ${nat(p.san, p.before)}`);
     if (line.length) opponentReply = P.opponentReply(line.join(", "));
   }
 
@@ -1167,7 +1185,7 @@ async function explainWith(session: CoachSession, input: ExplainCoachingInput, l
   // The rule of thumb belongs to the reason that was given, not to a guess.
   const rule = (): string | null => {
     if (played?.allowsMate && !sameHabit) return aud === "kid" ? habitTip("allowed_mate", lang, aud) : P.takeaway.allowed_mate;
-    if (mainReason && !sameHabit && aud !== "kid" && mainReason.code === "mate") return P.takeaway[mainReason.role === "allowed" ? "allowed_mate" : "missed_mate"];
+    if (mainReason?.code === "mate" && !sameHabit && aud !== "kid") return P.takeaway[mainReason.role === "allowed" ? "allowed_mate" : "missed_mate"];
     if ((mainReason?.code === "passed_pawn" || mainReason?.code === "promotion") && !sameHabit && positionFeatures(input.fen)?.phase !== "endgame") return runnerTip(lang);
     if (mainReason?.code === "undeveloped" && !sameHabit && positionFeatures(input.fen)?.phase !== "opening") return P.takeaway.positional;
     if (mainReason) return habitTip(habitOf(mainReason), lang, aud);

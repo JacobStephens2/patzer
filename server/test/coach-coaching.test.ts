@@ -560,6 +560,68 @@ describe('explainCoaching — the facts behind a blunder', () => {
 const FRENCH = 'r1b1kbnr/1p3ppp/pqn1p3/1BppP3/P2P4/5N2/1PP2PPP/RNBQK2R w KQkq - 0 7';
 const AFTER_BE2 = 'r1b1kbnr/1p3ppp/pqn1p3/2ppP3/P2P4/5N2/1PP1BPPP/RNBQK2R b KQkq - 1 7';
 
+describe('the move that starts a forced mate', () => {
+  it('names a queen taken immediately on the way to checkmate', async () => {
+    const prev = coaching.setCoachEngine(async () => null);
+    try {
+      const c = await coaching.explainCoaching({
+        fen: '1k6/6R1/4p2P/1p3p2/qP6/2P4P/1K6/8 b - - 8 54',
+        played_san: 'Qc2+', best_san: 'Qd1', classification: 'blunder', userId: 2, ownMove: true,
+        reply_pv: ['Kxc2', 'e5', 'h7', 'e4', 'h8=Q#'], best_pv: ['Qd1', 'h7', 'Qd2+'],
+      }, 'en', 'beginner');
+      const text = coaching.fallbackText(c.facts, 'en');
+      expect(text).toMatch(/king on b2 takes the queen on c2.*checkmate/);
+    } finally {
+      coaching.setCoachEngine(prev);
+    }
+  });
+});
+
+describe('explaining the difference between quiet moves', () => {
+  it('says what the queen attacks before offering a queen trade', async () => {
+    const prev = coaching.setCoachEngine(async () => null);
+    try {
+      const c = await coaching.explainCoaching({
+        fen: 'rnbqk2r/1p2ppb1/p4n1p/3p2p1/3N4/P1P1P1B1/1P3PPP/RN1QKB1R b KQkq - 0 9',
+        played_san: 'e6', best_san: 'Qb6', classification: 'inaccuracy', userId: 2, ownMove: true,
+        reply_pv: ['Nd2', 'O-O', 'Be2', 'Qb6', 'h4', 'g4', 'Rb1', 'h5', 'c4', 'Re8'],
+        best_pv: ['Qb6', 'Qb3', 'Qxb3', 'Nxb3', 'Bf5', 'N1d2', 'h5', 'Be2'],
+      }, 'en', 'beginner');
+      expect(coaching.fallbackText(c.facts, 'en')).toContain('pawn on b2');
+    } finally {
+      coaching.setCoachEngine(prev);
+    }
+  });
+
+  it('explains what the rook does to the king in addition to getting to the seventh rank', async () => {
+    const prev = coaching.setCoachEngine(async () => null);
+    try {
+      const c = await coaching.explainCoaching({
+        fen: '6k1/8/2R4P/4p3/1p6/8/8/7K w - - 1 39',
+        played_san: 'Re6', best_san: 'Rc7', classification: 'inaccuracy', userId: 2, ownMove: true,
+        reply_pv: ['b3', 'Rb6', 'Kh7'], best_pv: ['Rc7', 'e4', 'Rb7'],
+      }, 'en', 'beginner');
+      expect(coaching.fallbackText(c.facts, 'en')).toMatch(/cuts the king on g8 off from [fgh]7/);
+    } finally {
+      coaching.setCoachEngine(prev);
+    }
+  });
+
+  it('names the pawn break the better knight move contests', async () => {
+    const prev = coaching.setCoachEngine(async () => null);
+    try {
+      const c = await coaching.explainCoaching({
+        fen: '4rrk1/pp1n1ppp/2p5/3p2P1/3P3P/P1P1BR2/2P2P2/2K3R1 b - - 0 20',
+        played_san: 'Re6', best_san: 'Nb6', classification: 'inaccuracy', userId: 2, ownMove: false,
+        reply_pv: ['c4', 'dxc4', 'd5'], best_pv: ['Nb6', 'Kb2', 'Nc4+'],
+      }, 'en', 'beginner');
+      expect(coaching.fallbackText(c.facts, 'en')).toContain('controls c4 against the pawn on c3');
+    } finally {
+      coaching.setCoachEngine(prev);
+    }
+  });
+});
+
 describe('explainCoaching — a quiet inaccuracy with nothing hanging', () => {
   // Stockfish 17 at depth 16 on these two positions.
   const scripted = async (fen: string) => (fen === FRENCH

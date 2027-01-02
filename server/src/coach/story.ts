@@ -309,14 +309,13 @@ export function tellStory(input: StoryInput, lang: Language, aud: Audience): Sto
     if (promoted.delete(m.from) || m.san.includes("=")) promoted.add(m.to);
   }
 
-  // A pawn that became a queen and stays one makes up for a queen that was
-  // taken; without one to make up for, there is no plain word for the balance.
-  let extra = false;
+  // The surviving piece is a gain in exchange for a pawn, including
+  // underpromotions. Cancel matching captures before naming the result.
   for (const square of promoted) {
-    const c = new Chess(plies[shown]!.after).get(square as Square)?.color;
-    const theirs = c && taken[c === "w" ? "b" : "w"];
-    const i = theirs ? theirs.indexOf("q") : -1;
-    if (theirs && i >= 0) theirs.splice(i, 1, "p"); else extra = true;
+    const piece = new Chess(plies[shown]!.after).get(square as Square);
+    if (!piece) continue;
+    taken[piece.color].push(piece.type);
+    taken[piece.color === "w" ? "b" : "w"].push("p");
   }
 
   const last = moves[moves.length - 1]!;
@@ -335,11 +334,11 @@ export function tellStory(input: StoryInput, lang: Language, aud: Audience): Sto
     gain[last.color] = VALUE.k;
     gain[last.color === "w" ? "b" : "w"] = -VALUE.k;
   } else {
-    const certain = end >= 0 && !extra && believable(input.whiteCp, leadNow, plies[end]!.lead - leadNow);
+    const certain = end >= 0 && believable(input.whiteCp, leadNow, plies[end]!.lead - leadNow);
     const [a, b] = netCaptures(taken[first], taken[second]);
     // Unlike pieces of the same worth are a bargain for one of the two, so the
     // score may lie further from the count.
-    const swap = end >= 0 && !extra && sum(a) >= 3 && Math.abs(sum(a) - sum(b)) < 2 && moves.slice(0, 3).some((m) => m.captured);
+    const swap = end >= 0 && sum(a) >= 3 && Math.abs(sum(a) - sum(b)) < 2 && moves.slice(0, 3).some((m) => m.captured);
     if (certain || (swap && input.whiteCp != null && Math.abs(input.whiteCp / 100 - leadNow) < 4)) {
       uneven = swap;
       const [own, theirs] = plies[0]!.color === first ? [a, b] : [b, a];

@@ -341,7 +341,12 @@ function materialReason(
     if (sum(big(won)) - sum(big(paid)) >= 2) [won, paid] = [big(won), big(paid)];
     else settled = -1;
   }
-  const common: { role: Reason["role"]; line: string[]; gain: number; proof: "line"; mover: Color; won?: PieceSymbol[]; paid?: PieceSymbol[] } = { role, line: line.map((p) => p.san), gain, proof: "line" as const, mover, ...(settled >= 0 ? { won, paid } : {}) };
+  // The first quiet point proves the tactic. It need not be the final
+  // balance if the supplied line goes on to another exchange.
+  const supplied = role === "allowed" ? 1 + (input.replyPv?.length ?? 0) : input.bestPv?.length ?? 0;
+  const finish = all[Math.min(supplied, all.length) - 1];
+  if (finish && supplied > end + 1 && ((finish.lead - plies[end]!.lead) * sign < 0 || (finish.captured && !finish.settled))) settled = -1;
+  const common = { role, line: line.map((p) => p.san), gain, proof: "line" as const, mover, ...(settled >= 0 ? { won, paid } : {}) };
 
   // What falls at once leads, even when a pawn queens ten moves later.
   const now = line[0]!;
@@ -454,12 +459,16 @@ function materialReason(
 function beginning(line: Ply[], k: number, winner: Color, victim: PieceRef): NonNullable<Reason["how"]> {
   const p = line[0]!;
   const b = new Board(p.after);
+  const before = new Board(p.before);
   // A piece that is taken back at once threatens nothing, and a loose pawn that
   // the line never touches is not what it is about.
   // (A quiet move that attacks something bigger does threaten it, taken or not.)
   const gone = !!p.captured && !!line[1]?.captured && line[1].capturedOn === p.to;
   const taken = (t: { type: PieceSymbol; square: Square }) => line.some((q) => q.color === winner && q.captured === t.type && q.capturedOn === t.square);
-  const loose = gone ? [] : b.loose(opposite(winner)).filter((t) => t.type !== "p" || t.square === victim.square || taken(t));
+  // An attack left in place is no explanation for the first move of a
+  // longer combination, even if a later exchange wins material.
+  const loose = gone ? [] : b.loose(opposite(winner)).filter((t) =>
+    (t.type !== "p" || t.square === victim.square || taken(t)) && before.bestExchange(t.square, winner) === 0);
   const target = loose.find((t) => t.square === victim.square) ?? loose[0];
   const from = target && b.attackers(target.square, winner).filter((s) => b.legal(s, target.square) && b.exchange(s, target.square) > 0)
     .sort((x, y) => Number(y === p.to) - Number(x === p.to) || PIECE[b.get(x)!.type] - PIECE[b.get(y)!.type])[0];
