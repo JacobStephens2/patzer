@@ -52,7 +52,7 @@ Each round used games no one had seen and its errors were fixed before the next.
 
 ### Worded by a small local model
 
-20 of these positions, Gemma 3 4B, . Three answers timed out. One reader,  and `reading/grades_model.json`.
+20 of these positions, Gemma 3 4B, commit `8a7ad4b`. Three answers timed out. One reader: `reading/model.json` and `reading/grades_model.json`.
 
 | | Texts | Statements | False | Arguable |
 |---|---|---|---|---|
